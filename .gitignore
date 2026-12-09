@@ -1,0 +1,21 @@
+# Windows alternate-data-stream files created when downloading on Windows
+*:Zone.Identifier
+
+# OS and editor clutter
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Review output produced when trying the framework against this repo
+review-output/
+
+# Local-only agent settings
+.claude/settings.local.json

@@ -1,0 +1,102 @@
+{
+  "schema_version": "1.0",
+  "framework_version": "2.0.1",
+  "notes": "Machine-readable review profiles. Each profile lists core controls in review order; each stack adds the controls its hunt pack feeds. Edit with docs/VERSIONING.md in mind: changing a profile's control list changes what LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE means.",
+  "profiles": {
+    "vibe": {
+      "title": "Vibe-code triage",
+      "description": "High-yield controls for code written mostly by AI agents, ordered by how likely and how damaging each failure is. Sized for one review session. A completed profile reports LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE, never a full-review decision.",
+      "decision": "LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE",
+      "core": [
+        "SCOPE-01",
+        "SCOPE-05",
+        "SECRET-01",
+        "SECRET-02",
+        "SECRET-04",
+        "SECRET-05",
+        "SECRET-10",
+        "AUTHN-10",
+        "GEN-01",
+        "AUTHN-01",
+        "AUTHN-02",
+        "AUTHN-03",
+        "AUTHN-09",
+        "AUTHZ-01",
+        "AUTHZ-02",
+        "AUTHZ-03",
+        "AUTHZ-04",
+        "AUTHZ-05",
+        "AUTHZ-06",
+        "INJECT-01",
+        "INJECT-02",
+        "INJECT-04",
+        "INJECT-07",
+        "INPUT-01",
+        "INPUT-02",
+        "PARSE-01",
+        "BROWSER-01",
+        "BROWSER-02",
+        "BROWSER-05",
+        "BROWSER-10",
+        "FILES-01",
+        "FILES-06",
+        "FILES-07",
+        "SSRF-01",
+        "LOGIC-02",
+        "LOGIC-07",
+        "API-04",
+        "API-09",
+        "CRYPTO-03",
+        "CRYPTO-09",
+        "DEP-03",
+        "DEP-04",
+        "DEP-05",
+        "GEN-02",
+        "GEN-05",
+        "DATA-05",
+        "ERROR-01",
+        "ERROR-02",
+        "ERROR-08",
+        "AI-05",
+        "AI-08",
+        "PERF-07",
+        "GEN-03",
+        "TEST-03",
+        "RELEASE-03"
+      ],
+      "stacks": {
+        "wordpress": {
+          "title": "PHP + WordPress / WooCommerce",
+          "hunt_pack": "hunt-packs/php-wordpress.md",
+          "add": [
+            "PARSE-03",
+            "BROWSER-04",
+            "INJECT-03",
+            "LOGIC-03",
+            "LOGIC-04",
+            "PRIVACY-03",
+            "SSRF-08"
+          ]
+        },
+        "js-ts": {
+          "title": "JavaScript / TypeScript (Node, React, Remix, Next.js, Vite)",
+          "hunt_pack": "hunt-packs/js-ts.md",
+          "add": [
+            "DATA-02",
+            "API-05",
+            "SESSION-01",
+            "SESSION-02",
+            "SESSION-06",
+            "BROWSER-07",
+            "BROWSER-04",
+            "INPUT-03",
+            "SSRF-02",
+            "INJECT-03",
+            "LOGIC-04",
+            "TYPES-06"
+          ]
+        }
+      }
+    }
+  }
+}

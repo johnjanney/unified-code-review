@@ -149,7 +149,7 @@ class TestScannerPack(unittest.TestCase):
                         '--config auto', '--config p/', 'npm ci'):
                 self.assertNotIn(bad, cmd, cmd)
             self.assertTrue(cmd.startswith(('osv-scanner ', 'npm audit ', 'composer audit ', 'pip-audit ',
-                                            'gitleaks ', 'semgrep ', 'bandit ', 'phpcs ')), cmd)
+                                            'gitleaks ', 'semgrep ', 'bandit ', 'phpcs ', 'wpscan ')), cmd)
             self.assertIn('review-output/RUN/tools/', cmd.replace('.json .', '.json'), cmd)
 
     def test_lookup_guards(self):
@@ -166,6 +166,9 @@ class TestScannerPack(unittest.TestCase):
                 self.assertIn('--redact', cmd)
             if cmd.startswith('pip-audit'):
                 self.assertIn('--no-deps --disable-pip', cmd)
+            if cmd.startswith('wpscan'):
+                self.assertRegex(cmd, r'--url http://(localhost|127\.0\.0\.1)[:/]')
+                self.assertNotIn('api-token', cmd)
 
     def test_rules_and_agent_facing_text_mention_tier_2(self):
         for phrase in ('Never install anything', 'Only package names and versions leave the machine',

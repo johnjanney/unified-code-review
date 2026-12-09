@@ -94,8 +94,9 @@ composer audit --locked --format=json --no-plugins --no-scripts > review-output/
   and versions to Packagist.org, plus any advisory repositories listed in `composer.json`
   (check them first; remove the run from Tier 2 if they point somewhere unexpected).
 - Reports abandoned packages too; record those under DEP-08.
-- Covers Composer packages only. Most WordPress plugins and themes are not on Packagist;
-  the account-based WordPress databases planned in decision D-041 cover them.
+- Covers Composer packages only. Most WordPress plugins and themes are not on Packagist, so
+  known vulnerabilities in third-party WordPress plugins and themes remain a recorded gap
+  (decision D-045).
 
 ### pip-audit (Python, only for repositories you trust)
 
@@ -161,6 +162,35 @@ phpcs --standard=WordPress-Extra --sniffs=WordPress.Security.NonceVerification,W
   (WP-03), escaping BROWSER-01 and BROWSER-02 (WP-06), prepared SQL INJECT-01 to
   INJECT-03 (WP-05).
 - `phpcs:ignore` comments and a repository `phpcs.xml` can switch sniffs off; review them.
+
+### WPScan CLI without a token (WordPress, local test site only)
+
+WPScan's command-line scanner is free to use without an API token, but without a token it
+reports **no vulnerability data**. It probes a running WordPress site, so use it only to
+find what a site built from the code under review exposes: installed plugins and their
+versions, usernames, and backup folders.
+
+```bash
+wpscan --url http://localhost:8080/ --enumerate ap --plugins-detection aggressive > review-output/RUN/tools/wpscan-plugins.txt
+wpscan --url http://localhost:8080/ --enumerate u > review-output/RUN/tools/wpscan-users.txt
+wpscan --url http://localhost:8080/ --enumerate bf > review-output/RUN/tools/wpscan-backups.txt
+```
+
+- **Only a site on your own machine** (`localhost`, `127.0.0.1`, or a local development
+  hostname) running the code under review, with test data. Never scan a live, production,
+  or third-party site: the review sends no test traffic outside local targets, and
+  aggressive detection makes many requests.
+- Do not supply an API token (decision D-045). Known-vulnerability data for third-party
+  WordPress plugins and themes remains a recorded gap; `composer audit` covers only
+  Composer packages.
+- WPScan keeps a local metadata database (`~/.cache/wpscan/db`) that `wpscan --update`
+  downloads from WPScan's servers. Update it before the review, outside the review session;
+  in a Claude Code kit session the sandbox asks before that connection.
+- Hits are leads: exposed usernames feed AUTHN-06, backup or debug files reachable over HTTP
+  feed SECRET-10 and ERROR-08. Confirm each in the code and configuration before recording a
+  finding.
+- The flags above are the ones WPScan's README documents. Check `wpscan --help` for your
+  version before using others (for example JSON output).
 
 ## With the agent kits
 

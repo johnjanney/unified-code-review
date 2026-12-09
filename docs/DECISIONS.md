@@ -453,7 +453,7 @@ This file is an append-only log of significant decisions made by the coding agen
 
 <a id="d-041"></a>
 ## D-041 — Account-based WordPress vulnerability databases, opt-in per run
-- Date: 2026-12-09 · Status: Accepted
+- Date: 2026-12-09 · Status: Superseded by [D-045](#d-045) (2026-12-09)
 - Decided by: Owner (answer to [Q-13](OPENQUESTIONS.md#q-13)), choosing option B over the Claude Code (Opus 5.5) recommendation of A
 - Decision: Reviews may query WordPress plugin and theme vulnerability databases that need a free account and API token (for example WPScan or Wordfence Intelligence), turned on per run. The token is stored outside every repository and never written to a ledger or report. Plugin and theme slugs and versions go to the provider. Rate limits are recorded when they cut a lookup short.
 - Consequences: Each provider's current terms, limits, and API details must be checked when this is implemented. The kit's `--advisories` opt-in does not include these domains; they need their own opt-in.
@@ -484,3 +484,13 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered: Writing `strictAllowlist` into the user's `~/.claude/settings.json` — rejected: it would change every sandboxed session, which the owner did not ask for. Wildcard hosts such as `*.npmjs.org` — rejected: exact hosts are enough. Pre-approving deps.dev for osv-scanner's transitive scanning — not done: its use is not documented; the sandbox asks if a scan needs it.
 - Consequences: A review session can still connect to an unapproved host if the user approves the prompt. Tools that ignore the sandbox proxy cannot reach even approved hosts. Settings added by `--advisories` stay until removed by hand.
 - Related: [D-038](#d-038), [D-039](#d-039), [D-040](#d-040), [A-017](ASSUMPTIONS.md#a-017).
+
+<a id="d-045"></a>
+## D-045 — WordPress: the free WPScan CLI against a local test site only; no account-based databases
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner, after Claude Code (Opus 5.5) reported the providers' current terms; supersedes [D-041](#d-041)
+- Context: Checking the providers for D-041 found that the WPScan API's free tier is 25 calls a day for non-commercial use (its FAQ says commercial API use needs a paid license) and forbids caching or permanently storing its data. The WPScan CLI is free without a token but then reports no vulnerability data, and it scans a running site rather than code. Wordfence Intelligence's documentation could not be read.
+- Decision: No WPScan API lookups and no Wordfence Intelligence support. The scanner pack documents the free WPScan CLI, without a token, against a WordPress site on the reviewer's own machine only, for enumerating plugins and versions, usernames, and backup folders. Its hits are leads. Known vulnerabilities in third-party WordPress plugins and themes remain a recorded gap.
+- Alternatives considered: WPScan API with the owner's token (recommended) — not chosen by the owner. Both the API and the CLI — not chosen. Skipping WPScan entirely — not chosen.
+- Consequences: [Q-13](OPENQUESTIONS.md#q-13)'s answer (B) is superseded by this decision. The CLI's own metadata update contacts WPScan's servers and should run outside the review session.
+- Related: [D-015](#d-015), [D-039](#d-039), [D-041](#d-041).

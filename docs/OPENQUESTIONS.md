@@ -178,7 +178,7 @@ This document tracks decisions that only the owner can make and that block speci
   - B — Yes, turned on per run: closes that gap, but needs an account and an API token stored outside all repositories, is rate-limited, and sends plugin/theme slugs and versions to the provider.
 - Recommendation: A for now. Reviews of your own plugin code rarely depend on third-party WordPress plugins; revisit if you start reviewing whole sites.
 - Answer: Option B. Yes, turned on per run, with the token stored outside every repository. (2026-12-09)
-- Follow-up: [D-041](DECISIONS.md#d-041) created.
+- Follow-up: [D-041](DECISIONS.md#d-041) created; superseded the same day by [D-045](DECISIONS.md#d-045) after the providers' terms were checked (WPScan CLI only, no account-based databases).
 
 <a id="q-14"></a>
 ## Q-14 — Should the vibe profile include LOGIC-08 ("failures must not appear as successful operations")?

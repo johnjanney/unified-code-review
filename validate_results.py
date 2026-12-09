@@ -38,8 +38,12 @@ def parse_version(value):
     return int(m.group(1)), int(m.group(2)), int(m.group(3) or 0)
 
 
-def profile_controls(profiles, name, stacks):
-    """Ordered control IDs for a profile plus the given stacks, or None if unknown."""
+def profile_controls(profiles, name, stacks, version=None):
+    """Ordered control IDs for a profile plus the given stacks, or None if unknown.
+
+    With a version tuple, members that joined the profile in a later framework
+    version (profile "joined" map, D-032) are left out, so older ledgers keep
+    the profile they were made with."""
     if not isinstance(profiles, dict):
         return None
     profile = profiles.get('profiles', {}).get(name)
@@ -50,6 +54,9 @@ def profile_controls(profiles, name, stacks):
         for cid in profile.get('stacks', {}).get(stack, {}).get('add', []):
             if cid not in ids:
                 ids.append(cid)
+    joined = profile.get('joined', {})
+    if version is not None and isinstance(joined, dict):
+        ids = [cid for cid in ids if (parse_version(joined.get(cid)) or (0, 0, 0)) <= version]
     return ids
 
 
@@ -212,7 +219,7 @@ def validate(catalog, report, profiles=None):
         known_stacks = {}
         if isinstance(profiles, dict) and isinstance(name, str):
             known_stacks = profiles.get('profiles', {}).get(name, {}).get('stacks', {})
-        wanted = profile_controls(profiles, name, [s for s in stacks if s in known_stacks])
+        wanted = profile_controls(profiles, name, [s for s in stacks if s in known_stacks], ledger_version)
         if wanted is None:
             errors.append('profile completion needs scope.profile naming a profile in profiles.json')
         else:

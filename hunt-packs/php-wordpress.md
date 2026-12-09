@@ -392,3 +392,28 @@ misspelt functions usually appear. Check each unfamiliar name against the plugin
 code, the installed WordPress and WooCommerce source if available, or the WordPress code
 reference (`developer.wordpress.org/reference/`). Record names you could not verify. Look
 for `_deprecated_function` notices in installed core for deprecated calls (GEN-05).
+
+### WP-20 Writes, requests, and emails whose result is thrown away
+
+Feeds: LOGIC-08
+
+```sh
+hunt --include='*.php' '^[[:space:]]*(\$wpdb->(insert|update|delete|replace|query)|wp_(insert|update)_(post|user|term)|wp_mail|wp_remote_(post|request)|update_option|(add|update)_(post|user|term)_meta|wc_create_order)[[:space:]]*\('
+```
+
+- Hit: `$wpdb->insert( $table, $row, $formats );`
+- Not a hit: `$inserted = $wpdb->insert( $table, $row, $formats );`
+
+What a hit means: the call's return value is discarded, so a failed database write,
+HTTP request, or email cannot stop the code from carrying on and telling the caller it
+worked (LOGIC-08). Follow each hit to what the code does next. A defect is a success
+response, a status change, or a follow-on write that assumes the call worked: for
+example an ID read from `$wpdb->insert_id` (0 after a failed insert) and returned to the
+client. Transaction statements (`$wpdb->query( 'COMMIT' )`) are hits too; an unchecked
+`COMMIT` can report success for work the database rolled back.
+
+False alarms: test files that seed data, best-effort calls whose failure does not matter
+(a log entry, a cache refresh), wrappers that return `$wpdb->insert_id` (0 after a failed
+insert) to a caller that checks it, and `update_option` / `update_*_meta`, which also
+return `false` when the value did not change, so checking them needs care. The search sees one line at a time:
+open the file when the result is assigned on the line before.

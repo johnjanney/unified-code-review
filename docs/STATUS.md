@@ -23,7 +23,7 @@ Last updated: 2026-12-09 · Current version: v2.1.1 (annotated tag on `main`) ·
 
 ## In progress
 
-- Nothing.
+- **v2.2.0** on branch `feat/v2.2.0` (not released): LOGIC-08 in the vibe profile with version-aware membership, and hunts WP-20 and JS-20 ([D-032](DECISIONS.md#d-032)). Remaining before release: the four new hunt packs, version stamps 2.2.0, and tightening the `joined` version test to the catalog version.
 
 ## Next up (ordered)
 

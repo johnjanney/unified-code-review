@@ -1,7 +1,7 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "framework_version": "2.1.1",
-  "notes": "Machine-readable review profiles. Each profile lists core controls in review order; each stack adds the controls its hunt pack feeds. Edit with docs/VERSIONING.md in mind: changing a profile's control list changes what LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE means.",
+  "notes": "Machine-readable review profiles. Each profile lists core controls in review order; each stack adds the controls its hunt pack feeds. Edit with docs/VERSIONING.md in mind: changing a profile's control list changes what LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE means. A member added after a profile was first released is listed in \"joined\" with the framework version it joined; ledgers made with an earlier version do not need it (D-032).",
   "profiles": {
     "vibe": {
       "title": "Vibe-code triage",
@@ -44,6 +44,7 @@
         "SSRF-01",
         "LOGIC-02",
         "LOGIC-07",
+        "LOGIC-08",
         "API-04",
         "API-09",
         "CRYPTO-03",
@@ -64,6 +65,9 @@
         "TEST-03",
         "RELEASE-03"
       ],
+      "joined": {
+        "LOGIC-08": "2.2.0"
+      },
       "stacks": {
         "wordpress": {
           "title": "PHP + WordPress / WooCommerce",

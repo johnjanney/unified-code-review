@@ -193,6 +193,21 @@ class TestProfileDecision(unittest.TestCase):
         self.assertIn('profile completion needs scope.profile naming a profile in profiles.json',
                       V.validate(h.CATALOG, self.ledger(['web']), None))
 
+    def test_member_joined_later_is_required_only_from_its_version(self):
+        profiles = {'profiles': {'mini': {'core': ['SCOPE-01', 'AUTHZ-02', 'LOGIC-08'],
+                                          'joined': {'LOGIC-08': '2.2.0'},
+                                          'stacks': {'web': {'add': ['BROWSER-01']}}}}}
+        catalog = dict(h.CATALOG, framework_version='2.2.0')
+        old = self.ledger(['web'])
+        old['framework_version'] = '2.1.1'
+        self.assertEqual(V.validate(catalog, old, profiles), [])
+        new = self.ledger(['web'])
+        new['framework_version'] = '2.2.0'
+        self.assertIn('local decision claims profile completion with unresolved profile work or findings',
+                      V.validate(catalog, new, profiles))
+        h.row(new, 'LOGIC-08').update(status='PASS', reviewed_version='a', evidence=h.evidence_for('LOGIC-08'))
+        self.assertEqual(V.validate(catalog, new, profiles), [])
+
     def test_open_finding_blocks_profile(self):
         ledger = self.ledger(['web'])
         ledger['findings'] = [{'status': 'OPEN'}]

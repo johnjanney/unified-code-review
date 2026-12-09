@@ -191,5 +191,35 @@ class TestHuntRuns(unittest.TestCase):
         self.assertEqual(names, ['add_action', 'get_option', 'is_cached', 'wc_get_cart_fee_total_safe'])
 
 
+    def test_wp20_finds_discarded_results_only(self):
+        out = self.run_hunt('php-wordpress.md', 'WP-20', {
+            'acme/includes/class-acme-store.php': (
+                '<?php\n'
+                '$wpdb->insert( $table, $row, $formats );\n'
+                '$ok = $wpdb->insert( $table, $row, $formats );\n'
+                "if ( false === $wpdb->update( $table, $row, $where ) ) { return; }\n"
+                "    $wpdb->query( 'COMMIT' );\n"
+                "wp_mail( $to, $subject, $body );\n"
+                "$sent = wp_mail( $to, $subject, $body );\n"
+                "$this->logger->insert( $entry );\n"),
+        })
+        self.assertEqual([line.split(':', 2)[1] for line in out], ['2', '5', '6'])
+
+    def test_js20_finds_swallowed_errors_and_unchecked_fetch(self):
+        out = self.run_hunt('js-ts.md', 'JS-20', {
+            'src/save.ts': ('try { await save(); } catch (err) {}\n'
+                            'await notify().catch(() => null);\n'
+                            'await audit().catch((e) => { log(e); throw e; });\n'
+                            'try { run(); } catch (err) { report(err); throw err; }\n'),
+            'src/client.ts': 'const res = await fetch(url);\nreturn res.json();\n',
+            'src/checked.ts': 'const res = await fetch(url);\nif (!res.ok) throw new Error(String(res.status));\n',
+        })
+        self.assertEqual(sorted(out), sorted([
+            './src/save.ts:1:try { await save(); } catch (err) {}',
+            './src/save.ts:2:await notify().catch(() => null);',
+            'fetch without a status check: ./src/client.ts',
+        ]))
+
+
 if __name__ == '__main__':
     unittest.main()

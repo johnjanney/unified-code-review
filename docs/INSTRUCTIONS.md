@@ -134,7 +134,7 @@ The framework supports five review profiles (defined in `FRAMEWORK.md`). Select 
 
 5. **Vibe-code triage** (`vibe`)
    - **Use when:** You want a fast, high-yield first review of an app written mostly by AI agents, in one session.
-   - **Scope:** The `vibe` profile in `profiles.json`: 55 core controls, plus the controls each stack adds (`wordpress` +7, `js-ts` +12). Every control in it can be checked locally. List them with:
+   - **Scope:** The `vibe` profile in `profiles.json`: 56 core controls (LOGIC-08 joined in 2.2.0), plus the controls each stack adds (`wordpress` +7, `js-ts` +12). Every control in it can be checked locally. List them with:
      ```bash
      python3 docs/code-assurance/tools/catalog.py --profile vibe --stack wordpress --stack js-ts
      ```

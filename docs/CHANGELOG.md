@@ -5,8 +5,15 @@ All notable changes to this framework are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versioning: SemVer 2.0.0 (see [VERSIONING.md](VERSIONING.md))
 
 ## [Unreleased]
+### Added
+- LOGIC-08 (failures must not appear as successful operations) joins the vibe core profile after LOGIC-07, which now has 56 core controls ([D-032](DECISIONS.md#d-032)).
+- Hunts WP-20 (writes, requests, and emails whose result is thrown away) and JS-20 (swallowed errors and `fetch` without a status check), both feeding LOGIC-08.
+- `profiles.json` schema 1.1: an optional `joined` map per profile gives the framework version in which a member joined.
+- Tests (97 in total): version-aware profile membership in the validator and `tools/ledger.py`, the `joined` map, and WP-20 and JS-20 run end to end on invented repositories.
+
 ### Changed
-- Docs: owner answered Q-14 (add LOGIC-08 to the vibe profile in v2.2.0); D-032 recorded.
+- Validator and `tools/ledger.py`: profile members are required only from the version they joined, so ledgers made with earlier versions, including completed 2.1.x profile reviews, stay valid.
+- Docs: owner answered Q-14 (add LOGIC-08 to the vibe profile in v2.2.0); D-032 recorded. ARCHITECTURE.md and INSTRUCTIONS.md describe the `joined` map and the 56-control core.
 
 ## [2.1.1] - 2026-12-09
 ### Fixed

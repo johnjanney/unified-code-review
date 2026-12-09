@@ -370,3 +370,28 @@ or frames but never check `event.origin`, so any site that embeds or opens the p
 send commands. The second lists messages sent with target `"*"`, which any window can
 read; send to an exact origin instead. Embedded apps (for example in a Shopify admin
 iframe) usually use the platform's library for this; name it as evidence.
+
+### JS-20 Swallowed errors and unchecked responses
+
+Feeds: LOGIC-08
+
+```sh
+hunt_js 'catch[[:space:]]*(\([^)]*\))?[[:space:]]*[{][[:space:]]*[}]|\.catch\([[:space:]]*(\([^)]*\)|[A-Za-z_$][A-Za-z0-9_$]*)?[[:space:]]*=>[[:space:]]*([{][[:space:]]*[}]|null|undefined|false|true)[[:space:]]*\)'
+hunt_js -l 'fetch[[:space:]]*\(' | while read -r f; do grep -qE '\.ok|\.status|throwOnError|raise_for_status' "$f" || echo "fetch without a status check: $f"; done
+```
+
+- Hit: `} catch (err) {}`
+- Hit: `await saveOrder(order).catch(() => null);`
+- Not a hit: `} catch (err) { logger.error(err); throw err; }`
+
+What a hit means: the first command finds errors that are caught and dropped, so a
+failed operation looks like success to the caller (LOGIC-08). The second lists files that
+call `fetch` but never check `response.ok` or `response.status`. `fetch` only rejects on
+network failure; a 4xx or 5xx response resolves normally, and code that reads its body
+as a result reports success for a failed request. Follow each hit to what the caller is
+told.
+
+False alarms: deliberate best-effort work (analytics, prefetching, cleanup) with the
+reason written next to it, and files whose status checks live in a shared helper. An
+empty `catch` spread over several lines is not found; search for `catch` and read the
+block when a file handles money or permissions.

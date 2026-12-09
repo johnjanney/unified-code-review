@@ -42,6 +42,17 @@ class TestProfiles(unittest.TestCase):
                 self.assertFalse(set(info['add']) & set(profile['core']), f'{name} stack {s} repeats core controls')
                 self.assertTrue((h.ROOT / info['hunt_pack']).is_file(), info['hunt_pack'])
 
+    def test_joined_members_belong_to_the_profile_and_name_a_later_version(self):
+        """D-032: "joined" lists members added after the profile's first release (2.1.0)."""
+        current = tuple(int(x) for x in h.CATALOG['framework_version'].split('.'))
+        for name, profile in PROFILES['profiles'].items():
+            members = set(profile['core']) | {c for s in profile['stacks'].values() for c in s['add']}
+            for cid, version in profile.get('joined', {}).items():
+                self.assertIn(cid, members, f'{name}: joined {cid} is not a member')
+                parts = tuple(int(x) for x in version.split('.'))
+                self.assertGreater(parts, (2, 1, 0), f'{name}: {cid}')
+                self.assertLessEqual(parts, max(current, (2, 2, 0)), f'{name}: {cid} joins in an unknown future version')
+
     def test_profile_decision_is_catalog_value(self):
         for profile in PROFILES['profiles'].values():
             self.assertIn(profile['decision'], h.CATALOG['decisions']['local'])

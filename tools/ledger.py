@@ -56,7 +56,16 @@ def read_ledger(path):
     return data
 
 
-def profile_ids(profiles, name, stacks):
+def version_tuple(value):
+    """(major, minor, patch) for 'X.Y' or 'X.Y.Z'; None otherwise."""
+    parts = value.split('.') if isinstance(value, str) else []
+    if len(parts) not in (2, 3) or not all(p.isdigit() for p in parts):
+        return None
+    return tuple(int(p) for p in parts) + ((0,) if len(parts) == 2 else ())
+
+
+def profile_ids(profiles, name, stacks, version=None):
+    """Profile members in review order; with a version, only those that had joined by then (D-032)."""
     profile = profiles['profiles'].get(name)
     if profile is None:
         raise SystemExit(f'unknown profile {name!r}; available: ' + ', '.join(profiles['profiles']))
@@ -66,6 +75,9 @@ def profile_ids(profiles, name, stacks):
             raise SystemExit(f'unknown stack {stack!r} for profile {name!r}; available: '
                              + ', '.join(profile['stacks']))
         ids += [c for c in profile['stacks'][stack]['add'] if c not in ids]
+    joined = profile.get('joined', {})
+    if version is not None:
+        ids = [c for c in ids if (version_tuple(joined.get(c)) or (0, 0, 0)) <= version]
     return ids
 
 
@@ -123,7 +135,8 @@ def selection(ledger, catalog, profiles):
     scope = ledger.get('scope') if isinstance(ledger.get('scope'), dict) else {}
     present = {r.get('id') for r in ledger['results'] if isinstance(r, dict)}
     if scope.get('profile') in profiles['profiles']:
-        ids = profile_ids(profiles, scope['profile'], scope.get('stacks') or [])
+        version = version_tuple(ledger.get('framework_version', '2.0.0')) or (2, 0, 0)
+        ids = profile_ids(profiles, scope['profile'], scope.get('stacks') or [], version)
     else:  # full-catalog profiles described in FRAMEWORK.md (baseline, change, ...)
         ids = [c['id'] for c in catalog['checks']]
     return [i for i in ids if i in present]

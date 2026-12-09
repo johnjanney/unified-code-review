@@ -94,7 +94,22 @@ class TestProgressAndNext(LedgerToolCase):
         _, out = run('next', self.path, '--batch', '2')
         self.assertEqual(re.findall(r'^([A-Z]+-\d+) ', out, flags=re.M), core[1:3])
         _, out = run('progress', self.path)
-        self.assertIn(f'1/{len(core)} controls done', out)
+        joined = PROFILES['profiles']['vibe'].get('joined', {})
+        current = tuple(int(x) for x in h.CATALOG['framework_version'].split('.'))
+        members = [c for c in core if tuple(int(x) for x in joined.get(c, '0.0.0').split('.')) <= current]
+        self.assertIn(f'1/{len(members)} controls done', out)
+
+    def test_profile_members_follow_the_ledger_version(self):
+        """A member that joined the profile later is not asked of older ledgers (D-032)."""
+        ledger = self.init('--profile', 'vibe')
+        ledger['framework_version'] = '2.1.0'
+        self.save(ledger)
+        _, out = run('next', self.path, '--batch', '200')
+        self.assertNotIn('LOGIC-08', re.findall(r'^([A-Z]+-\d+) ', out, flags=re.M))
+        ledger['framework_version'] = '2.2.0'
+        self.save(ledger)
+        _, out = run('next', self.path, '--batch', '200')
+        self.assertIn('LOGIC-08', re.findall(r'^([A-Z]+-\d+) ', out, flags=re.M))
 
     def test_next_priority_filter(self):
         self.init()

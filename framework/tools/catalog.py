@@ -19,11 +19,14 @@ import os
 from pathlib import Path
 import sys
 
-ROOT = Path(__file__).resolve().parent.parent
+FW = Path(__file__).resolve().parent.parent  # the framework/ folder
+FILES = {'controls.json': FW / 'catalog' / 'controls.json',
+         'profiles.json': FW / 'catalog' / 'profiles.json',
+         'assessment-template.json': FW / 'templates' / 'assessment-template.json'}
 
 
 def load(name):
-    return json.loads((ROOT / name).read_text(encoding='utf-8'))
+    return json.loads((FILES.get(name, FW / name)).read_text(encoding='utf-8'))
 
 
 def profile_ids(profiles, name, stacks):

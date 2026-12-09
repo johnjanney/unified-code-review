@@ -224,7 +224,7 @@ class TestCrashFixes(unittest.TestCase):
 
 class TestCommandLine(unittest.TestCase):
     def cli(self, *args):
-        proc = subprocess.run([sys.executable, str(h.ROOT / 'validate_results.py'), *args],
+        proc = subprocess.run([sys.executable, str(h.FW / 'tools' / 'validate_results.py'), *args],
                               capture_output=True, text=True)
         self.assertNotIn('Traceback', proc.stdout + proc.stderr)
         return proc
@@ -236,7 +236,7 @@ class TestCommandLine(unittest.TestCase):
 
     def test_exit_codes(self):
         with tempfile.TemporaryDirectory() as d:
-            self.assertEqual(self.cli(str(h.ROOT / 'assessment-template.json')).returncode, 0)
+            self.assertEqual(self.cli(str(h.FW / 'templates' / 'assessment-template.json')).returncode, 0)
             bad = h.template()
             bad['results'].pop(0)
             self.assertEqual(self.cli(self.write(d, json.dumps(bad))).returncode, 1)

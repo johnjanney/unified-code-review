@@ -6,6 +6,8 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 ### Changed
+- **BREAKING:** repository restructured ([R-16](PROJECT-UPDATE-BRIEF.md#r-16--restructure-the-repository-v300--f-10), [D-035](DECISIONS.md#d-035)). Everything a review uses is under `framework/`: `catalog/` (controls.json, profiles.json, stats.json, formerly package-validation.json), `hunt-packs/`, `templates/` (now with assessment-template.json), `tools/` (now with validate_results.py), and `integrations/POINTER.md`, which replaces AGENTS.append.md and CLAUDE.append.md. Research moved to `reference/` (AIKIDO-CROSSWALK.md, SOURCES.md, the former `references/`).
+- **BREAKING:** install is a central copy per machine at `~/tools/unified-code-review` ([D-016](DECISIONS.md#d-016)); new `framework/tools/install.py` (`pointer`, `copy`, `check`) writes a marker-delimited pointer into AGENTS.md and CLAUDE.md or makes a self-contained copy.
 - Docs: owner accepted the v3.0.0 scope (R-10, R-13–R-16, V5, a 2.x-to-v3 ledger converter); D-034 recorded.
 
 ## [2.2.0] - 2026-12-09

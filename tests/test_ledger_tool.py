@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import helpers as h  # noqa: E402
 
-_spec = importlib.util.spec_from_file_location('ledger_tool', h.ROOT / 'tools' / 'ledger.py')
+_spec = importlib.util.spec_from_file_location('ledger_tool', h.FW / 'tools' / 'ledger.py')
 ledger_tool = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ledger_tool)
 V = h.load_validator()
@@ -137,7 +137,7 @@ class TestReport(LedgerToolCase):
         self.save(ledger)
         _, text = run('report', self.path)
         headings = re.findall(r'^## (.+)$', text, flags=re.M)
-        template = (h.ROOT / 'templates' / 'REPORT-TEMPLATE.md').read_text()
+        template = (h.FW / 'templates' / 'REPORT-TEMPLATE.md').read_text()
         self.assertEqual(headings, re.findall(r'^## (\d\..+)$', template, flags=re.M))
         self.assertLess(text.index('| F-001 |'), text.index('| F-002 |'))
         self.assertIn('Order \\| total from request', text)
@@ -154,7 +154,7 @@ class TestReport(LedgerToolCase):
 
 class TestTemplates(unittest.TestCase):
     def test_finding_example_passes_v4(self):
-        text = (h.ROOT / 'templates' / 'FINDING-TEMPLATE.md').read_text()
+        text = (h.FW / 'templates' / 'FINDING-TEMPLATE.md').read_text()
         example = json.loads(re.search(r'```json\n(.*?)```', text, flags=re.S).group(1))
         ledger = h.template()
         ledger['framework_version'] = '2.1.0'
@@ -163,7 +163,7 @@ class TestTemplates(unittest.TestCase):
         self.assertEqual(V.validate(catalog, ledger), [])
 
     def test_template_value_lists_match_catalog(self):
-        text = (h.ROOT / 'templates' / 'FINDING-TEMPLATE.md').read_text()
+        text = (h.FW / 'templates' / 'FINDING-TEMPLATE.md').read_text()
         for key in ('severities', 'confidence_levels', 'finding_statuses'):
             for value in h.CATALOG[key]:
                 self.assertIn(f'`{value}`', text, value)

@@ -7,16 +7,21 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+FW = ROOT / 'framework'
+FILES = {'controls.json': FW / 'catalog' / 'controls.json',
+         'profiles.json': FW / 'catalog' / 'profiles.json',
+         'stats.json': FW / 'catalog' / 'stats.json',
+         'assessment-template.json': FW / 'templates' / 'assessment-template.json'}
 MODE_KIND = {'C': 'SOURCE_REVIEW', 'T': 'LOCAL_TEST', 'R': 'LOCAL_RUNTIME',
              'E': 'PROVIDED_EXTERNAL', 'H': 'HUMAN_DECISION'}
 
 
 def load_json(name):
-    return json.loads((ROOT / name).read_text(encoding='utf-8'))
+    return json.loads((FILES.get(name, FW / name)).read_text(encoding='utf-8'))
 
 
 def load_validator():
-    spec = importlib.util.spec_from_file_location('validate_results', ROOT / 'validate_results.py')
+    spec = importlib.util.spec_from_file_location('validate_results', FW / 'tools' / 'validate_results.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

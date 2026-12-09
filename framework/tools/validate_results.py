@@ -2,7 +2,7 @@
 # Copyright (C) 2026 John Janney
 """Validate evidence-ledger structure. This is not an application security scanner.
 
-Usage: python3 validate_results.py LEDGER.json
+Usage: python3 tools/validate_results.py LEDGER.json
 
 Exit codes:
   0  ledger structure valid
@@ -239,7 +239,7 @@ def validate(catalog, report, profiles=None):
 
 
 def load_profiles(here):
-    path = here / 'profiles.json'
+    path = here.parent / 'catalog' / 'profiles.json'
     if not path.exists():
         return None
     return json.loads(path.read_text(encoding='utf-8'))
@@ -247,11 +247,11 @@ def load_profiles(here):
 
 def main(argv):
     if len(argv) != 2:
-        print('Usage: python3 validate_results.py LEDGER.json')
+        print('Usage: python3 tools/validate_results.py LEDGER.json')
         return 2
     here = Path(__file__).resolve().parent
     try:
-        cat = json.loads((here / 'controls.json').read_text(encoding='utf-8'))
+        cat = json.loads((here.parent / 'catalog' / 'controls.json').read_text(encoding='utf-8'))
         if not isinstance(cat, dict) or not isinstance(cat.get('checks'), list):
             raise ValueError('controls.json is not a valid catalog')
         profiles = load_profiles(here)

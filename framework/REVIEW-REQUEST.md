@@ -1,8 +1,10 @@
 # Start a unified agent-led review
 
-Use FRAMEWORK.md for a review of this repository. Choose the profile first:
-a baseline review covers the full catalog; a vibe-code triage covers the `vibe`
-profile in profiles.json plus the stacks in use (`wordpress`, `js-ts`). Read
+Use FRAMEWORK.md for a review of this repository. Commands below are relative to
+the framework folder that the repository's AGENTS.md names. Choose the profile
+first: a baseline review covers the full catalog; a vibe-code triage covers the
+`vibe` profile in catalog/profiles.json plus the stacks in use (`wordpress`,
+`js-ts`, `shopify`, `llm`, `rust-tauri`, `python`). Read
 controls with `python3 tools/catalog.py` (for example
 `python3 tools/catalog.py --profile vibe --stack wordpress`) or in CONTROLS.md.
 Do not load controls.json into context.
@@ -46,7 +48,7 @@ limitation.
 
 If fixes are authorized, make focused fixes and meaningful regression tests, then
 retest the affected controls. Do not weaken checks to obtain a pass. Validate the
-ledger with `python3 validate_results.py`, render the report with
+ledger with `python3 tools/validate_results.py`, render the report with
 `python3 tools/ledger.py report`, and end with the local review decision, external
 evidence gaps, unresolved findings, and remaining human decisions. Never state that
 all vulnerabilities have been eliminated.

@@ -27,7 +27,10 @@ from pathlib import Path
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parent.parent
+FW = Path(__file__).resolve().parent.parent  # the framework/ folder
+FILES = {'controls.json': FW / 'catalog' / 'controls.json',
+         'profiles.json': FW / 'catalog' / 'profiles.json',
+         'assessment-template.json': FW / 'templates' / 'assessment-template.json'}
 STATUSES = ('PASS', 'FAIL', 'NOT_APPLICABLE', 'BLOCKED', 'NOT_TESTED')
 DONE = ('PASS', 'NOT_APPLICABLE')
 SEVERITY_ORDER = {'CRITICAL': 0, 'HIGH': 1, 'MEDIUM': 2, 'LOW': 3, 'INFO': 4}
@@ -43,7 +46,7 @@ def here(path):
 
 
 def load(name):
-    return json.loads((ROOT / name).read_text(encoding='utf-8'))
+    return json.loads((FILES.get(name, FW / name)).read_text(encoding='utf-8'))
 
 
 def read_ledger(path):
@@ -344,7 +347,7 @@ def cmd_report(args):
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(text, encoding='utf-8')
-        print(f'Wrote {args.out}. Validate the ledger too: python3 {here(ROOT / "validate_results.py")} {args.ledger}')
+        print(f'Wrote {args.out}. Validate the ledger too: python3 {here(FW / "tools" / "validate_results.py")} {args.ledger}')
     else:
         sys.stdout.write(text)
     return 0

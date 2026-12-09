@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import helpers as h  # noqa: E402
 
 PROFILES = h.load_json('profiles.json')
-_spec = importlib.util.spec_from_file_location('catalog_tool', h.ROOT / 'tools' / 'catalog.py')
+_spec = importlib.util.spec_from_file_location('catalog_tool', h.FW / 'tools' / 'catalog.py')
 catalog_tool = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(catalog_tool)
 
@@ -40,7 +40,7 @@ class TestProfiles(unittest.TestCase):
                                      f'{name} {label}: {cid} needs external or human evidence')
             for s, info in profile['stacks'].items():
                 self.assertFalse(set(info['add']) & set(profile['core']), f'{name} stack {s} repeats core controls')
-                self.assertTrue((h.ROOT / info['hunt_pack']).is_file(), info['hunt_pack'])
+                self.assertTrue((h.FW / info['hunt_pack']).is_file(), info['hunt_pack'])
 
     def test_joined_members_belong_to_the_profile_and_name_a_later_version(self):
         """D-032: "joined" lists members added after the profile's first release (2.1.0)."""

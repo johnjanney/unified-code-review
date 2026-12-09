@@ -23,11 +23,11 @@ This is not a claim that all computation remains offline. Codex and Claude Code 
 | Browser/API behavior | Exercise a local app using available facilities | Does not reproduce remote DAST, edge behavior, or autonomous live pentesting |
 | Runtime protection and monitoring | Inspect configuration; run harmless local probes | Does not install a firewall, discover assets continuously, or monitor attacks |
 
-These limits follow the scope of the earlier research, not a new product benchmark. Aikido's separate source, domain, API, cloud, pentest, and runtime functions are documented in the supplied source report. [Aikido source report](references/aikido-research.md)
+These limits follow the scope of the earlier research, not a new product benchmark. Aikido's separate source, domain, API, cloud, pentest, and runtime functions are documented in the supplied source report. [Aikido source report](../reference/aikido-research.md)
 
 ## One catalog, separate evidence
 
-Read controls with `python3 tools/catalog.py` (it prints only the selected controls, compactly) or in [CONTROLS.md](CONTROLS.md). Do not load [controls.json](controls.json) into an agent's context: it is about 100k tokens and exists for the tools and the validator. Use [AIKIDO-CROSSWALK.md](AIKIDO-CROSSWALK.md) to trace the Aikido tasks. The other 12 services remain research sources; none is required to execute this workflow. Earlier documents in references/ are background research. Their installation and service recommendations are not execution instructions for this framework.
+Read controls with `python3 tools/catalog.py` (it prints only the selected controls, compactly) or in [CONTROLS.md](CONTROLS.md). Do not load [catalog/controls.json](catalog/controls.json) into an agent's context: it is about 100k tokens and exists for the tools and the validator. Use [AIKIDO-CROSSWALK.md](../reference/AIKIDO-CROSSWALK.md) in the framework repository's `reference/` folder to trace the Aikido tasks. The other 12 services remain research sources; none is required to execute this workflow. Earlier documents in `reference/` are background research and are not part of an installed framework. Their installation and service recommendations are not execution instructions for this framework.
 
 Do not convert a vendor feature name into a claim of detection. For example, manually inspecting dependency names is not SCA with current vulnerability intelligence. Source inspection of headers is not a deployed header test. An AI reviewer cannot certify its own output as vulnerability-free.
 
@@ -82,7 +82,7 @@ Do the steps sequentially in one agent session or in explicit review phases. Thi
 
 **Release:** Run the baseline or a justified current baseline plus change review. Verify the selected artifact and critical workflows. Keep external unknowns and required human decisions visible. The local review can be complete while release assurance remains incomplete.
 
-**Vibe-code triage:** A fast, high-yield review of code written mostly by AI agents, sized for one session. Its controls are listed in [profiles.json](profiles.json): a core list plus additions for each stack in use (`wordpress`, `js-ts`, `shopify`, `llm`, `rust-tauri`, `python`). Print them with `python3 tools/catalog.py --profile vibe --stack <stack>` and start a ledger with `python3 tools/ledger.py init --profile vibe --stack <stack> ...`. Run the matching [hunt packs](hunt-packs/) to find leads. A completed triage reports **LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE**, never the full-review decision; it is not a substitute for a baseline review.
+**Vibe-code triage:** A fast, high-yield review of code written mostly by AI agents, sized for one session. Its controls are listed in [catalog/profiles.json](catalog/profiles.json): a core list plus additions for each stack in use (`wordpress`, `js-ts`, `shopify`, `llm`, `rust-tauri`, `python`). Print them with `python3 tools/catalog.py --profile vibe --stack <stack>` and start a ledger with `python3 tools/ledger.py init --profile vibe --stack <stack> ...`. Run the matching [hunt packs](hunt-packs/) to find leads. A completed triage reports **LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE**, never the full-review decision; it is not a substitute for a baseline review.
 
 **Incident or high-risk change:** Reassess affected credentials, access policies, dependencies, parsers, payment logic, migrations, and agent tool permissions. Do not rotate credentials or modify external systems without existing authorization.
 
@@ -124,11 +124,18 @@ If independent review is wanted, a second Codex or Claude Code session can chall
 
 ## Adopt in a repository
 
-Copy this folder into an approved location such as `docs/code-assurance/`, including `tools/`, `templates/`, `hunt-packs/`, and `profiles.json`; omit `docs/`, which describes the framework's own development. Add the short pointer from [AGENTS.append.md](AGENTS.append.md) to the repository's existing AGENTS.md. Add [CLAUDE.append.md](CLAUDE.append.md) to existing CLAUDE.md if used. Merge pointers; do not replace project instructions. Adjust paths if installed elsewhere.
+Everything a review needs is in this `framework/` folder; paths in it are relative to this folder. Install one central copy per machine, at the same path on macOS and WSL, checked out at a release tag:
+
+```bash
+git clone https://github.com/johnjanney/unified-code-review ~/tools/unified-code-review
+git -C ~/tools/unified-code-review switch --detach vX.Y.Z
+```
+
+Then connect each repository with `python3 ~/tools/unified-code-review/framework/tools/install.py pointer REPO`. It adds a short pointer, naming this folder, to the repository's AGENTS.md (and CLAUDE.md, if present) between marker comments; running it again updates only that block. For a repository that must be self-contained, `install.py copy REPO` copies this version into `docs/code-assurance/` with a `VERSION.json` stamp and points the instruction files at the copy. `install.py check REPO` shows which framework a repository uses. The pointer text is in [integrations/POINTER.md](integrations/POINTER.md). Never copy the framework repository's `docs/`, `reference/`, or `tests/` into a target repository.
 
 Codex documents project guidance through AGENTS.md. Claude Code documents persistent project instructions through CLAUDE.md and current supported AGENTS.md behavior. Keep the shared procedure in this folder rather than duplicating the full catalog in instruction files. These instructions guide agents; they are not an enforced runtime gate. [Codex guidance](https://learn.chatgpt.com/docs/agent-configuration/agents-md) [Claude Code guidance](https://code.claude.com/docs/en/memory)
 
-Run the request in [REVIEW-REQUEST.md](REVIEW-REQUEST.md). Start each run with `python3 tools/ledger.py init` (or copy assessment-template.json and set `framework_version`), use `tools/ledger.py next` and `progress` to work through it, and render the report with `tools/ledger.py report`, which follows [templates/REPORT-TEMPLATE.md](templates/REPORT-TEMPLATE.md). The included standard-library validator checks ledger structure and evidence fields; it does not analyze application code or determine whether evidence is true.
+Run the request in [REVIEW-REQUEST.md](REVIEW-REQUEST.md). Start each run with `python3 tools/ledger.py init`, use `tools/ledger.py next` and `progress` to work through it, validate with `python3 tools/validate_results.py`, and render the report with `tools/ledger.py report`, which follows [templates/REPORT-TEMPLATE.md](templates/REPORT-TEMPLATE.md). The included standard-library validator checks ledger structure and evidence fields; it does not analyze application code or determine whether evidence is true.
 
 ## Known non-reproduced functions
 

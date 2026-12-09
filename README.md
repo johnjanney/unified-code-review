@@ -1,25 +1,34 @@
 # Unified agent-led code review
 
-Start with [FRAMEWORK.md](FRAMEWORK.md). This package unifies Aikido and the other 12 researched platforms into **298 controls across 36 categories**, with no added third-party assessment products required.
+A framework that guides an AI coding agent (Claude Code or Codex) through a security and quality review of a repository, on your own machine, with no review-service subscription. It unifies Aikido and 12 other researched platforms into **298 controls across 36 categories**, with a fast vibe-code triage profile for code written mostly by AI.
 
-- [Control catalog](CONTROLS.md) and [machine-readable controls](controls.json).
-- [All 178 Aikido task mappings](AIKIDO-CROSSWALK.md).
-- [Review request](REVIEW-REQUEST.md).
-- [Codex instruction pointer](AGENTS.append.md) and [Claude Code instruction pointer](CLAUDE.append.md).
-- [Assessment template](assessment-template.json).
-- [Source register](SOURCES.md) and earlier research in references/.
+## Layout
 
-Copy the folder to an approved repository location such as docs/code-assurance/ and merge the short pointers into existing project instructions. Do not replace existing instruction files. Nothing has been installed or activated in your application repositories.
+- [framework/](framework/) is the only folder a review uses: [FRAMEWORK.md](framework/FRAMEWORK.md) (start here), the [review request](framework/REVIEW-REQUEST.md), the [control catalog](framework/CONTROLS.md) and its [machine-readable source](framework/catalog/controls.json), [profiles](framework/catalog/profiles.json), [hunt packs](framework/hunt-packs/), [templates](framework/templates/), [tools](framework/tools/), and the [instruction pointer](framework/integrations/POINTER.md).
+- [reference/](reference/) holds the research the catalog came from: the [Aikido task mappings](reference/AIKIDO-CROSSWALK.md), the [source register](reference/SOURCES.md), and earlier research. It is never installed into target repositories.
+- [tests/](tests/) is the standard-library test suite; [docs/](docs/) is project management for this repository.
 
-Use the installed Python standard library, if available, to validate a result ledger:
+## Install
 
-```text
-python docs/code-assurance/validate_results.py PATH_TO_ASSESSMENT_RESULTS.json
+One central copy per machine, at the same path on macOS and WSL, at a release tag:
+
+```bash
+git clone https://github.com/johnjanney/unified-code-review ~/tools/unified-code-review
+git -C ~/tools/unified-code-review switch --detach vX.Y.Z
+python3 ~/tools/unified-code-review/framework/tools/install.py pointer /path/to/your/repo
 ```
 
-The validator checks record structure, required evidence fields, and unsupported completion claims. It does not scan application code, establish evidence truth, or enforce agent behavior. A valid blank template remains an incomplete assessment.
+`pointer` adds a short block to the repository's AGENTS.md (and CLAUDE.md, if it has one) that tells the agent where the framework is. `install.py copy` puts a self-contained copy in the repository instead. See [INSTRUCTIONS.md](docs/INSTRUCTIONS.md) for a full walkthrough.
 
-Agent-led review can reproduce many review objectives. It cannot fully reproduce proprietary engines, current intelligence feeds, provider validation, remote monitoring, or runtime protection. Those limits are explicit. No repository was assessed during creation of the framework.
+The tools need only Python 3 (standard library). The validator checks a results ledger's structure, required evidence fields, and unsupported completion claims:
+
+```bash
+python3 ~/tools/unified-code-review/framework/tools/validate_results.py review-output/assessment-results.json
+```
+
+It does not scan application code, establish evidence truth, or enforce agent behavior. A valid blank ledger is an incomplete assessment.
+
+Agent-led review can reproduce many review objectives. It cannot fully reproduce proprietary engines, current intelligence feeds, provider validation, remote monitoring, or runtime protection. Those limits are explicit.
 
 ## Project documentation
 

@@ -4,7 +4,7 @@ Last updated: 2026-12-09 · Framework version: 2.2.0
 
 ## 1. Overview
 
-The Unified Code Review Framework is a documentation-and-data system executed by an AI agent (such as Claude Code or Codex), supported by small Python standard library tools for checking structural correctness. The framework operates entirely locally without any central service, backend, or cloud database. Nothing runs as an active daemon or background service; all execution happens within the agent session during a review, guided by [FRAMEWORK.md](../FRAMEWORK.md) and initiated by [REVIEW-REQUEST.md](../REVIEW-REQUEST.md).
+The Unified Code Review Framework is a documentation-and-data system executed by an AI agent (such as Claude Code or Codex), supported by small Python standard library tools for checking structural correctness. The framework operates entirely locally without any central service, backend, or cloud database. Nothing runs as an active daemon or background service; all execution happens within the agent session during a review, guided by [FRAMEWORK.md](../framework/FRAMEWORK.md) and initiated by [REVIEW-REQUEST.md](../framework/REVIEW-REQUEST.md).
 
 ## 2. Components
 
@@ -150,7 +150,7 @@ flowchart TD
 
 ## 9. Known Limitations
 
-As documented in [FRAMEWORK.md](../FRAMEWORK.md) ("Known non-reproduced functions"), the framework does not reproduce: current CVE databases, comprehensive malware intelligence, provider credential validation, externally discovered assets, live DNS and breach monitoring, actual cloud/cluster settings, proprietary full-program engines, autonomous live pentesting, runtime firewall enforcement, or continuous monitoring. Every control carries `vendor_equivalence: NOT_CLAIMED`. Results also depend on the agent's diligence: the validator checks structure, never truth.
+As documented in [FRAMEWORK.md](../framework/FRAMEWORK.md) ("Known non-reproduced functions"), the framework does not reproduce: current CVE databases, comprehensive malware intelligence, provider credential validation, externally discovered assets, live DNS and breach monitoring, actual cloud/cluster settings, proprietary full-program engines, autonomous live pentesting, runtime firewall enforcement, or continuous monitoring. Every control carries `vendor_equivalence: NOT_CLAIMED`. Results also depend on the agent's diligence: the validator checks structure, never truth.
 
 ## 10. Change Impact Guide
 

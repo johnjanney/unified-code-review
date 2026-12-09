@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import helpers as h  # noqa: E402
 
-PACKS = sorted((h.ROOT / 'hunt-packs').glob('*.md'))
+PACKS = sorted((h.FW / 'hunt-packs').glob('*.md'))
 GREP = shutil.which('grep')
 # Escapes that GNU grep accepts but POSIX ERE / BSD grep does not define.
 NON_PORTABLE = re.compile(r'\\[sSwWbBdD<>`\'}]')
@@ -46,7 +46,7 @@ class TestHuntPacks(unittest.TestCase):
     def test_packs_exist_for_every_profile_stack(self):
         profiles = h.load_json('profiles.json')
         wanted = {info['hunt_pack'] for p in profiles['profiles'].values() for info in p['stacks'].values()}
-        self.assertEqual(wanted, {str(p.relative_to(h.ROOT)) for p in PACKS})
+        self.assertEqual(wanted, {str(p.relative_to(h.FW)) for p in PACKS})
 
     def test_hunt_ids_unique_and_feed_real_controls(self):
         seen = set()
@@ -65,7 +65,7 @@ class TestHuntPacks(unittest.TestCase):
         profiles = h.load_json('profiles.json')
         for p in profiles['profiles'].values():
             for stack, info in p['stacks'].items():
-                text = (h.ROOT / info['hunt_pack']).read_text(encoding='utf-8')
+                text = (h.FW / info['hunt_pack']).read_text(encoding='utf-8')
                 fed = set(re.findall(r'[A-Z]+-\d+', ' '.join(re.findall(r'^Feeds: (.+)$', text, flags=re.M))))
                 self.assertFalse(set(info['add']) - fed, f'{stack}: added controls no hunt feeds')
 
@@ -116,7 +116,7 @@ BASH = shutil.which('bash')
 
 def hunt_script(pack_name, hunt_id):
     """The pack's setup block plus the shell blocks of one hunt section."""
-    text = (h.ROOT / 'hunt-packs' / pack_name).read_text(encoding='utf-8')
+    text = (h.FW / 'hunt-packs' / pack_name).read_text(encoding='utf-8')
     setup = re.findall(r'```sh\n(.*?)```', text.split('\n### ', 1)[0], flags=re.S)
     body = next(b for title, b in sections(text) if title.split()[0] == hunt_id)
     return '\n'.join(setup + re.findall(r'```sh\n(.*?)```', body, flags=re.S))

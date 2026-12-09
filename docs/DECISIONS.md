@@ -39,7 +39,7 @@ This file is an append-only log of significant decisions made by the coding agen
 - Decision: No aggregate security score. Each control gets PASS, FAIL, NOT_APPLICABLE, NOT_TESTED, or BLOCKED, based on evidence.
 - Alternatives considered: Not established by available evidence.
 - Consequences: Reviews produce binary/categorical outcomes per control rather than a single summary grade.
-- Related: [FRAMEWORK.md](../FRAMEWORK.md). Note: Recorded retroactively from FRAMEWORK.md/controls.json; original rationale as stated there.
+- Related: [FRAMEWORK.md](../framework/FRAMEWORK.md). Note: Recorded retroactively from FRAMEWORK.md/controls.json; original rationale as stated there.
 
 <a id="d-003"></a>
 ## D-003 — Five distinct evidence kinds
@@ -59,7 +59,7 @@ This file is an append-only log of significant decisions made by the coding agen
 - Decision: Preserve the 264 original master IDs and record the original wording in `original_requirement`.
 - Alternatives considered: Not established by available evidence.
 - Consequences: Control IDs reflect historical lineages rather than strict alphabetical or categorical order.
-- Related: [AIKIDO-CROSSWALK.md](../AIKIDO-CROSSWALK.md), [R-14](PROJECT-UPDATE-BRIEF.md#r-14--single-source-of-truth-plus-generated-views-v300--f-09). Note: Recorded retroactively from FRAMEWORK.md/controls.json; original rationale as stated there.
+- Related: [AIKIDO-CROSSWALK.md](../reference/AIKIDO-CROSSWALK.md), [R-14](PROJECT-UPDATE-BRIEF.md#r-14--single-source-of-truth-plus-generated-views-v300--f-09). Note: Recorded retroactively from FRAMEWORK.md/controls.json; original rationale as stated there.
 
 <a id="d-005"></a>
 ## D-005 — Vendor equivalence not claimed
@@ -69,7 +69,7 @@ This file is an append-only log of significant decisions made by the coding agen
 - Decision: Assign `vendor_equivalence: NOT_CLAIMED` and a `coverage_limit` to every control.
 - Alternatives considered: Not established by available evidence.
 - Consequences: No PASS result may be described as equivalent to a vendor scanner; the gaps are kept as explicit controls (INTEL, SURFACE) or limitations.
-- Related: [FRAMEWORK.md](../FRAMEWORK.md). Note: Recorded retroactively from FRAMEWORK.md/controls.json; original rationale as stated there.
+- Related: [FRAMEWORK.md](../framework/FRAMEWORK.md). Note: Recorded retroactively from FRAMEWORK.md/controls.json; original rationale as stated there.
 
 <a id="d-006"></a>
 ## D-006 — Separate local and external assurance decisions
@@ -79,7 +79,7 @@ This file is an append-only log of significant decisions made by the coding agen
 - Decision: Keep local review decisions separate from external evidence.
 - Alternatives considered: Not established by available evidence.
 - Consequences: Review reports explicitly distinguish between local assurance and provided external evidence.
-- Related: [FRAMEWORK.md](../FRAMEWORK.md). Note: Recorded retroactively from FRAMEWORK.md/controls.json; original rationale as stated there.
+- Related: [FRAMEWORK.md](../framework/FRAMEWORK.md). Note: Recorded retroactively from FRAMEWORK.md/controls.json; original rationale as stated there.
 
 <a id="d-007"></a>
 ## D-007 — Single-agent execution model
@@ -375,3 +375,18 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered (by the owner): no converter; deferring R-13 and V5; using this repository as the central copy; deferring R-16; a Claude Code kit only; deferring R-10.
 - Consequences: 2.x ledgers stop validating under 3.0 except through the converter. Install paths change. Each item gets its own entry here and in the CHANGELOG when built.
 - Related: [D-016](#d-016), [D-017](#d-017), [D-024](#d-024).
+
+<a id="d-035"></a>
+## D-035 — Repository layout and install for v3.0.0
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Claude Code (Opus 5.5), implementing [R-16](PROJECT-UPDATE-BRIEF.md#r-16--restructure-the-repository-v300--f-10) within [D-016](#d-016) and [D-034](#d-034)
+- Context: R-16 separates what a review uses from research and project management; D-016 chose a central copy per machine plus a copy option.
+- Decision:
+  - `framework/` holds everything a review uses: FRAMEWORK.md, REVIEW-REQUEST.md, CONTROLS.md, `catalog/` (controls.json, profiles.json, stats.json), `hunt-packs/`, `templates/` (including assessment-template.json), `tools/` (validate_results.py moves here), and `integrations/`. Paths inside it are relative to it.
+  - `reference/` holds AIKIDO-CROSSWALK.md, SOURCES.md, and the earlier research (the old `references/` folder).
+  - package-validation.json becomes `catalog/stats.json` (generated from v3.0.0, [R-14](PROJECT-UPDATE-BRIEF.md#r-14--single-source-of-truth-plus-generated-views-v300--f-09)).
+  - The two identical pointer files become one template, `integrations/POINTER.md`, with a `{FRAMEWORK}` placeholder.
+  - `tools/install.py` writes the pointer into AGENTS.md (and CLAUDE.md when present) between marker comments, so it can be updated without touching the rest of the file; `copy` makes a self-contained copy with a `VERSION.json` stamp; `check` reports versions. The central copy is `~/tools/unified-code-review`, at a release tag.
+- Alternatives considered: A shell installer — rejected: Python is already required and behaves the same on macOS and WSL. Appending the pointer without markers (the v2 manual method) — rejected: updates would duplicate it. Keeping separate AGENTS and CLAUDE pointer files — rejected: they were identical, and a test only kept them equal.
+- Consequences: Every command and path for adopters changes (MAJOR). Links from `framework/` to `reference/` work in the central copy and on GitHub, not in a `copy` install, which omits research by design. Links in earlier decisions were repointed to the moved files; their text is unchanged.
+- Related: [D-016](#d-016), [D-028](#d-028), [D-034](#d-034).

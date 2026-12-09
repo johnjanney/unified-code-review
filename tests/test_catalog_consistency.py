@@ -41,7 +41,7 @@ class TestPackageCounts(unittest.TestCase):
     (Its 'validator_checks_passed' field is historical and not reproducible.)"""
 
     def test_counts(self):
-        pv = h.load_json('package-validation.json')
+        pv = h.load_json('stats.json')
         self.assertEqual(pv['controls'], len(CHECKS))
         self.assertEqual(pv['categories'], len(CAT['categories']))
         self.assertEqual(pv['original_master_ids_preserved'],
@@ -52,7 +52,7 @@ class TestPackageCounts(unittest.TestCase):
 
 class TestHumanReadableCatalog(unittest.TestCase):
     def test_controls_md_matches_json(self):
-        text = (h.ROOT / 'CONTROLS.md').read_text(encoding='utf-8')
+        text = (h.FW / 'CONTROLS.md').read_text(encoding='utf-8')
         rows = re.findall(r'^- \[ \] \*\*([A-Z]+-\d+)\*\* \[(P\d); ([A-Z,]+)\] (.+)$', text, re.M)
         # CONTROLS.md is grouped by category; controls.json lists added controls in a
         # different position, so compare by ID rather than by order.
@@ -67,7 +67,7 @@ class TestHumanReadableCatalog(unittest.TestCase):
             self.assertEqual(req.strip(), c['requirement'], cid)
 
     def test_controls_md_category_headings(self):
-        text = (h.ROOT / 'CONTROLS.md').read_text(encoding='utf-8')
+        text = (h.FW / 'CONTROLS.md').read_text(encoding='utf-8')
         headings = re.findall(r'^## ([A-Z]+)\. (.+)$', text, re.M)
         self.assertEqual([(c['id'], c['title']) for c in CAT['categories']],
                          [(k, t.strip()) for k, t in headings])
@@ -87,26 +87,26 @@ class TestTemplate(unittest.TestCase):
         self.assertEqual(h.TEMPLATE['findings'], [])
 
     def test_framework_version_stamps_agree(self):
-        framework = (h.ROOT / 'FRAMEWORK.md').read_text(encoding='utf-8')
+        framework = (h.FW / 'FRAMEWORK.md').read_text(encoding='utf-8')
         stamped = re.search(r'^Version \*\*([0-9.]+)\*\*', framework, re.M).group(1)
         self.assertEqual(h.TEMPLATE['framework_version'], stamped)
 
 
 class TestAgentFacingText(unittest.TestCase):
     """R-08, R-09a, R-11, R-12 rules stay in the files agents read."""
-    FILES = ('FRAMEWORK.md', 'REVIEW-REQUEST.md', 'AGENTS.append.md', 'CLAUDE.append.md')
+    FILES = ('FRAMEWORK.md', 'REVIEW-REQUEST.md', 'integrations/POINTER.md')
 
     def text(self, name):
-        return (h.ROOT / name).read_text(encoding='utf-8')
+        return (h.FW / name).read_text(encoding='utf-8')
 
     def test_old_wording_is_gone(self):
-        for name in self.FILES + ('validate_results.py',):
+        for name in self.FILES + ('tools/validate_results.py',):
             self.assertNotIn('Not found in documents', self.text(name), name)
 
     def test_agents_are_pointed_at_filtered_views(self):
         for name in self.FILES:
             self.assertIn('catalog.py', self.text(name), name)
-        for name in ('AGENTS.append.md', 'CLAUDE.append.md'):
+        for name in ('integrations/POINTER.md',):
             self.assertNotIn('controls from `docs/code-assurance/controls.json`', self.text(name))
 
     def test_safety_rules_present(self):
@@ -116,8 +116,10 @@ class TestAgentFacingText(unittest.TestCase):
             self.assertIn('install', text, name)
             self.assertIn('never followed', text, name)
 
-    def test_append_files_identical(self):
-        self.assertEqual(self.text('AGENTS.append.md'), self.text('CLAUDE.append.md'))
+    def test_pointer_names_the_framework_through_its_placeholder(self):
+        text = self.text('integrations/POINTER.md')
+        self.assertIn('{FRAMEWORK}/FRAMEWORK.md', text)
+        self.assertNotIn('docs/code-assurance', text)
 
 
 if __name__ == '__main__':

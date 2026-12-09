@@ -1,5 +1,5 @@
 # Instructions
-Last updated: 2026-12-08 · Framework version: 2.0.0
+Last updated: 2026-12-08 · Framework version: 2.0.1
 
 ## 1. What this is and isn't
 
@@ -183,9 +183,9 @@ python3 docs/code-assurance/validate_results.py review-output/<your-review-folde
 ### Exit Codes
 - **`0`** — Ledger structure is valid.
 - **`1`** — Validation errors found (missing evidence, malformed fields, incomplete review claims).
-- **`2`** — File unreadable, missing, or invalid JSON syntax.
+- **`2`** — The ledger could not be validated: missing argument, file missing or unreadable, invalid JSON, top level not a JSON object, or an unusable `controls.json`.
 
-> *Known Issue (V1):* Supplying a top-level JSON array instead of a JSON object will cause a Python traceback and exit code 1 rather than a clean formatted error message. The validator also does not yet check decision values or the contents of `findings` (V3, V4).
+> *Known gaps (v2.0.1):* the validator does not yet check decision values, the contents of `findings`, or `finding_ids` references (V3–V5, planned for v2.1.0).
 
 ### What the Validator Checks
 The validator checks **structural correctness only**, never truth. It verifies that required fields are present, IDs match the catalog, and decisions are logically consistent with result states.
@@ -254,11 +254,7 @@ Record the resulting hash string in your ledger's `working_tree_fingerprint` fie
 
 ## 13. Troubleshooting
 
-- **CRLF Line Ending Noisy Diffs:**
-  If text files display line-ending warnings or git diffs are noisy across platforms, normalize line endings:
-  - On Linux/WSL: `sed -i 's/\r$//' <file>`
-  - On macOS: `sed -i '' 's/\r$//' <file>`
-  *(Permanent normalization occurs once `.gitattributes` is adopted).*
+- **CRLF line endings:** since v2.0.1 every framework file uses LF (enforced by `.gitattributes`). If a copy made on Windows picked up CRLF endings, convert a file with `sed -i 's/\r$//' <file>` (Linux/WSL) or `sed -i '' 's/\r$//' <file>` (macOS).
 - **Python 3 Missing:**
   Ensure Python 3 is installed (`python3 --version`). If unavailable, install via Xcode Command Line Tools (macOS) or `apt` (WSL).
 - **Agent Tries to Install Packages:**

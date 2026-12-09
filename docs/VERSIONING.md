@@ -1,6 +1,6 @@
 # Versioning
 
-Last updated: 2026-12-08 · Framework version: 2.0.0
+Last updated: 2026-12-08 · Framework version: 2.0.1
 
 ## 1. Scheme
 
@@ -14,7 +14,8 @@ A major bump to the ledger schema forces a corresponding major bump to the frame
 
 | Framework version | Catalog schema | Ledger schema |
 | --- | --- | --- |
-| 2.0.x | 2.0 | 2.0 |
+| 2.0.0 | 2.0 | 2.0 |
+| 2.0.1 | 2.0 | 2.0 |
 
 ## 3. Meaning of MAJOR, MINOR, and PATCH
 
@@ -41,10 +42,11 @@ The "API" of this framework consists of control IDs, evidence and status semanti
 ## 4. Where the version lives
 
 The framework version number is declared in several locations across the repository:
-- `FRAMEWORK.md` (e.g., "Version 2.0")
-- `controls.json` (via the `schema_version` field; a dedicated `framework_version` field is planned)
-- `assessment-template.json` (via the `framework_version` field)
+- `FRAMEWORK.md` ("Version **2.0.1**")
+- `assessment-template.json` (`framework_version`)
 - Git annotated tags
+
+`controls.json` `schema_version` and `assessment-template.json` `schema_version` are the **catalog** and **ledger** schema versions, not the framework version; they change only when those formats change (see the table above). A dedicated `framework_version` field in controls.json is planned. `tests/test_catalog_consistency.py` checks that FRAMEWORK.md and the template agree.
 
 *Note on two-part vs three-part numbering:* Current internal labels use "2.0" (two-part). Starting with the first tagged release, version numbers adopt the strict three-part "2.0.0" SemVer form. A release checklist step ensures all version references agree prior to tagging.
 
@@ -61,7 +63,7 @@ git tag -a vX.Y.Z -m "vX.Y.Z — <one-line summary>"
 git push origin main --follow-tags            # if a remote exists
 ```
 
-Tags are immutable; they are never moved or deleted after being pushed. If a release contains a defect, a new PATCH release must be cut. Signed tags (`-s`) are optional. When the owner decides whether to sign tags, record the choice in [DECISIONS.md](DECISIONS.md) (not yet decided).
+Tags are immutable; they are never moved or deleted after being pushed. If a release contains a defect, a new PATCH release must be cut. Signed tags (`-s`) are optional. Tags are currently annotated and unsigned ([D-023](DECISIONS.md#d-023)).
 
 ## 6. Retroactive baseline
 
@@ -73,7 +75,7 @@ git tag -a v2.0.0 d468486 -m "v2.0.0 — unified catalog baseline (retroactive)"
 
 ## 7. Branching strategy
 
-For a solo maintainer, development uses short-lived topic branches that are merged directly into `main`. Releases and tags are cut exclusively from `main`. Record this policy in [DECISIONS.md](DECISIONS.md) when it is first applied (not yet recorded).
+For a solo maintainer, development uses short-lived topic branches that are merged directly into `main`. Releases and tags are cut exclusively from `main`. Recorded as [D-023](DECISIONS.md#d-023).
 
 ## 8. Deprecation policy
 

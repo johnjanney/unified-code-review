@@ -1,19 +1,31 @@
 # Changelog
-Last updated: 2026-12-08 · Framework version: 2.0.0 (see [VERSIONING.md](VERSIONING.md))
+Last updated: 2026-12-08 · Framework version: 2.0.1 (see [VERSIONING.md](VERSIONING.md))
 
 All notable changes to this framework are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versioning: SemVer 2.0.0 (see [VERSIONING.md](VERSIONING.md))
 
 ## [Unreleased]
+
+## [2.0.1] - 2026-12-08
 ### Added
-- LICENSE: GNU AGPL-3.0-only (official gnu.org text), with a copyright and license notice in README.md ([D-019](DECISIONS.md#d-019)) (2026-12-08).
-- docs/PROJECT-UPDATE-BRIEF.md: review of framework v2.0 with findings F-01–F-18, recommendations R-01–R-21, and a release roadmap (2026-12-08).
-- Project documentation set in docs/: [CHANGELOG.md](CHANGELOG.md), [VERSIONING.md](VERSIONING.md), [DECISIONS.md](DECISIONS.md), [OPENQUESTIONS.md](OPENQUESTIONS.md), [INSTRUCTIONS.md](INSTRUCTIONS.md), [PROJECTBRIEF.md](PROJECTBRIEF.md), [ARCHITECTURE.md](ARCHITECTURE.md), [ASSUMPTIONS.md](ASSUMPTIONS.md), [STATUS.md](STATUS.md) (2026-12-08). Planned to ship as part of v2.0.1.
+- LICENSE: GNU AGPL-3.0-only (official gnu.org text), with a copyright and license notice in README.md ([D-019](DECISIONS.md#d-019)).
+- `.gitattributes` (LF line endings everywhere) and `.gitignore` (Windows `Zone.Identifier` files, OS/editor files, Python caches, `review-output/`, local agent settings) ([D-022](DECISIONS.md#d-022)).
+- `AGENTS.md` and `CLAUDE.md`: maintainer rules for agents working on this repository; `CLAUDE.md` imports `AGENTS.md` ([D-021](DECISIONS.md#d-021)).
+- `tests/`: standard-library test suite (37 tests): every validator rule, CLI exit codes, a seeded mutation test, and catalog consistency (CONTROLS.md vs controls.json, template vs catalog, package-validation counts, version stamps). Run with `python3 -m unittest discover -s tests`.
+- docs/PROJECT-UPDATE-BRIEF.md: review of framework v2.0 (findings F-01–F-18, recommendations R-01–R-21, roadmap).
+- Project documentation set in docs/: [CHANGELOG.md](CHANGELOG.md), [VERSIONING.md](VERSIONING.md), [DECISIONS.md](DECISIONS.md), [OPENQUESTIONS.md](OPENQUESTIONS.md), [INSTRUCTIONS.md](INSTRUCTIONS.md), [PROJECTBRIEF.md](PROJECTBRIEF.md), [ARCHITECTURE.md](ARCHITECTURE.md), [ASSUMPTIONS.md](ASSUMPTIONS.md), [STATUS.md](STATUS.md).
 
 ### Changed
-- Recorded owner answers to Q-01–Q-04 as D-015–D-018; D-001 superseded by D-015; A-003 confirmed; A-005 invalidated; added Q-13 and A-011 (2026-12-08).
-- Project docs updated to record the v2.0.0 tag (D-012 accepted, STATUS refreshed, CHANGELOG release links) (2026-12-08).
-- README.md: added a "Project documentation" section linking docs/ and noting that docs/ is not copied into target repositories (2026-12-08).
+- All tracked text files converted from CRLF to LF (line endings only; no content changes).
+- FRAMEWORK.md and assessment-template.json `framework_version` stamped 2.0.1. Catalog schema and ledger schema remain 2.0; ledgers made with 2.0 remain valid.
+- README.md: "Project documentation" and "License" sections.
+- Recorded owner answers to Q-01–Q-04 and Q-10 as D-015–D-019; D-001 superseded by D-015; A-003 confirmed; A-005 invalidated; added Q-13 and A-011.
+
+### Fixed
+- validate_results.py no longer crashes on malformed input (V1, V2). A top-level non-object, unreadable file, invalid or excessively nested JSON, missing argument, or unusable controls.json now exits 2 with a one-line message. A non-object `scope` with PASS results, non-iterable `findings`, and non-string evidence kinds are reported as errors (exit 1). Results are unchanged for every ledger v2.0 could already process (checked by differential fuzzing: 18,000 mutated ledgers, 0 mismatches).
+
+### Notes
+- Stricter validator checks (decision values, findings schema, `finding_ids` cross-references; V3–V5) are deferred to v2.1.0 or later because they would reject ledgers v2.0 accepts ([D-020](DECISIONS.md#d-020)).
 
 ## [2.0.0] - 2026-11-18
 ### Added
@@ -26,7 +38,8 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/johnjanney/unified-code-review/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/johnjanney/unified-code-review/releases/tag/v2.0.0
 
 ## Maintenance rules

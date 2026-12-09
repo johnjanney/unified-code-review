@@ -1,5 +1,5 @@
 # Project Brief
-Last updated: 2026-12-08 · Framework version: 2.0.0
+Last updated: 2026-12-08 · Framework version: 2.0.1
 
 ## Purpose of this document
 This document preserves the original intent and requirements that the framework was built from, so later changes can be checked against them.

@@ -1,6 +1,6 @@
 # Decisions
 
-Last updated: 2026-12-08 · Framework version: 2.0.0
+Last updated: 2026-12-08 · Framework version: 2.0.1
 
 This file is an append-only log of significant decisions made by the coding agent or the owner about this framework, with the reasoning, so later sessions don't reopen them. Never edit an Accepted entry's decision text. Supersede it with a new entry. Log a decision when it changes behavior, schema, policy, or structure, or when a reasonable maintainer could have chosen differently.
 
@@ -210,3 +210,43 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered: MIT or Apache-2.0 — allow closed-source resale. GPL-3.0 — doesn't cover offering the framework as a hosted service. PolyForm Shield 1.0.0 — forbids resale but isn't open source. PolyForm Noncommercial / CC BY-NC-SA — also block business use; CC licenses aren't recommended for software.
 - Consequences: Anyone may use, modify, and even sell the framework, but any distributed or network-hosted version must be released under AGPL-3.0 with its full source, so it can't be made proprietary. The license doesn't stop resale legally; it makes resale unattractive. Copyright notice: "Copyright (C) 2026 John Janney". Chose "only" over "or later" so future FSF license versions don't apply automatically; switching requires a new decision. Enforceability depends on copyright ownership: much of the content was AI-generated, and purely AI-generated material may not be copyrightable under current US Copyright Office guidance, though human selection, arrangement, and edits can be. The project name isn't protected by the license; that would need trademark protection. Not legal advice. Per-file SPDX headers on scripts are added as each script is next edited.
 - Related: [Q-10](OPENQUESTIONS.md#q-10), [R-02](PROJECT-UPDATE-BRIEF.md#r-02--repo-hygiene-v201--f-12-f-13-f-14).
+
+<a id="d-020"></a>
+## D-020 — Scope v2.0.1 to changes that qualify as a PATCH
+- Date: 2026-12-08 · Status: Accepted
+- Decided by: Claude Code (Opus 5.5), applying [VERSIONING.md](VERSIONING.md)
+- Context: The brief's R-03 placed validator checks for decision values, findings, and `finding_ids` (V3–V5) in v2.0.1. VERSIONING.md classifies stricter validation as MINOR at least, and MAJOR if it rejects well-formed ledgers v2.0 accepted. It also classifies a new tool (the proposed `tools/catalog_stats.py`) as MINOR.
+- Decision: v2.0.1 contains only PATCH-level changes: repository hygiene, license, maintainer instructions, documentation, tests, and validator fixes that turn crashes into clean errors (V1, V2). Behavior for every ledger v2.0 could process is unchanged, which differential fuzzing confirmed. V3 and V4 move to v2.1.0. V5's "FAIL requires a linked finding" may reject ledgers v2.0 accepted, so it moves to ledger schema v3 (v3.0.0). Instead of a stats tool, a test checks the counts in package-validation.json against the catalog. Its `validator_checks_passed` field can't be reproduced and is kept only as a historical record.
+- Alternatives considered: Release everything as v2.1.0 — rejected because hygiene and crash fixes are worth shipping now as a PATCH. Bend VERSIONING — rejected; the policy is new and should be followed from the start.
+- Consequences: R-03 is split across v2.0.1, v2.1.0, and v3.0.0. Exit code 2 now also covers a top-level non-object, which v2.0 crashed on (exit 1 with a traceback).
+- Related: [R-03](PROJECT-UPDATE-BRIEF.md#r-03--fix-validator-crashes-and-gaps-v201-non-breaking-items--f-06), [F-06](PROJECT-UPDATE-BRIEF.md#32-medium).
+
+<a id="d-021"></a>
+## D-021 — Maintainer instructions live in AGENTS.md; CLAUDE.md imports it
+- Date: 2026-12-08 · Status: Accepted
+- Decided by: Claude Code (Opus 5.5)
+- Context: R-02 called for repo-level instructions for agents maintaining the framework. Codex reads AGENTS.md; Claude Code reads CLAUDE.md and supports `@path` imports.
+- Decision: Keep one set of rules in `AGENTS.md`. `CLAUDE.md` contains a one-line `@AGENTS.md` import. Both state that they apply only to this repository, because someone copying the whole folder into a target repository could otherwise pick them up as nested instructions.
+- Alternatives considered: Two identical files — they would drift, as the `*.append.md` pair could.
+- Consequences: Edit maintainer rules only in AGENTS.md. Target-repo guidance stays in FRAMEWORK.md and the `*.append.md` pointers.
+- Related: [R-02](PROJECT-UPDATE-BRIEF.md#r-02--repo-hygiene-v201--f-12-f-13-f-14), [D-008](#d-008).
+
+<a id="d-022"></a>
+## D-022 — LF line endings everywhere, enforced by .gitattributes
+- Date: 2026-12-08 · Status: Accepted
+- Decided by: Claude Code (Opus 5.5)
+- Context: Every v2.0 text file had CRLF line endings, and the framework runs on macOS and Linux/WSL ([F-12](PROJECT-UPDATE-BRIEF.md#33-low), [A-006](ASSUMPTIONS.md#a-006)).
+- Decision: `.gitattributes` sets `* text=auto eol=lf`, plus explicit rules for `.md`, `.json`, `.py`, `.sh`, and LICENSE. Existing files were converted in one commit that changed nothing else.
+- Alternatives considered: `eol=native` — Windows checkouts would get CRLF again, which breaks copy-pasted shell commands.
+- Consequences: Windows checkouts also get LF. `git blame` on v2.0 lines skips the normalization commit only if told to (`--ignore-rev`).
+- Related: [R-02](PROJECT-UPDATE-BRIEF.md#r-02--repo-hygiene-v201--f-12-f-13-f-14).
+
+<a id="d-023"></a>
+## D-023 — Topic branches, fast-forward merges, annotated unsigned tags
+- Date: 2026-12-08 · Status: Accepted
+- Decided by: Claude Code (Opus 5.5), applied with owner approval of each merge and push
+- Context: VERSIONING.md asked for the branching policy and the tag-signing choice to be recorded when first applied.
+- Decision: Work happens on short-lived topic branches (e.g. `chore/v2.0.1`). `main` only moves by fast-forward. Releases are annotated tags created from `main`. Tags are not signed because no signing key is configured; the owner can revisit this.
+- Alternatives considered: Merge commits — unnecessary for a solo repository. Signed tags — need key setup first.
+- Consequences: Linear history; tags `v2.0.0` and `v2.0.1` are annotated and unsigned.
+- Related: [VERSIONING.md](VERSIONING.md).

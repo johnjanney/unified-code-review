@@ -1,5 +1,5 @@
 # Assumptions
-Last updated: 2026-12-08 · Framework version: 2.0.0
+Last updated: 2026-12-08 · Framework version: 2.0.1
 
 This file records every place where the coding agent proceeded on an assumption because the specification didn't answer the question. That way the owner can confirm or overturn each one. The agent adds an entry *at the moment* it makes an assumption, not afterward.
 
@@ -115,3 +115,12 @@ This file records every place where the coding agent proceeded on an assumption 
 - Basis: The scan covered every project folder on the WSL machine (2026-12-08).
 - Impact if wrong: The hunt-pack order in [D-018](DECISIONS.md#d-018) might need adjusting.
 - Resolve via: Owner confirmation · Resolution: _Pending_
+
+<a id="a-012"></a>
+## A-012 — Python 3.8 or later is enough for the tools and tests
+- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), v2.0.1 work · Status: Unconfirmed
+- Gap: No minimum Python version is specified.
+- Assumption: The validator and tests need only Python 3.8+ standard library features. They avoid newer syntax such as `match` statements and `X | Y` type unions.
+- Basis: The code was written for that range, and the tests pass on Python 3.10.12 (WSL). The python3 that macOS Command Line Tools provide is in that range.
+- Impact if wrong: Users on older Pythons would get syntax errors. The fix is to state the minimum in INSTRUCTIONS.md or adjust the code.
+- Resolve via: Run the test suite on the oldest Python in use (e.g. macOS's system python3) · Resolution: _Pending_

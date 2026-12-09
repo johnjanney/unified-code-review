@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-08 · Framework version: 2.0.0
+Last updated: 2026-12-08 · Framework version: 2.0.1
 
 ## 1. Overview
 
@@ -39,7 +39,12 @@ unified-code-review/
 ├── AIKIDO-CROSSWALK.md            # Mapping to Aikido security tasks
 ├── SOURCES.md                     # Reference sources register
 ├── package-validation.json        # Static package validation record
-├── LICENSE                        # AGPL-3.0-only (added on the v2.0.1 branch, D-019)
+├── LICENSE                        # AGPL-3.0-only (D-019)
+├── AGENTS.md                      # Maintainer rules for agents working on THIS repo (D-021)
+├── CLAUDE.md                      # Imports AGENTS.md for Claude Code
+├── .gitattributes                 # LF line endings (D-022)
+├── .gitignore
+├── tests/                         # Stdlib unittest suite: validator + catalog consistency
 ├── references/                    # Background research and vendor notes
 │   ├── aikido-research.md
 │   └── service-research.md
@@ -100,7 +105,7 @@ flowchart TD
 
 - **`controls.json` Schema:** Contains top-level metadata (`schema_version`, `title`, `research_date`, `priority_policy`, etc.) and a `checks` array where each control defines `id`, `category`, `priority`, `modes`, `requirement`, `required_evidence`, `source_ids`, `basis`, `original_requirement`, `original_modes`, `agent_method`, `vendor_equivalence`, and `coverage_limit`.
 - **Ledger Schema:** Defined by `assessment-template.json`. Contains top-level `schema_version`, `framework_version`, `scope` object (repository, commit, assessed_version, working_tree_fingerprint, profile, started_at, finished_at, files_reviewed, exclusions, available_execution), `local_decision`, `external_decision`, `limitations`, `findings` array, and `results` mapping all catalog IDs to assessment results (`id`, `status`, `evidence`, `finding_ids`, `reason`, `reviewed_version`).
-- **Validator Interface:** Invoked via command line: `python3 validate_results.py <LEDGER.json>`. Exit code `0`: structure valid. Exit code `1`: validation errors (result IDs not matching the full catalog, invalid status, missing reason, missing evidence kinds or fields on PASS, version mismatch, or a completion decision claimed while local work or findings remain unresolved). Exit code `2`: file missing, unreadable, or invalid JSON. Known defect V1: a top-level non-object crashes with a traceback (exit 1). Rules enforced: result IDs must equal the full catalog; PASS needs `reviewed_version` equal to `scope.assessed_version` plus `scope.commit`, evidence kinds for every mode, `reference` and `summary`, `observed_result` for LOCAL_TEST/LOCAL_RUNTIME, and `captured_at` and `target` for PROVIDED_EXTERNAL; FAIL, NOT_APPLICABLE, and BLOCKED need a `reason`; a local-completion claim is rejected if any control without E/H modes is not PASS/NOT_APPLICABLE or any finding status is not FIXED/DISPROVED.
+- **Validator Interface:** Invoked via command line: `python3 validate_results.py <LEDGER.json>`. Exit code `0`: structure valid. Exit code `1`: validation errors (result IDs not matching the full catalog, invalid status, missing reason, missing evidence kinds or fields on PASS, version mismatch, or a completion decision claimed while local work or findings remain unresolved). Exit code `2`: the ledger could not be validated (missing argument, file missing or unreadable, invalid or excessively nested JSON, top level not an object, unusable controls.json). Since v2.0.1, malformed input never produces a traceback; a non-object `scope` with PASS results, non-iterable `findings`, and non-string evidence kinds are reported as exit-1 errors. Not yet checked: decision values, findings contents, `finding_ids` references (V3–V5). Rules enforced: result IDs must equal the full catalog; PASS needs `reviewed_version` equal to `scope.assessed_version` plus `scope.commit`, evidence kinds for every mode, `reference` and `summary`, `observed_result` for LOCAL_TEST/LOCAL_RUNTIME, and `captured_at` and `target` for PROVIDED_EXTERNAL; FAIL, NOT_APPLICABLE, and BLOCKED need a `reason`; a local-completion claim is rejected if any control without E/H modes is not PASS/NOT_APPLICABLE or any finding status is not FIXED/DISPROVED.
 - **Append-File Contract:** `AGENTS.append.md` and `CLAUDE.append.md` provide pointer text instructing the agent to load rules from the review folder relative to the target repository.
 - **Profile Selection:** Today, profiles (baseline, change, release, incident/high-risk) are prose guidance in FRAMEWORK.md and are recorded in `scope.profile`. They do not change which controls the ledger must contain: every ledger holds all 287 results. Machine-readable profile subsets are planned (R-04, R-15).
 - **Schemas Folder:** `schemas/` (Planned R-15) will house formal JSON Schema definitions.
@@ -136,7 +141,7 @@ As documented in [FRAMEWORK.md](../FRAMEWORK.md) ("Known non-reproduced function
 
 | Change Type | Also Update |
 | --- | --- |
-| Catalog change (`controls.json`) | • CONTROLS.md<br>• assessment-template.json<br>• package-validation.json counts<br>• CHANGELOG.md<br>• VERSIONING.md check (adding a control is MAJOR under ledger schema 2.x)<br>• STATUS.md |
+| Catalog change (`controls.json`) | • Run `python3 -m unittest discover -s tests`<br>• CONTROLS.md<br>• assessment-template.json<br>• package-validation.json counts<br>• CHANGELOG.md<br>• VERSIONING.md check (adding a control is MAJOR under ledger schema 2.x)<br>• STATUS.md |
 | FRAMEWORK.md result or decision rules | • validate_results.py<br>• REVIEW-REQUEST.md<br>• CHANGELOG.md |
 | File paths or install layout | • AGENTS.append.md / CLAUDE.append.md<br>• README.md<br>• INSTRUCTIONS.md |
-| Validator logic (`validate_results.py`) | • Unit tests (`tests/`, planned R-03)<br>• CHANGELOG.md |
+| Validator logic (`validate_results.py`) | • Tests in `tests/` (add a case for every rule change)<br>• CHANGELOG.md |

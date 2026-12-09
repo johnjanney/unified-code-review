@@ -1,70 +1,67 @@
 # Status
 
-Last updated: 2026-12-08 · Current version: v2.0.0 (annotated tag on d468486) · Branch: main (v2.0.0 plus unreleased documentation commits; see `git log v2.0.0..main`)
+Last updated: 2026-12-08 · Current version: v2.0.1 (annotated tag on `main`) · Branch: `main`
 
 ## Summary
 
-- v2.0 catalog is complete across 287 controls, but has never been run against a real repository.
-- Comprehensive review delivered on 2026-12-08 ([PROJECT-UPDATE-BRIEF.md](PROJECT-UPDATE-BRIEF.md)).
-- Complete project documentation set created under `docs/` (`CHANGELOG`, `VERSIONING`, `DECISIONS`, `OPENQUESTIONS`, `INSTRUCTIONS`, `PROJECTBRIEF`, `ARCHITECTURE`, `ASSUMPTIONS`, `STATUS`).
-- The roadmap-blocking questions Q-01–Q-04 were answered on 2026-12-08 ([D-015](DECISIONS.md#d-015)–[D-018](DECISIONS.md#d-018)). Work on v2.0.1 can start.
+- v2.0.1 is a PATCH release: AGPL-3.0 license, LF line endings, `.gitignore`, maintainer instructions, validator crash fixes, and the first test suite (37 tests).
+- The catalog itself is unchanged since v2.0.0 (287 controls). It has still never been run against a real repository.
+- The roadmap-blocking questions Q-01–Q-04 and the license question Q-10 are answered ([D-015](DECISIONS.md#d-015)–[D-019](DECISIONS.md#d-019)).
+- Next: v2.1.0, the vibe-code release ([PROJECT-UPDATE-BRIEF.md](PROJECT-UPDATE-BRIEF.md), §5 step 3).
 
 ## Current release contents
 
-- **Controls:** 287 controls across 35 categories (264 original master IDs + 23 new).
-- **Priorities:** P0: 37 | P1: 230 | P2: 20.
-- **Mappings:** 178 Aikido tasks mapped in `AIKIDO-CROSSWALK.md`.
-- **Profiles:** 4 existing review profiles (`baseline`, `change`, `release`, `incident`).
-- **Hunt packs:** 0 (planned for v2.1.0 via [R-06](PROJECT-UPDATE-BRIEF.md#r-06--stack-hunt-packs-v210--f-03)).
-- **Tests:** 0 automated tests (planned for v2.0.1 via [R-03](PROJECT-UPDATE-BRIEF.md#r-03--fix-validator-crashes-and-gaps-v201-non-breaking-items--f-06)).
-- **Tools:** 1 tool (`validate_results.py`).
+- **Controls:** 287 across 35 categories (264 original master IDs + 23 new). Priorities: P0 37 · P1 230 · P2 20.
+- **Mappings:** 178 Aikido tasks in `AIKIDO-CROSSWALK.md`.
+- **Profiles:** 4, described in prose in FRAMEWORK.md (baseline, change, release, incident/high-risk). No machine-readable subsets yet.
+- **Hunt packs:** 0. Planned per [D-018](DECISIONS.md#d-018): PHP + WordPress/WooCommerce first.
+- **Tools:** 1 (`validate_results.py`).
+- **Tests:** 37 (`python3 -m unittest discover -s tests`).
+- **Schemas:** catalog 2.0, ledger 2.0, framework 2.0.1.
 
 ## In progress
 
-- Nothing in progress. The project documentation set (`docs/`) was committed and pushed to `main` on 2026-12-08 and will ship in v2.0.1 (see [CHANGELOG.md](CHANGELOG.md)).
+- Nothing in progress.
 
-## Next up (ordered)
+## Next up (ordered): v2.1.0
 
-1. ~~Owner answers Q-01 through Q-04~~ Done 2026-12-08 (D-015–D-018). The owner still accepts or rejects the remaining recommendations in [PROJECT-UPDATE-BRIEF.md](PROJECT-UPDATE-BRIEF.md) as each comes up ([D-014](DECISIONS.md#d-014)).
-2. ~~**v2.0.0 (Step 1):** Create annotated git tag `v2.0.0` on commit `d468486` ([R-01](PROJECT-UPDATE-BRIEF.md#r-01--tag-the-baseline-before-changing-anything-v200--f-16)).~~ Done 2026-12-08.
-3. **v2.0.1 (Step 2):** Repository hygiene and fixes ([R-02](PROJECT-UPDATE-BRIEF.md#r-02--repo-hygiene-v201--f-12-f-13-f-14), [R-03](PROJECT-UPDATE-BRIEF.md#r-03--fix-validator-crashes-and-gaps-v201-non-breaking-items--f-06)): add `.gitattributes`, `.gitignore`, repository-level `CLAUDE.md`/`AGENTS.md`, non-breaking validator hardening, and Python `unittest` suite.
-4. **v2.1.0 (Step 3):** Vibe-code profile, new controls, stack hunt packs, report/finding templates, ledger helper, and prompt-injection defense ([R-04](PROJECT-UPDATE-BRIEF.md#r-04--add-a-vibe-code-triage-profile-v210--f-01-f-02) through [R-12](PROJECT-UPDATE-BRIEF.md#r-12--defend-the-reviewer-against-prompt-injection-v210--f-03-f-04)).
+1. Vibe-code triage profile ([R-04](PROJECT-UPDATE-BRIEF.md#r-04--add-a-vibe-code-triage-profile-v210--f-01-f-02)), checked against WordPress failure modes ([D-018](DECISIONS.md#d-018)).
+2. New vibe-code controls ([R-05](PROJECT-UPDATE-BRIEF.md#r-05--new-controls-for-vibe-code-failure-modes-v210--f-03)).
+3. Hunt packs, first PHP + WordPress/WooCommerce, then JS/TS ([R-06](PROJECT-UPDATE-BRIEF.md#r-06--stack-hunt-packs-v210--f-03), [D-018](DECISIONS.md#d-018)).
+4. Report and finding templates ([R-07](PROJECT-UPDATE-BRIEF.md#r-07--report-finding-and-severity-model-v210-templates-v300-schema--f-08)), catalog query tool ([R-08](PROJECT-UPDATE-BRIEF.md#r-08--stop-telling-agents-to-read-controlsjson-v210--f-02)), ledger helper ([R-09](PROJECT-UPDATE-BRIEF.md#r-09--ledger-helper-v210--f-01)), wording fix ([R-09a](PROJECT-UPDATE-BRIEF.md#r-09a--wording-fix-v210--f-15)).
+5. Safe-execution protocol ([R-11](PROJECT-UPDATE-BRIEF.md#r-11--safe-execution-protocol-for-untrusted-repositories-v210--f-05)) and reviewer prompt-injection defense ([R-12](PROJECT-UPDATE-BRIEF.md#r-12--defend-the-reviewer-against-prompt-injection-v210--f-03-f-04)).
+6. Validator checks deferred from v2.0.1: decision values (V3) and findings structure (V4) ([D-020](DECISIONS.md#d-020)).
+
+Each R-item still needs owner acceptance before work starts ([D-014](DECISIONS.md#d-014)).
 
 ## Blocked
 
-- Account-based WordPress vulnerability databases within Tier 2 ([R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01)) → Blocked by [Q-13](OPENQUESTIONS.md#q-13).
-- Performance profile and protocol ([R-17](PROJECT-UPDATE-BRIEF.md#r-17--expand-performance-coverage-v310--f-11)) → Blocked by [Q-05](OPENQUESTIONS.md#q-05).
-- Backlog area prioritization ([R-21](PROJECT-UPDATE-BRIEF.md#r-21--other-check-areas-to-consider-backlog-prioritize-via-q-06)) → Blocked by [Q-06](OPENQUESTIONS.md#q-06).
-- Original project brief text → Blocked by [Q-11](OPENQUESTIONS.md#q-11).
+- Account-based WordPress vulnerability databases within Tier 2 ([R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01)) → [Q-13](OPENQUESTIONS.md#q-13).
+- Performance profile and protocol ([R-17](PROJECT-UPDATE-BRIEF.md#r-17--expand-performance-coverage-v310--f-11)) → [Q-05](OPENQUESTIONS.md#q-05).
+- Backlog areas ([R-21](PROJECT-UPDATE-BRIEF.md#r-21--other-check-areas-to-consider-backlog-prioritize-via-q-06)) → [Q-06](OPENQUESTIONS.md#q-06).
+- Original v2.0 brief text → [Q-11](OPENQUESTIONS.md#q-11).
 
 ## Known issues
 
-See full details in [PROJECT-UPDATE-BRIEF.md#3-findings](PROJECT-UPDATE-BRIEF.md#3-findings).
-- **V1:** Top-level JSON arrays/non-objects crash `validate_results.py` with an unhandled traceback instead of a clean error.
-- **V2:** A non-object `scope` field causes an `AttributeError` on PASS results.
-- **V3:** Decision values (`local_decision` / `external_decision`) are not validated against allowed sets.
-- **V4:** Findings entries are not validated; non-object entries are skipped silently, and finding statuses (`FIXED`/`DISPROVED`) are undocumented.
-- **V5:** `finding_ids` references are not cross-checked against `findings`, and FAIL results do not require linked findings.
-- **V6:** Ledgers must contain every catalog ID (subset profiles impossible); framework version is unchecked.
-- **V7:** Zero automated tests; `package-validation.json` statistic ("9 checks passed") is static and unreproducible.
-- **V8:** Working tree fingerprint instructions lack platform-specific recipes (`sha256sum` vs `shasum -a 256`).
-- **F-02:** `controls.json` is ~416 KB (~100k tokens), exhausting agent working context unnecessarily.
-- **F-07:** Evidence modes mismatch control wording on several controls (e.g. TYPES-01, CRYPTO-07).
-- **F-09:** Catalog exists in three hand-maintained copies (`CONTROLS.md`, `controls.json`, `assessment-template.json`).
-- **F-12–F-14:** CRLF line endings, missing `.gitattributes`, `.gitignore`, and `LICENSE`.
+- **Validator:** V1 and V2 fixed in v2.0.1. Open: V3 decision values unchecked; V4 findings contents unchecked; V5 `finding_ids` not cross-checked (v3.0.0); V6 ledger must list all 287 controls (v3.0.0). V7: tests now exist, but `package-validation.json` `validator_checks_passed` remains unreproducible. V8: fingerprint recipe documented in INSTRUCTIONS.md.
+- **F-01:** full reviews rarely reach "complete" (gate fix decided in [D-017](DECISIONS.md#d-017), ships in v3.0.0).
+- **F-02:** controls.json is about 416 KB (about 100k tokens); agents should read CONTROLS.md.
+- **F-03:** vibe-code failure modes missing (v2.1.0).
+- **F-07:** evidence-mode mismatches (v3.0.0).
+- **F-09:** three hand-maintained catalog copies. Tests now catch drift; generating them is planned (R-14).
+- Resolved in v2.0.1: F-12 (CRLF), F-13 (no .gitignore), F-14 (no LICENSE).
 
 ## Verification state
 
-- **Automated tests:** None exist currently (scheduled for v2.0.1 via [R-03](PROJECT-UPDATE-BRIEF.md#r-03--fix-validator-crashes-and-gaps-v201-non-breaking-items--f-06)).
-- **Validator execution:** Validated successfully against shipped `assessment-template.json` on WSL (2026-12-08).
-- **Catalog consistency:** `CONTROLS.md` and `controls.json` verified consistent across all 287 IDs (2026-12-08).
-- **Platforms tested:** WSL/Linux ✓ partial (2026-12-08: validator run and the Linux fingerprint command from INSTRUCTIONS.md executed; the full INSTRUCTIONS.md walkthrough not yet run); macOS ✗ (not tested).
-- **Benchmark corpus:** None (scheduled for v3.1.0 via [R-18](PROJECT-UPDATE-BRIEF.md#r-18--benchmark-corpus-v310)).
+- **Tests:** 37 passing on Python 3.10.12, WSL (2026-12-08). The crash-fix tests fail against the v2.0.0 validator, as intended; all rule tests pass against it.
+- **Validator behavior:** unchanged from v2.0.0 for every ledger v2.0.0 could process (differential fuzzing: 18,000 mutated ledgers, 0 mismatches, 0 crashes).
+- **Platforms:** WSL/Linux ✓ (tests, validator, Linux fingerprint command); macOS ✗ (not tested; see [A-012](ASSUMPTIONS.md#a-012)). The full INSTRUCTIONS.md walkthrough has not been run on either platform.
+- **Benchmark corpus:** none (planned for v3.1.0, [R-18](PROJECT-UPDATE-BRIEF.md#r-18--benchmark-corpus-v310)).
 
 ## Recent changes
 
-- **[Unreleased] (2026-12-08):** Project update brief and documentation set added in `docs/`; README links them; docs updated after tagging.
-- **[2.0.0] (2026-11-18):** Initial unified catalog (287 controls, 35 categories, 178 Aikido tasks mapped, assessment template, stdlib validator). Tagged retroactively on `d468486` on 2026-12-08.
+- **[2.0.1] (2026-12-08):** license, line endings, .gitignore, maintainer instructions, validator crash fixes, test suite, project docs. See [CHANGELOG.md](CHANGELOG.md).
+- **[2.0.0] (2026-11-18):** initial unified catalog. Tagged retroactively on 2026-12-08.
 
 ---
-*Note: This file is a snapshot and gets overwritten at the end of each session or release. Permanent history is maintained in [CHANGELOG.md](CHANGELOG.md).*
+*This file is a snapshot and is overwritten at the end of each session or release. History lives in [CHANGELOG.md](CHANGELOG.md).*

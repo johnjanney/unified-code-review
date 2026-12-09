@@ -51,7 +51,7 @@ class TestProfiles(unittest.TestCase):
                 self.assertIn(cid, members, f'{name}: joined {cid} is not a member')
                 parts = tuple(int(x) for x in version.split('.'))
                 self.assertGreater(parts, (2, 1, 0), f'{name}: {cid}')
-                self.assertLessEqual(parts, max(current, (2, 2, 0)), f'{name}: {cid} joins in an unknown future version')
+                self.assertLessEqual(parts, current, f'{name}: {cid} joins in an unknown future version')
 
     def test_profile_decision_is_catalog_value(self):
         for profile in PROFILES['profiles'].values():

@@ -16,7 +16,7 @@ PACKS = sorted((h.ROOT / 'hunt-packs').glob('*.md'))
 GREP = shutil.which('grep')
 # Escapes that GNU grep accepts but POSIX ERE / BSD grep does not define.
 NON_PORTABLE = re.compile(r'\\[sSwWbBdD<>`\'}]')
-COMMAND = re.compile(r"(?:^|[|;(]\s*|\bdo\s+|\|\|\s*)(hunt_js|hunt|grep)((?:\s+-[A-Za-z]+|\s+--[a-z-]+='[^']*')*)\s+'([^']*)'")
+COMMAND = re.compile(r"(?:^|[|;(]\s*|\bdo\s+|\|\|\s*)(hunt_[a-z]+|hunt|grep)((?:\s+-[A-Za-z]+|\s+--[a-z-]+='[^']*')*)\s+'([^']*)'")
 EXAMPLE = re.compile(r'^- (Hit|Not a hit|Matches \(the guard\)|Does not match): (`+) ?(.*?) ?\2$')
 
 
@@ -131,7 +131,7 @@ def write_tree(root, files):
 
 @unittest.skipUnless(BASH and GREP, 'bash and grep needed')
 class TestHuntRuns(unittest.TestCase):
-    """Run hunts end to end on small invented repositories (v2.1.1 fixes)."""
+    """Run hunts end to end on small invented repositories."""
 
     def run_hunt(self, pack_name, hunt_id, files):
         import tempfile
@@ -219,6 +219,69 @@ class TestHuntRuns(unittest.TestCase):
             './src/save.ts:2:await notify().catch(() => null);',
             'fetch without a status check: ./src/client.ts',
         ]))
+
+    # v2.2.0 packs: multi-step hunts, run on invented repositories.
+
+    def test_sh01_sh03_find_unverified_webhooks_and_unauthenticated_routes(self):
+        files = {
+            'app/routes/webhooks.orders.tsx': ('export const action = async ({ request }) => {\n'
+                                               '  const body = await request.json();\n};\n'),
+            'app/routes/webhooks.app.uninstalled.tsx': ('export const action = async ({ request }) => {\n'
+                                                        '  const { shop } = await authenticate.webhook(request);\n};\n'),
+            'app/routes/app._index.tsx': ('export const loader = async ({ request }) => {\n'
+                                          '  await authenticate.admin(request);\n};\n'),
+            'app/routes/api.stats.tsx': 'export async function loader() { return json(await stats()); }\n',
+            'app/routes/about.tsx': 'export default function About() { return null; }\n',
+        }
+        self.assertEqual(self.run_hunt('shopify.md', 'SH-01', files),
+                         ['webhook handler without verification: ./app/routes/webhooks.orders.tsx'])
+        self.assertEqual(sorted(self.run_hunt('shopify.md', 'SH-03', files)), [
+            'route without a Shopify authenticate call: ./app/routes/api.stats.tsx',
+            'route without a Shopify authenticate call: ./app/routes/webhooks.orders.tsx',
+        ])
+
+    def test_llm05_lists_model_calls_without_an_output_limit(self):
+        out = self.run_hunt('llm.md', 'LLM-05', {
+            'src/summary.ts': 'const r = await client.messages.create({ model, messages });\n',
+            'src/chat.py': 'r = client.chat.completions.create(model=m, messages=msgs, max_tokens=500)\n',
+            'src/agent.ts': 'for (let step = 0; step < 8; step++) { await step1(); }\n',
+        })
+        self.assertEqual(out, ['no output-token limit: ./src/summary.ts'])
+
+    def test_rt12_lists_crates_missing_from_cargo_toml(self):
+        out = self.run_hunt('rust-tauri.md', 'RT-12', {
+            'src-tauri/Cargo.toml': ('[package]\nname = "acme"\n\n[dependencies]\n'
+                                     'serde_json = "1"\ntauri = { version = "2" }\n'
+                                     'reqwest.workspace = true\n\n[dependencies.tokio]\nversion = "1"\n'),
+            'src-tauri/src/main.rs': ('use std::fs;\nuse serde_json::Value;\nuse tauri::Manager;\n'
+                                      'use reqwest::Client;\nuse tokio::fs as afs;\nuse crate::db;\n'
+                                      'pub use made_up_keychain::Vault;\n'),
+        })
+        self.assertEqual(out, ['not in any Cargo.toml: made_up_keychain'])
+
+    def test_py07_lists_route_files_without_an_auth_check(self):
+        out = self.run_hunt('python.md', 'PY-07', {
+            'api/admin.py': '@router.post("/admin/users/{uid}/delete")\ndef delete(uid: int):\n    pass\n',
+            'api/me.py': ('@router.get("/me")\n'
+                          'def me(user: User = Depends(get_current_user)):\n    return user\n'),
+            'web/views.py': '@csrf_exempt\ndef hook(request):\n    pass\n',
+        })
+        self.assertEqual(sorted(out), [
+            './web/views.py:1:@csrf_exempt',
+            'routes with no visible auth check: ./api/admin.py',
+        ])
+
+    def test_py13_lists_imports_no_manifest_or_module_provides(self):
+        out = self.run_hunt('python.md', 'PY-13', {
+            'requirements.txt': 'Flask==3.0\npython-dateutil>=2.8\n',
+            'pyproject.toml': '[project]\ndependencies = [\n  "requests>=2",\n]\n',
+            'app/__init__.py': '',
+            'app/main.py': ('import os\nimport flask\nfrom requests import get\n'
+                            'from app import helpers\nfrom . import local\nimport made_up_sdk\n'),
+            'app/helpers.py': 'import json\n',
+            '.venv/lib/site-packages/made_up_sdk/__init__.py': '',
+        })
+        self.assertEqual(sorted(out), ['json', 'made_up_sdk', 'os'])
 
 
 if __name__ == '__main__':

@@ -1,6 +1,6 @@
 # Decisions
 
-Last updated: 2026-12-09 · Framework version: 2.1.1
+Last updated: 2026-12-09 · Framework version: 2.2.0
 
 This file is an append-only log of significant decisions made by the coding agent or the owner about this framework, with the reasoning, so later sessions don't reopen them. Never edit an Accepted entry's decision text. Supersede it with a new entry. Log a decision when it changes behavior, schema, policy, or structure, or when a reasonable maintainer could have chosen differently.
 
@@ -349,3 +349,12 @@ This file is an append-only log of significant decisions made by the coding agen
 - Consequences: The vibe core grows from 55 to 56 controls. LOGIC-08 is T-mode, so a complete profile review needs one more local test. `profiles.json` gains an optional field for when each member joined.
 - Related: [D-027](#d-027), [D-031](#d-031).
 
+<a id="d-033"></a>
+## D-033 — Four new stacks and what each adds to the vibe profile
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Claude Code (Opus 5.5), within the stack order the owner set in [D-018](#d-018) and the v2.2.0 scope accepted in [D-024](#d-024); calibration limits set by the owner (2026-12-09)
+- Context: v2.2.0 adds hunt packs for Shopify apps, LLM API integrations, Rust and Tauri, and Python. Each profile stack lists the controls its pack adds to the core.
+- Decision: New stacks `shopify` (+6: PRIVACY-04, PRIVACY-05, PRIVACY-03, CONCUR-08, LOGIC-04, SECRET-06), `llm` (+9: AI-01, AI-03, AI-04, AI-02, AI-11, AI-07, AI-09, INPUT-03, RESILIENCE-01), `rust-tauri` (+9: MEMORY-01, MEMORY-02, MEMORY-04, MEMORY-06, INJECT-05, CRYPTO-06, FILES-02, DATA-07, DEP-06), and `python` (+11: INJECT-03, INJECT-05, CRYPTO-06, CRYPTO-02, PARSE-07, SESSION-01, SESSION-02, RESILIENCE-01, SSRF-02, FILES-04, DEP-07). A stack adds only controls outside the core, checkable locally, and fed by a hunt in its pack (tests enforce all three). The `llm` pack searches JavaScript/TypeScript, Python, and PHP, because model calls appear in all three. Packs combine: a Shopify app uses `shopify` and `js-ts`; a Tauri app uses `rust-tauri` and `js-ts`.
+- Alternatives considered: One pack per framework (Django, Flask, FastAPI separately) — rejected: most hunts are shared, and separate packs would repeat them. Leaving AI-06 (approval for sensitive agent actions) in the `llm` stack — not possible: it needs human evidence, which profile controls must not. LLM-03 still feeds it.
+- Consequences: The vibe profile has six stacks. Adding a stack is MINOR: a ledger cannot list a stack its framework version does not have, so no completed ledger changes meaning. Shopify was calibrated read-only on the one repository the owner allowed; the other three packs only on invented code ([A-016](ASSUMPTIONS.md#a-016)).
+- Related: [D-018](#d-018), [D-027](#d-027), [D-032](#d-032).

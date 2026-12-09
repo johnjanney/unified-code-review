@@ -1,5 +1,5 @@
 # Instructions
-Last updated: 2026-12-09 · Framework version: 2.1.1
+Last updated: 2026-12-09 · Framework version: 2.2.0
 
 ## 1. What this is and isn't
 
@@ -134,7 +134,7 @@ The framework supports five review profiles (defined in `FRAMEWORK.md`). Select 
 
 5. **Vibe-code triage** (`vibe`)
    - **Use when:** You want a fast, high-yield first review of an app written mostly by AI agents, in one session.
-   - **Scope:** The `vibe` profile in `profiles.json`: 56 core controls (LOGIC-08 joined in 2.2.0), plus the controls each stack adds (`wordpress` +7, `js-ts` +12). Every control in it can be checked locally. List them with:
+   - **Scope:** The `vibe` profile in `profiles.json`: 56 core controls (LOGIC-08 joined in 2.2.0), plus the controls each stack adds (`wordpress` +7, `js-ts` +12, `shopify` +6, `llm` +9, `rust-tauri` +9, `python` +11). Every control in it can be checked locally. List them with:
      ```bash
      python3 docs/code-assurance/tools/catalog.py --profile vibe --stack wordpress --stack js-ts
      ```
@@ -169,7 +169,7 @@ The framework supports five review profiles (defined in `FRAMEWORK.md`). Select 
 7. **Work in batches and resume from the ledger:**
    `python3 docs/code-assurance/tools/ledger.py next "$OUT/assessment-results.json" --batch 10` prints the next unfinished controls (in profile order for a triage). `progress` shows counts by status and the P0 controls still open. The agent saves the ledger after each batch; after a lost session, start again from `next`.
 8. **Run the hunt packs for your stack:**
-   For WordPress/WooCommerce and JavaScript/TypeScript code, the agent runs the searches in `hunt-packs/php-wordpress.md` and `hunt-packs/js-ts.md` from the repository root and traces every hit. A hit is a lead, not a finding; each pack lists common false alarms.
+   The agent runs the searches in the pack for each stack from the repository root and traces every hit: `php-wordpress.md` (WordPress/WooCommerce), `js-ts.md` (JavaScript/TypeScript), `shopify.md` (Shopify apps), `llm.md` (code that calls a language model), `rust-tauri.md` (Rust and Tauri), and `python.md` (Python). Combine packs: a Shopify app needs `shopify` and `js-ts`; a Tauri app needs `rust-tauri` and `js-ts`. A hit is a lead, not a finding; each pack lists common false alarms.
 
 ---
 

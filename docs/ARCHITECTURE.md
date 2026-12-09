@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-09 · Framework version: 2.1.1
+Last updated: 2026-12-09 · Framework version: 2.2.0
 
 ## 1. Overview
 
@@ -13,12 +13,12 @@ The Unified Code Review Framework is a documentation-and-data system executed by
 | Procedure & Rules | `../FRAMEWORK.md`, `../REVIEW-REQUEST.md` | Defines evidence discipline, result statuses, execution workflows (WF01–WF09), profiles, and review decisions. | Hand-edited |
 | Catalog (Machine) | `../controls.json` | Machine-readable catalog: 298 control definitions in 36 categories, priorities, evidence modes, sources, the Aikido crosswalk, the framework version, and the allowed decision, finding-status, severity, and confidence values. Controls added after 2.0.0 carry `added_in`. Not yet a single source of truth: CONTROLS.md and the template are maintained by hand in parallel (F-09). | Hand-edited (planned sole source, R-14) |
 | Catalog (Human) | `../CONTROLS.md` | Human-readable view of the full control catalog. | Hand-edited (Planned: generated via `tools/build.py` in R-14) |
-| Profiles | `../profiles.json` | Single source for machine-readable review profiles: the `vibe` profile's core controls, the controls each stack (`wordpress`, `js-ts`) adds, and a `joined` map giving the framework version of members added later ([D-027](DECISIONS.md#d-027), [D-032](DECISIONS.md#d-032)). | Hand-edited |
+| Profiles | `../profiles.json` | Single source for machine-readable review profiles: the `vibe` profile's core controls, the controls each stack (`wordpress`, `js-ts`, `shopify`, `llm`, `rust-tauri`, `python`) adds, and a `joined` map giving the framework version of members added later ([D-027](DECISIONS.md#d-027), [D-032](DECISIONS.md#d-032)). | Hand-edited |
 | Ledger Template | `../assessment-template.json` | Schema and skeleton for recording assessment results, scope, findings, and decisions. | Hand-edited |
 | Validator & Tools | `../validate_results.py`, `../tools/catalog.py`, `../tools/ledger.py` (`tools/build.py` planned, R-14) | The validator checks ledger structure against the catalog and profiles. `catalog.py` prints selected controls compactly; `ledger.py` creates ledgers, shows progress and the next batch, and renders the report. Python standard library only. | Hand-edited |
 | Agent Integration | `../AGENTS.append.md`, `../CLAUDE.append.md`, `integrations/` (Planned, R-10) | Pointers and optional enforcement kits that instruct the agent to load framework rules from the review directory. | Hand-edited |
 | Templates | `../templates/FINDING-TEMPLATE.md`, `../templates/REPORT-TEMPLATE.md` | Finding fields, severity, confidence, and status rules; the nine-section report structure that `ledger.py report` renders. | Hand-edited |
-| Hunt Packs | `../hunt-packs/php-wordpress.md`, `../hunt-packs/js-ts.md` | Stack-specific `grep -E` searches: what a hit means, common false alarms, and the controls each hunt feeds. Shopify, LLM API, Rust + Tauri, and Python packs are planned for v2.2.0. | Hand-edited |
+| Hunt Packs | `../hunt-packs/php-wordpress.md`, `js-ts.md`, `shopify.md`, `llm.md`, `rust-tauri.md`, `python.md` | Stack-specific `grep -E` searches: what a hit means, common false alarms, and the controls each hunt feeds. One pack per profile stack ([D-018](DECISIONS.md#d-018), [D-033](DECISIONS.md#d-033)). | Hand-edited |
 | Reference Research | `../AIKIDO-CROSSWALK.md`, `../SOURCES.md`, `../references/` | Background research, Aikido task mappings, and vendor methodology comparisons. | Hand-edited |
 | Benchmarks | `benchmarks/` (Planned, R-18) | Intentionally vulnerable fixtures and expected findings used to measure framework recall and false-positive rates. | Planned |
 | Project Documents | `docs/` | Project governance, changelog, versioning, decisions, assumptions, and user instructions for the framework repo itself. | Hand-edited |
@@ -48,7 +48,7 @@ unified-code-review/
 ├── .gitignore
 ├── tools/                         # catalog.py, ledger.py
 ├── templates/                     # FINDING-TEMPLATE.md, REPORT-TEMPLATE.md
-├── hunt-packs/                    # php-wordpress.md, js-ts.md
+├── hunt-packs/                    # php-wordpress, js-ts, shopify, llm, rust-tauri, python
 ├── tests/                         # Stdlib unittest suite: validator, versioning, catalog, tools, hunt packs
 ├── references/                    # Background research and vendor notes
 │   ├── aikido-research.md

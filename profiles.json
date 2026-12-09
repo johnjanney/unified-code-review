@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "framework_version": "2.1.1",
+  "framework_version": "2.2.0",
   "notes": "Machine-readable review profiles. Each profile lists core controls in review order; each stack adds the controls its hunt pack feeds. Edit with docs/VERSIONING.md in mind: changing a profile's control list changes what LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE means. A member added after a profile was first released is listed in \"joined\" with the framework version it joined; ledgers made with an earlier version do not need it (D-032).",
   "profiles": {
     "vibe": {
@@ -98,6 +98,65 @@
             "INJECT-03",
             "LOGIC-04",
             "TYPES-06"
+          ]
+        },
+        "shopify": {
+          "title": "Shopify apps (Remix / React Router templates, webhooks, extensions, Functions)",
+          "hunt_pack": "hunt-packs/shopify.md",
+          "add": [
+            "PRIVACY-04",
+            "PRIVACY-05",
+            "PRIVACY-03",
+            "CONCUR-08",
+            "LOGIC-04",
+            "SECRET-06"
+          ]
+        },
+        "llm": {
+          "title": "LLM API integrations (hosted model APIs, agents and tools, retrieval)",
+          "hunt_pack": "hunt-packs/llm.md",
+          "add": [
+            "AI-01",
+            "AI-03",
+            "AI-04",
+            "AI-02",
+            "AI-11",
+            "AI-07",
+            "AI-09",
+            "INPUT-03",
+            "RESILIENCE-01"
+          ]
+        },
+        "rust-tauri": {
+          "title": "Rust and Tauri desktop apps",
+          "hunt_pack": "hunt-packs/rust-tauri.md",
+          "add": [
+            "MEMORY-01",
+            "MEMORY-02",
+            "MEMORY-04",
+            "MEMORY-06",
+            "INJECT-05",
+            "CRYPTO-06",
+            "FILES-02",
+            "DATA-07",
+            "DEP-06"
+          ]
+        },
+        "python": {
+          "title": "Python (Django, Flask, FastAPI, scripts)",
+          "hunt_pack": "hunt-packs/python.md",
+          "add": [
+            "INJECT-03",
+            "INJECT-05",
+            "CRYPTO-06",
+            "CRYPTO-02",
+            "PARSE-07",
+            "SESSION-01",
+            "SESSION-02",
+            "RESILIENCE-01",
+            "SSRF-02",
+            "FILES-04",
+            "DEP-07"
           ]
         }
       }

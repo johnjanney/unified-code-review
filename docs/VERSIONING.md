@@ -1,6 +1,6 @@
 # Versioning
 
-Last updated: 2026-12-09 · Framework version: 2.1.1
+Last updated: 2026-12-09 · Framework version: 2.2.0
 
 ## 1. Scheme
 
@@ -44,7 +44,7 @@ The "API" of this framework consists of control IDs, evidence and status semanti
 ## 4. Where the version lives
 
 The framework version number is declared in several locations across the repository:
-- `FRAMEWORK.md` ("Version **2.1.0**")
+- `FRAMEWORK.md` ("Version **2.2.0**")
 - `assessment-template.json` (`framework_version`)
 - `controls.json` (`framework_version`; the validator compares ledgers against it)
 - `profiles.json` (`framework_version`)

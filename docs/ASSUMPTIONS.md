@@ -1,5 +1,5 @@
 # Assumptions
-Last updated: 2026-12-09 · Framework version: 2.1.1
+Last updated: 2026-12-09 · Framework version: 2.2.0
 
 This file records every place where the coding agent proceeded on an assumption because the specification didn't answer the question. That way the owner can confirm or overturn each one. The agent adds an entry *at the moment* it makes an assumption, not afterward.
 
@@ -152,3 +152,11 @@ This file records every place where the coding agent proceeded on an assumption 
 - Impact if wrong: JS-18 or WP-19 would fail or list wrong names on a Mac.
 - Resolve via: Run both hunts on a Mac, with [A-014](#a-014) · Resolution: _Pending_
 
+<a id="a-016"></a>
+## A-016 — The v2.2.0 packs find real problems without real-code calibration
+- Date: 2026-12-09 · Made by: Claude Code (Opus 5.5), v2.2.0 work · Status: Unconfirmed
+- Gap: The owner allowed hunt testing on one repository only. It contains a Shopify app but no LLM calls, Rust, or Python.
+- Assumption: Patterns written from the frameworks' documented APIs and tested on invented code catch the intended problems with tolerable false alarms in real LLM, Rust/Tauri, and Python code. SDK and config names (Tauri capabilities, LLM SDK methods, Shopify app library helpers) are as of 2026-12.
+- Basis: Every pattern matches its example hit and misses its example non-hit (tests); multi-step hunts ran end to end on invented repositories; the Shopify pack ran read-only on the allowed repository and found its compliance webhooks, public routes, and cart-transform pricing with one false alarm, now documented.
+- Impact if wrong: A pack misses a common real-world form of a problem, or produces so many leads that reviewers skip it.
+- Resolve via: The first real review of each stack; fix patterns as PATCH releases ([D-031](DECISIONS.md#d-031)). macOS behavior as in [A-014](#a-014) and [A-015](#a-015) · Resolution: _Pending_

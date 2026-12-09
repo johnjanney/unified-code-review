@@ -5,15 +5,21 @@ All notable changes to this framework are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versioning: SemVer 2.0.0 (see [VERSIONING.md](VERSIONING.md))
 
 ## [Unreleased]
+
+## [2.2.0] - 2026-12-09
 ### Added
+- Hunt packs `hunt-packs/shopify.md` (SH-01–SH-11), `hunt-packs/llm.md` (LLM-01–LLM-10), `hunt-packs/rust-tauri.md` (RT-01–RT-12), and `hunt-packs/python.md` (PY-01–PY-13) ([D-018](DECISIONS.md#d-018)).
+- Vibe profile stacks `shopify` (+6), `llm` (+9), `rust-tauri` (+9), and `python` (+11) ([D-033](DECISIONS.md#d-033)). Added controls: PRIVACY-03, PRIVACY-04, PRIVACY-05, CONCUR-08, LOGIC-04, SECRET-06; AI-01, AI-02, AI-03, AI-04, AI-07, AI-09, AI-11, INPUT-03, RESILIENCE-01; MEMORY-01, MEMORY-02, MEMORY-04, MEMORY-06, INJECT-05, CRYPTO-06, FILES-02, DATA-07, DEP-06; INJECT-03, CRYPTO-02, PARSE-07, SESSION-01, SESSION-02, SSRF-02, FILES-04, DEP-07.
 - LOGIC-08 (failures must not appear as successful operations) joins the vibe core profile after LOGIC-07, which now has 56 core controls ([D-032](DECISIONS.md#d-032)).
 - Hunts WP-20 (writes, requests, and emails whose result is thrown away) and JS-20 (swallowed errors and `fetch` without a status check), both feeding LOGIC-08.
 - `profiles.json` schema 1.1: an optional `joined` map per profile gives the framework version in which a member joined.
-- Tests (97 in total): version-aware profile membership in the validator and `tools/ledger.py`, the `joined` map, and WP-20 and JS-20 run end to end on invented repositories.
+- Tests (102 in total): version-aware profile membership in the validator and `tools/ledger.py`, the `joined` map, and WP-20, JS-20, SH-01, SH-03, LLM-05, RT-12, PY-07, and PY-13 run end to end on invented repositories.
 
 ### Changed
 - Validator and `tools/ledger.py`: profile members are required only from the version they joined, so ledgers made with earlier versions, including completed 2.1.x profile reviews, stay valid.
 - Docs: owner answered Q-14 (add LOGIC-08 to the vibe profile in v2.2.0); D-032 recorded. ARCHITECTURE.md and INSTRUCTIONS.md describe the `joined` map and the 56-control core.
+- Docs: FRAMEWORK.md, INSTRUCTIONS.md, and ARCHITECTURE.md list the six stacks and their packs; D-033 and A-016 recorded. Version stamps 2.2.0.
+- Pack tests recognize any `hunt_<name>` helper as a search command.
 
 ## [2.1.1] - 2026-12-09
 ### Fixed
@@ -83,7 +89,8 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v2.1.1...HEAD
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/johnjanney/unified-code-review/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/johnjanney/unified-code-review/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/johnjanney/unified-code-review/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/johnjanney/unified-code-review/compare/v2.0.0...v2.0.1

@@ -6,6 +6,7 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 ### Added
+- LICENSE: GNU AGPL-3.0-only (official gnu.org text), with a copyright and license notice in README.md ([D-019](DECISIONS.md#d-019)) (2026-12-08).
 - docs/PROJECT-UPDATE-BRIEF.md: review of framework v2.0 with findings F-01–F-18, recommendations R-01–R-21, and a release roadmap (2026-12-08).
 - Project documentation set in docs/: [CHANGELOG.md](CHANGELOG.md), [VERSIONING.md](VERSIONING.md), [DECISIONS.md](DECISIONS.md), [OPENQUESTIONS.md](OPENQUESTIONS.md), [INSTRUCTIONS.md](INSTRUCTIONS.md), [PROJECTBRIEF.md](PROJECTBRIEF.md), [ARCHITECTURE.md](ARCHITECTURE.md), [ASSUMPTIONS.md](ASSUMPTIONS.md), [STATUS.md](STATUS.md) (2026-12-08). Planned to ship as part of v2.0.1.
 

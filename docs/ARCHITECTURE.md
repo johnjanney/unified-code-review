@@ -39,6 +39,7 @@ unified-code-review/
 ├── AIKIDO-CROSSWALK.md            # Mapping to Aikido security tasks
 ├── SOURCES.md                     # Reference sources register
 ├── package-validation.json        # Static package validation record
+├── LICENSE                        # AGPL-3.0-only (added on the v2.0.1 branch, D-019)
 ├── references/                    # Background research and vendor notes
 │   ├── aikido-research.md
 │   └── service-research.md

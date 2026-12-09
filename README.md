@@ -24,3 +24,9 @@ Agent-led review can reproduce many review objectives. It cannot fully reproduce
 ## Project documentation
 
 Project-management documents for this framework repository are in [docs/](docs/). Start with [STATUS.md](docs/STATUS.md), [INSTRUCTIONS.md](docs/INSTRUCTIONS.md), and [CHANGELOG.md](docs/CHANGELOG.md). The [project update brief](docs/PROJECT-UPDATE-BRIEF.md) holds the current review and roadmap. Do not copy docs/ into target repositories.
+
+## License
+
+Copyright (C) 2026 John Janney
+
+This framework is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, version 3 (AGPL-3.0-only). It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full terms.

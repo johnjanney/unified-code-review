@@ -16,7 +16,7 @@ This document tracks decisions that only the owner can make and that block speci
 | [Q-07](#q-07) | Finding severity scale | Open | [R-07](PROJECT-UPDATE-BRIEF.md#r-07--report-finding-and-severity-model-v210-templates-v300-schema--f-08), [R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08) | Non-blocking until the blocked item is scheduled |
 | [Q-08](#q-08) | Windows native scope | Open | INSTRUCTIONS, hunt packs | Non-blocking until the blocked item is scheduled |
 | [Q-09](#q-09) | Research material location | Open | [R-16](PROJECT-UPDATE-BRIEF.md#r-16--restructure-the-repository-v300--f-10) | Non-blocking until the blocked item is scheduled |
-| [Q-10](#q-10) | Project license | Open | [R-02](PROJECT-UPDATE-BRIEF.md#r-02--repo-hygiene-v201--f-12-f-13-f-14) | Non-blocking until the blocked item is scheduled |
+| [Q-10](#q-10) | Project license | Answered | [R-02](PROJECT-UPDATE-BRIEF.md#r-02--repo-hygiene-v201--f-12-f-13-f-14) | Resolved 2026-12-08 |
 | [Q-11](#q-11) | Source of v2.0 brief | Open | PROJECTBRIEF.md | Non-blocking until the blocked item is scheduled |
 | [Q-12](#q-12) | Target agent parity | Open | [R-10](PROJECT-UPDATE-BRIEF.md#r-10--enforcement-kits-for-claude-code-and-codex-v300--f-04) | Non-blocking until the blocked item is scheduled |
 | [Q-13](#q-13) | Account-based WordPress vulnerability databases | Open | [R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01) | Non-blocking until the blocked item is scheduled |
@@ -137,14 +137,14 @@ This document tracks decisions that only the owner can make and that block speci
 
 <a id="q-10"></a>
 ## Q-10 — Which license applies (MIT, Apache-2.0, private/unlicensed)?
-- Raised: 2026-12-08 by Claude Code (Opus 5.5), PROJECT-UPDATE-BRIEF.md · Status: Open
+- Raised: 2026-12-08 by Claude Code (Opus 5.5), PROJECT-UPDATE-BRIEF.md · Status: Answered
 - Blocks: [R-02](PROJECT-UPDATE-BRIEF.md#r-02--repo-hygiene-v201--f-12-f-13-f-14)
 - Options:
   - A — Open-source permissive license (MIT or Apache-2.0).
   - B — Proprietary / private / unlicensed.
 - Recommendation: None — owner preference
-- Answer: _Pending_
-- Follow-up: Linked to [R-02](PROJECT-UPDATE-BRIEF.md#r-02--repo-hygiene-v201--f-12-f-13-f-14).
+- Answer: GNU Affero General Public License v3.0 only (AGPL-3.0-only). The owner's aim was to keep the framework free and open source while discouraging resale; no OSI-approved license can forbid selling, so AGPL-3.0 was chosen for its strong copyleft, which also covers hosted network services. (2026-12-08)
+- Follow-up: [D-019](DECISIONS.md#d-019) created; LICENSE added on the v2.0.1 branch.
 
 <a id="q-11"></a>
 ## Q-11 — Where is the original brief or prompt that produced v2.0?
@@ -180,7 +180,7 @@ This document tracks decisions that only the owner can make and that block speci
 - Follow-up: —
 
 ## Answered
-- [Q-01](#q-01), [Q-02](#q-02), [Q-03](#q-03), [Q-04](#q-04) — answered 2026-12-08.
+- [Q-01](#q-01), [Q-02](#q-02), [Q-03](#q-03), [Q-04](#q-04), [Q-10](#q-10) — answered 2026-12-08.
 
 ## Withdrawn
 None yet.

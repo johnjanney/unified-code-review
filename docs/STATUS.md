@@ -35,7 +35,6 @@ Last updated: 2026-12-08 · Current version: v2.0.0 (annotated tag on d468486) �
 - Account-based WordPress vulnerability databases within Tier 2 ([R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01)) → Blocked by [Q-13](OPENQUESTIONS.md#q-13).
 - Performance profile and protocol ([R-17](PROJECT-UPDATE-BRIEF.md#r-17--expand-performance-coverage-v310--f-11)) → Blocked by [Q-05](OPENQUESTIONS.md#q-05).
 - Backlog area prioritization ([R-21](PROJECT-UPDATE-BRIEF.md#r-21--other-check-areas-to-consider-backlog-prioritize-via-q-06)) → Blocked by [Q-06](OPENQUESTIONS.md#q-06).
-- Repository license → Blocked by [Q-10](OPENQUESTIONS.md#q-10).
 - Original project brief text → Blocked by [Q-11](OPENQUESTIONS.md#q-11).
 
 ## Known issues

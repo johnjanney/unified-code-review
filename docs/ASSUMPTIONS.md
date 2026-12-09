@@ -1,5 +1,5 @@
 # Assumptions
-Last updated: 2026-12-09 · Framework version: 2.1.0
+Last updated: 2026-12-09 · Framework version: 2.1.1
 
 This file records every place where the coding agent proceeded on an assumption because the specification didn't answer the question. That way the owner can confirm or overturn each one. The agent adds an entry *at the moment* it makes an assumption, not afterward.
 
@@ -142,4 +142,13 @@ This file records every place where the coding agent proceeded on an assumption 
 - Basis: Patterns use only POSIX extended regular expressions; a test rejects GNU-only escapes (`\s`, `\w`, `\b`, `\d` and similar) and `grep -P`. Options used (`-r -n -E -l -L -o -h -i -q -I`, `--include`, `--exclude-dir`) exist in both greps. The `hunt` helper is a shell function, which bash and zsh treat the same way.
 - Impact if wrong: Some searches would fail or miss hits on macOS.
 - Resolve via: Run each hunt pack on a Mac · Resolution: _Pending_
+
+<a id="a-015"></a>
+## A-015 — The v2.1.1 hunt commands work with macOS tools and zsh
+- Date: 2026-12-09 · Made by: Claude Code (Opus 5.5), v2.1.1 work · Status: Unconfirmed
+- Gap: The fixed JS-18 and WP-19 commands use `xargs -0`, `dirname`, `sed -E` with `\1`, and process substitution `<( )`, and were run only on WSL (GNU tools, bash).
+- Assumption: macOS's BSD `xargs`, `sed`, and `grep -f`, and zsh, behave the same for these commands.
+- Basis: `xargs -0`, `sed -E` back-references, and `grep -vxF -f` are in both GNU and BSD tools; bash and zsh both support `<( )`. Same basis as [A-014](#a-014) for the patterns.
+- Impact if wrong: JS-18 or WP-19 would fail or list wrong names on a Mac.
+- Resolve via: Run both hunts on a Mac, with [A-014](#a-014) · Resolution: _Pending_
 

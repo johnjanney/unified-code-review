@@ -1,6 +1,6 @@
 # Versioning
 
-Last updated: 2026-12-09 · Framework version: 2.1.0
+Last updated: 2026-12-09 · Framework version: 2.1.1
 
 ## 1. Scheme
 
@@ -39,6 +39,7 @@ The "API" of this framework consists of control IDs, evidence and status semanti
   - Typo fixes and documentation updates.
   - Validator bug fixes that only turn unexpected crashes into clean error messages.
   - Addition of test suites or test cases.
+  - Fixes to a hunt's search commands that reduce false alarms or errors without changing which controls the hunt feeds ([D-031](DECISIONS.md#d-031)).
 
 ## 4. Where the version lives
 

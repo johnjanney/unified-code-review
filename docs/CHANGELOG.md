@@ -1,10 +1,24 @@
 # Changelog
-Last updated: 2026-12-09 · Framework version: 2.1.0 (see [VERSIONING.md](VERSIONING.md))
+Last updated: 2026-12-09 · Framework version: 2.1.1 (see [VERSIONING.md](VERSIONING.md))
 
 All notable changes to this framework are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versioning: SemVer 2.0.0 (see [VERSIONING.md](VERSIONING.md))
 
 ## [Unreleased]
+
+## [2.1.1] - 2026-12-09
+### Fixed
+- Hunt JS-18 (feeds GEN-02, DEP-04) now runs from the repository root: each file's imports are checked against every `package.json` from its folder up to the root, so repositories with several apps and workspace parents no longer produce false alarms or `No such file` errors. Node built-ins are skipped with or without the `node:` prefix, and files outside every package are reported as such.
+- Hunt WP-19 (feeds GEN-02, GEN-05) now lists only plain function calls: it skips method and static calls, names that are only the end of a longer name, the names in function definitions, and functions the repository defines itself. It now needs bash or zsh (`<( )`).
+- Both problems were found by the first real vibe-code triage, which ran on the owner-designated repository ([D-030](DECISIONS.md#d-030)).
+
+### Added
+- `templates/FINDING-TEMPLATE.md`: "Choosing controls", covering how to link controls outside the profile and pairs that are easy to confuse (LOGIC-07 vs LOGIC-08, LOGIC-02, LOGIC-04, GEN-01, AUTHN-10).
+- Tests (92 in total): JS-18 and WP-19 run end to end in bash on small invented repositories. They fail on the 2.1.0 versions of both hunts. The example test now checks each hunt's main search, not helper functions defined before it.
+
+### Changed
+- VERSIONING.md: fixes to a hunt's search that don't change which controls it feeds are PATCH ([D-031](DECISIONS.md#d-031)).
+- Docs: D-031, A-015, Q-14; STATUS.md updated.
 
 ## [2.1.0] - 2026-12-09
 ### Added
@@ -60,7 +74,8 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v2.1.1...HEAD
+[2.1.1]: https://github.com/johnjanney/unified-code-review/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/johnjanney/unified-code-review/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/johnjanney/unified-code-review/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/johnjanney/unified-code-review/releases/tag/v2.0.0

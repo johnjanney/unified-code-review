@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "framework_version": "2.1.0",
+  "framework_version": "2.1.1",
   "notes": "Machine-readable review profiles. Each profile lists core controls in review order; each stack adds the controls its hunt pack feeds. Edit with docs/VERSIONING.md in mind: changing a profile's control list changes what LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE means.",
   "profiles": {
     "vibe": {

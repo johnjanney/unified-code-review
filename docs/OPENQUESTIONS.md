@@ -1,5 +1,5 @@
 # Open Questions
-Last updated: 2026-12-08 · Framework version: 2.0.1
+Last updated: 2026-12-09 · Framework version: 2.1.1
 
 This document tracks decisions that only the owner can make and that block specific work. Record the answers here. To answer an open question, the owner provides the answer and date below; the agent then creates the corresponding decision entry in [DECISIONS.md](DECISIONS.md) and retires any related assumptions in [ASSUMPTIONS.md](ASSUMPTIONS.md).
 
@@ -20,6 +20,7 @@ This document tracks decisions that only the owner can make and that block speci
 | [Q-11](#q-11) | Source of v2.0 brief | Open | PROJECTBRIEF.md | Non-blocking until the blocked item is scheduled |
 | [Q-12](#q-12) | Target agent parity | Open | [R-10](PROJECT-UPDATE-BRIEF.md#r-10--enforcement-kits-for-claude-code-and-codex-v300--f-04) | Non-blocking until the blocked item is scheduled |
 | [Q-13](#q-13) | Account-based WordPress vulnerability databases | Open | [R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01) | Non-blocking until the blocked item is scheduled |
+| [Q-14](#q-14) | Add LOGIC-08 to the vibe profile | Open | v2.2.0 profile changes | Non-blocking until v2.2.0 |
 
 ## Entry template
 
@@ -176,6 +177,17 @@ This document tracks decisions that only the owner can make and that block speci
   - A — No: rely on `composer audit`, the other approved advisory tools, and agent review. Known vulnerabilities in third-party WordPress plugins and themes (most of which aren't on Packagist) stay a recorded gap.
   - B — Yes, turned on per run: closes that gap, but needs an account and an API token stored outside all repositories, is rate-limited, and sends plugin/theme slugs and versions to the provider.
 - Recommendation: A for now. Reviews of your own plugin code rarely depend on third-party WordPress plugins; revisit if you start reviewing whole sites.
+- Answer: _Pending_
+- Follow-up: —
+
+<a id="q-14"></a>
+## Q-14 — Should the vibe profile include LOGIC-08 ("failures must not appear as successful operations")?
+- Raised: 2026-12-09 by Claude Code (Opus 5.5), after the first real vibe-code triage · Status: Open
+- Blocks: the v2.2.0 changes to `profiles.json`
+- Options:
+  - A — Add LOGIC-08 to the vibe core profile in v2.2.0. Unchecked writes reported as success are common in AI-generated code and were found in the first real review. The profile grows to 56 core controls, and LOGIC-08 is T-mode, so a profile review needs one more local test to complete.
+  - B — Leave the profile as it is; reviewers link LOGIC-08 from findings when they see the defect ([D-031](DECISIONS.md#d-031)).
+- Recommendation: A, in v2.2.0 (MINOR), with a hunt that looks for unchecked database and HTTP write results.
 - Answer: _Pending_
 - Follow-up: —
 

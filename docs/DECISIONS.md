@@ -1,6 +1,6 @@
 # Decisions
 
-Last updated: 2026-12-09 · Framework version: 2.1.0
+Last updated: 2026-12-09 · Framework version: 2.1.1
 
 This file is an append-only log of significant decisions made by the coding agent or the owner about this framework, with the reasoning, so later sessions don't reopen them. Never edit an Accepted entry's decision text. Supersede it with a new entry. Log a decision when it changes behavior, schema, policy, or structure, or when a reasonable maintainer could have chosen differently.
 
@@ -328,4 +328,14 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered: A Python search tool — rejected for v2.1.0: grep is already on every target machine and agents use it natively. Calibrating against all of the owner's projects — rejected by the owner.
 - Consequences: Patterns may still miss code written in unusual styles; absence of hits is never a PASS. macOS behavior is assumed, not yet observed ([A-014](ASSUMPTIONS.md#a-014)).
 - Related: [D-018](#d-018), [D-024](#d-024).
+
+<a id="d-031"></a>
+## D-031 — Hunt search fixes are PATCH; out-of-profile controls are linked, not added to the profile
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner (asked for the fixes as v2.1.1, 2026-12-09); classification by Claude Code (Opus 5.5)
+- Context: The first real vibe-code triage showed two hunts producing false alarms (JS-18 in a repository with several apps, WP-19 on parts of longer names and on test method names). It also showed that a defect type, a failed operation reported as success, has a control (LOGIC-08) outside the vibe profile, which the reviewer missed.
+- Decision: A fix to a hunt's search that reduces false alarms or errors, without changing which controls it feeds, is a PATCH. Findings may link and fail any control, including controls outside the profile; the finding template says so and lists commonly confused pairs. Adding LOGIC-08 to the vibe profile is left to the owner ([Q-14](OPENQUESTIONS.md#q-14)), because changing a profile's control list changes what "complete within profile" means.
+- Alternatives considered: Treating hunt fixes as MINOR — rejected: no new hunt, control, or output format is added, and the change only removes false alarms. Adding LOGIC-08 to the profile in this release — rejected: a profile change is not a PATCH.
+- Consequences: Ledgers made with 2.1.0 still validate under 2.1.1. Hunt output can change between PATCH releases, so record the framework version with any saved hunt output.
+- Related: [D-027](#d-027), [D-030](#d-030).
 

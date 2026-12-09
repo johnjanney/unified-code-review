@@ -1,5 +1,5 @@
 # Instructions
-Last updated: 2026-12-09 · Framework version: 2.1.0
+Last updated: 2026-12-09 · Framework version: 2.1.1
 
 ## 1. What this is and isn't
 

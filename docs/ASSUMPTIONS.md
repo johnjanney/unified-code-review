@@ -160,3 +160,12 @@ This file records every place where the coding agent proceeded on an assumption 
 - Basis: Every pattern matches its example hit and misses its example non-hit (tests); multi-step hunts ran end to end on invented repositories; the Shopify pack ran read-only on the allowed repository and found its compliance webhooks, public routes, and cart-transform pricing with one false alarm, now documented.
 - Impact if wrong: A pack misses a common real-world form of a problem, or produces so many leads that reviewers skip it.
 - Resolve via: The first real review of each stack; fix patterns as PATCH releases ([D-031](DECISIONS.md#d-031)). macOS behavior as in [A-014](#a-014) and [A-015](#a-015) · Resolution: _Pending_
+
+<a id="a-017"></a>
+## A-017 — The agent kits' settings work as documented
+- Date: 2026-12-09 · Made by: Claude Code (Opus 5.5), v3.0.0 work · Status: Unconfirmed
+- Gap: The kits were written from the Claude Code and Codex documentation and tested only as files (install, merge, frontmatter); neither agent was run with them.
+- Assumption: Claude Code accepts the merged `settings.local.json` (permissions, `defaultMode`, sandbox keys) and the skill and agent frontmatter; Codex accepts the profile file and skill. Some Codex details (sandbox keys, profile files, skill locations) came from summaries of the documentation pages rather than verbatim text.
+- Basis: Each key was checked against the current documentation pages on 2026-12-09.
+- Impact if wrong: A setting is ignored (a weaker restriction than intended) or an agent rejects the file.
+- Resolve via: Install each kit on WSL and macOS, then check Claude Code's `/permissions` and `/sandbox` and a Codex session with the profile · Resolution: _Pending_

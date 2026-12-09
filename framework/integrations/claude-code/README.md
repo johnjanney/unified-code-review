@@ -1,0 +1,27 @@
+# Claude Code kit
+
+Installs with `python3 ~/tools/unified-code-review/framework/tools/install.py kit claude REPO`:
+
+- `~/.claude/skills/ucr-review/SKILL.md`: the `/ucr-review` command (from
+  [../REVIEW-SKILL.md](../REVIEW-SKILL.md)). Run it as `/ucr-review vibe wordpress js-ts`.
+  It runs only when you type it.
+- `~/.claude/agents/ucr-finding-verifier.md`: a read-only agent (Read, Grep, Glob) that
+  checks one claim without seeing the reviewer's conclusion (from
+  [../VERIFIER-PROMPT.md](../VERIFIER-PROMPT.md)).
+- `REPO/.claude/settings.local.json`: the rules in [settings.review.json](settings.review.json),
+  merged into any existing file. Claude Code keeps `settings.local.json` out of git.
+
+What the settings do:
+
+- Deny WebFetch, WebSearch, network commands, package installs, `sudo`, and git commands
+  that reach a remote.
+- Allow edits under `review-output/` without asking; other edits still ask.
+- Turn on the sandbox: Bash may write only to `review-output/` and has no network.
+  `failIfUnavailable` stops Claude Code rather than run unsandboxed. On WSL the sandbox
+  needs `bubblewrap` and `socat` installed; on macOS it is built in.
+
+Limits: deny rules match command text, so `sh -c 'curl ...'` or `/usr/bin/curl` slips past
+them; the sandbox is the real network barrier. These settings guide and restrict the agent;
+they are not a security boundary against a hostile repository on their own. Check them
+with `/permissions` and `/sandbox` after installing. Syntax checked against the Claude
+Code documentation (permissions, sandboxing, skills, subagents) on 2026-12-09.

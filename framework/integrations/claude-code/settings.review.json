@@ -1,0 +1,72 @@
+{
+  "$comment": "Review-only settings from the unified code review framework (framework/integrations/claude-code). install.py merges these into .claude/settings.local.json. Bash prefix rules are easy to evade; the sandbox enforces network and write limits.",
+  "permissions": {
+    "defaultMode": "default",
+    "allow": [
+      "Edit(review-output/**)"
+    ],
+    "deny": [
+      "WebFetch",
+      "WebSearch",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(nc *)",
+      "Bash(ncat *)",
+      "Bash(ssh *)",
+      "Bash(scp *)",
+      "Bash(rsync *)",
+      "Bash(ftp *)",
+      "Bash(telnet *)",
+      "Bash(npm install *)",
+      "Bash(npm i *)",
+      "Bash(npm ci *)",
+      "Bash(npm add *)",
+      "Bash(pnpm install *)",
+      "Bash(pnpm i *)",
+      "Bash(pnpm add *)",
+      "Bash(yarn install *)",
+      "Bash(yarn add *)",
+      "Bash(bun install *)",
+      "Bash(bun add *)",
+      "Bash(pip install *)",
+      "Bash(pip3 install *)",
+      "Bash(python -m pip *)",
+      "Bash(python3 -m pip *)",
+      "Bash(uv pip *)",
+      "Bash(uv add *)",
+      "Bash(uv sync *)",
+      "Bash(poetry install *)",
+      "Bash(poetry add *)",
+      "Bash(composer install *)",
+      "Bash(composer require *)",
+      "Bash(composer update *)",
+      "Bash(cargo install *)",
+      "Bash(cargo add *)",
+      "Bash(gem install *)",
+      "Bash(bundle install *)",
+      "Bash(go install *)",
+      "Bash(go get *)",
+      "Bash(brew install *)",
+      "Bash(apt install *)",
+      "Bash(apt-get install *)",
+      "Bash(sudo *)",
+      "Bash(git push *)",
+      "Bash(git remote add *)",
+      "Bash(git fetch *)",
+      "Bash(git pull *)",
+      "Bash(git clone *)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "filesystem": {
+      "allowWrite": [
+        "./review-output"
+      ]
+    },
+    "network": {
+      "allowedDomains": []
+    }
+  }
+}

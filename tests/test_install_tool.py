@@ -95,5 +95,67 @@ class TestPointer(unittest.TestCase):
             run('copy', str(self.repo), '--dest', '../elsewhere')
 
 
+
+class TestKits(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name) / 'home'
+        self.repo = Path(self.tmp.name) / 'repo'
+        self.repo.mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def frontmatter(self, path):
+        text = path.read_text(encoding='utf-8')
+        self.assertTrue(text.startswith('---\n'))
+        head = text.split('---\n')[1]
+        return dict(line.split(': ', 1) for line in head.strip().splitlines())
+
+    def test_claude_kit(self):
+        settings = self.repo / '.claude' / 'settings.local.json'
+        settings.parent.mkdir()
+        settings.write_text(json.dumps({'permissions': {'allow': ['Bash(make test)'], 'deny': ['WebFetch']},
+                                        'model': 'mine'}), encoding='utf-8')
+        code, out = run('kit', 'claude', str(self.repo), '--home', str(self.home))
+        self.assertEqual(code, 0)
+        skill = self.home / '.claude' / 'skills' / 'ucr-review' / 'SKILL.md'
+        agent = self.home / '.claude' / 'agents' / 'ucr-finding-verifier.md'
+        self.assertEqual(self.frontmatter(skill)['name'], 'ucr-review')
+        self.assertEqual(self.frontmatter(skill)['disable-model-invocation'], 'true')
+        self.assertIn('review-output/', skill.read_text(encoding='utf-8'))
+        meta = self.frontmatter(agent)
+        self.assertEqual((meta['name'], meta['tools']), ('ucr-finding-verifier', 'Read, Grep, Glob'))
+        merged = json.loads(settings.read_text(encoding='utf-8'))
+        self.assertEqual(merged['model'], 'mine')
+        self.assertEqual(merged['permissions']['allow'][0], 'Bash(make test)')
+        self.assertIn('Edit(review-output/**)', merged['permissions']['allow'])
+        self.assertEqual(merged['permissions']['deny'].count('WebFetch'), 1)
+        for rule in ('WebSearch', 'Bash(curl *)', 'Bash(npm install *)', 'Bash(pip install *)', 'Bash(git push *)'):
+            self.assertIn(rule, merged['permissions']['deny'])
+        self.assertTrue(merged['sandbox']['enabled'])
+        self.assertEqual(merged['sandbox']['network']['allowedDomains'], [])
+        self.assertNotIn('$comment', merged)
+        _, out = run('kit', 'claude', str(self.repo), '--home', str(self.home))
+        self.assertIn('settings.local.json: unchanged', out)
+
+    def test_claude_kit_refuses_broken_settings_and_needs_a_repo(self):
+        (self.repo / '.claude').mkdir()
+        (self.repo / '.claude' / 'settings.local.json').write_text('{not json', encoding='utf-8')
+        with self.assertRaises(SystemExit):
+            run('kit', 'claude', str(self.repo), '--home', str(self.home))
+        with self.assertRaises(SystemExit):
+            run('kit', 'claude', '--home', str(self.home))
+
+    def test_codex_kit(self):
+        code, _ = run('kit', 'codex', '--home', str(self.home))
+        self.assertEqual(code, 0)
+        skill = self.home / '.agents' / 'skills' / 'ucr-review' / 'SKILL.md'
+        self.assertEqual(self.frontmatter(skill)['name'], 'ucr-review')
+        profile = (self.home / '.codex' / 'ucr-review.config.toml').read_text(encoding='utf-8')
+        self.assertIn('sandbox_mode = "workspace-write"', profile)
+        self.assertIn('[sandbox_workspace_write]\nnetwork_access = false', profile)
+        self.assertNotIn('[profiles.', profile)
+
 if __name__ == '__main__':
     unittest.main()

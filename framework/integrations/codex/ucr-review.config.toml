@@ -1,0 +1,9 @@
+# Review-only Codex profile from the unified code review framework
+# (framework/integrations/codex). install.py copies it to ~/.codex/ucr-review.config.toml;
+# start a review with `codex --profile ucr-review`. Checked against the Codex docs on
+# 2026-12-09 (config reference, advanced configuration); verify after Codex updates.
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+
+[sandbox_workspace_write]
+network_access = false

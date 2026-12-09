@@ -417,3 +417,17 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered: Setting converted ledgers to the current framework version — rejected: completed 2.1.x triages would lose their completion only because LOGIC-08 joined later. Requiring each linked finding to list the control back — rejected for now: real ledgers (including the first real triage) link findings filed under a neighboring control.
 - Consequences: 2.x ledgers do not validate under 3.0 without conversion. The first real triage ledger converts cleanly (71 profile rows plus 4 reviewed rows outside the profile). Lower-severity OPEN findings can coexist with a completion decision; the report still lists them.
 - Related: [D-017](#d-017), [D-025](#d-025), [D-026](#d-026), [D-032](#d-032), [D-036](#d-036).
+
+<a id="d-038"></a>
+## D-038 — Agent kits for Claude Code and Codex
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Claude Code (Opus 5.5), implementing [R-10](PROJECT-UPDATE-BRIEF.md#r-10--enforcement-kits-for-claude-code-and-codex-v300--f-04) as accepted in [D-034](#d-034)
+- Context: The framework's rules were instructions only. R-10 asked for a review command, review-only permissions, and an independent finding verifier for both agents, with syntax checked against current documentation.
+- Decision:
+  - One source for the review steps (`integrations/REVIEW-SKILL.md`) and one for the verifier (`integrations/VERIFIER-PROMPT.md`); `install.py kit` adds each agent's frontmatter at install time, so the two kits cannot drift.
+  - Claude Code: a user-level `/ucr-review` skill (runs only when typed; named to avoid clashing with built-in review commands), a read-only `ucr-finding-verifier` agent (Read, Grep, Glob; plan mode), and review settings merged into the repository's `.claude/settings.local.json` (kept out of git by Claude Code): deny web tools, network commands, package installs, `sudo`, and remote git commands; allow edits under `review-output/`; sandbox on, writes only to `review-output/`, no network, fail if the sandbox is unavailable. Merging unions permission lists and never overwrites the user's own settings.
+  - Codex: a `ucr-review` skill in `~/.agents/skills/` and a `~/.codex/ucr-review.config.toml` profile (workspace-write sandbox, network off, approval on request), following the profile-file format Codex uses since 0.134.0.
+  - The verifier gets the control, locations, and a neutral question, never the reviewer's conclusion, and its verdict does not replace evidence.
+- Alternatives considered: Project-level skill and agent files in each repository — rejected: they would add files to target repositories. Denying all edits with an allow rule for `review-output/` — impossible: deny rules take precedence over allow rules. Codex `read-only` sandbox — rejected: the ledger and report must be written.
+- Consequences: Claude Code enforcement relies on its sandbox for network and Bash writes; permission rules alone can be evaded through command text. In Codex, "write only under review-output/" is an instruction, not a sandbox rule. Settings syntax was checked against both tools' documentation on 2026-12-09; some Codex details came from page summaries ([A-017](ASSUMPTIONS.md#a-017)).
+- Related: [D-034](#d-034), [D-035](#d-035).

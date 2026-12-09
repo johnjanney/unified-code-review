@@ -37,8 +37,7 @@ class TestCatalogIntegrity(unittest.TestCase):
 
 
 class TestPackageCounts(unittest.TestCase):
-    """package-validation.json states counts; they must match the catalog.
-    (Its 'validator_checks_passed' field is historical and not reproducible.)"""
+    """catalog/stats.json (generated) states counts; they must match the catalog."""
 
     def test_counts(self):
         pv = h.load_json('stats.json')

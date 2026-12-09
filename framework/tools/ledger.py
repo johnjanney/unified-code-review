@@ -84,6 +84,31 @@ def profile_ids(profiles, name, stacks, version=None):
     return ids
 
 
+def blank_ledger(profile='baseline', stacks=()):
+    """A new, untested ledger for a profile (also used by tools/build.py for the templates)."""
+    catalog = load('controls.json')
+    scope = {
+        'repository': None, 'commit': None, 'assessed_version': None, 'working_tree_fingerprint': None,
+        'profile': profile, 'started_at': None, 'finished_at': None,
+        'files_reviewed': [], 'exclusions': [], 'available_execution': [],
+    }
+    if profile != 'baseline' or stacks:
+        profile_ids(load('profiles.json'), profile, list(stacks))  # validates names
+        scope['stacks'] = list(stacks)
+    return {
+        'schema_version': '2.0',
+        'framework_version': catalog['framework_version'],
+        'scope': scope,
+        'local_decision': 'LOCAL_REVIEW_INCOMPLETE',
+        'external_decision': 'EXTERNAL_EVIDENCE_INCOMPLETE',
+        'limitations': ['No repository assessment has run.',
+                        'No additional assessment tools or services are used.'],
+        'findings': [],
+        'results': [{'id': c['id'], 'status': 'NOT_TESTED', 'evidence': [], 'finding_ids': [],
+                     'reason': None, 'reviewed_version': None} for c in catalog['checks']],
+    }
+
+
 def git_facts(repo):
     """Commit and branch via rev-parse only; hooks and fsmonitor disabled."""
     base = ['git', '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-C', str(repo)]
@@ -99,17 +124,10 @@ def git_facts(repo):
 
 
 def cmd_init(args):
-    catalog = load('controls.json')
-    ledger = load('assessment-template.json')
-    ledger['framework_version'] = catalog['framework_version']
-    scope = ledger['scope']
-    if args.profile:
-        profiles = load('profiles.json')
-        profile_ids(profiles, args.profile, args.stack or [])  # validates names
-        scope['profile'] = args.profile
-        scope['stacks'] = list(args.stack or [])
-    elif args.stack:
+    if args.stack and not args.profile:
         raise SystemExit('--stack needs --profile')
+    ledger = blank_ledger(args.profile or 'baseline', args.stack or [])
+    scope = ledger['scope']
     if args.repo:
         repo = Path(args.repo).resolve()
         if not repo.is_dir():

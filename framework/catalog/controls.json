@@ -2,6 +2,12 @@
   "schema_version": "2.0",
   "framework_version": "2.2.0",
   "title": "Unified agent-led security and quality framework",
+  "catalog_intro": [
+    "This is the single control catalog for the workflow in FRAMEWORK.md. It preserves the original 264 master IDs, adapts scanner-specific requirements to agent-led review, and adds objectives found in the Aikido material. The JSON preserves the original wording for comparison. No entry claims exact vendor rule equivalence.",
+    "Modes: **C** code/configuration inspection; **T** local tests; **R** running local application; **E** user-provided external evidence; **H** human decision. Multiple modes require the applicable evidence from each method. Satisfied source inspection does not replace a required test. Use NOT_APPLICABLE only with a reason. Missing evidence means BLOCKED or NOT_TESTED.",
+    "Priorities are proposed policy, not vendor severity: P0 severe security/data-loss risk if failed; P1 required security/correctness; P2 quality/hardening. Assess each actual finding by impact.",
+    "PASS means the stated agent review criterion is supported in the recorded scope. It never means a proprietary scanner was reproduced or all vulnerabilities were eliminated. External unknowns remain separate, visible gaps even after local review passes."
+  ],
   "research_date": "2026-11-18",
   "basis": "Agent review requirements adapted from previous research; no claim of vendor detector equivalence.",
   "guarantee": "No claim that all vulnerabilities can be eliminated by these checks.",
@@ -410,7 +416,8 @@
         "AK-A29"
       ],
       "agent_method": "Inspect local definitions and any supplied authoritative records; do not query an external assessment service.",
-      "required_evidence": "Dated, scoped, user-provided external evidence for external facts; otherwise BLOCKED."
+      "required_evidence": "Dated, scoped, user-provided external evidence for external facts; otherwise BLOCKED.",
+      "note": "External evidence is optional input, not a dependency to install or a service to call. If absent, retain the gap. Do not require purchase of a vendor product."
     },
     {
       "id": "SURFACE",
@@ -424,7 +431,8 @@
         "AK-A31"
       ],
       "agent_method": "Inspect local definitions and any supplied authoritative records; do not query an external assessment service.",
-      "required_evidence": "Dated, scoped, user-provided external evidence for external facts; otherwise BLOCKED."
+      "required_evidence": "Dated, scoped, user-provided external evidence for external facts; otherwise BLOCKED.",
+      "note": "External evidence is optional input, not a dependency to install or a service to call. If absent, retain the gap. Do not require purchase of a vendor product."
     }
   ],
   "checks": [

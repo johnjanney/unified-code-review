@@ -22,10 +22,11 @@ procedures for target repositories live in `FRAMEWORK.md` and the
 - **Tests:** run `python3 -m unittest discover -s tests` before every commit.
   They must pass.
 - **Dependencies:** Python standard library only. No third-party packages.
-- **Keep the catalog in sync:** `controls.json`, `CONTROLS.md`,
-  `assessment-template.json`, and `package-validation.json` are edited by hand
-  until generation exists (R-14). Change them together; the tests check
-  consistency.
+- **Catalog sources and generated files:** `framework/catalog/controls.json` and
+  `framework/catalog/profiles.json` are the only hand-edited catalog files.
+  `CONTROLS.md`, `templates/assessment-template*.json`, and `catalog/stats.json`
+  are generated: never edit them; run `python3 framework/tools/build.py` after
+  changing the catalog. `tests/test_generated_in_sync.py` fails when they are stale.
 - **Versioning:** classify every change as MAJOR, MINOR, or PATCH with
   `docs/VERSIONING.md` before you start. If unsure, ask the owner.
 - **Changelog:** add every behavior, catalog, tool, or documentation change to

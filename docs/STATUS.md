@@ -27,7 +27,9 @@ Last updated: 2026-12-09 · Current version: v3.0.0 (annotated tag on `main`) ·
 
 ## In progress
 
-- None.
+- **v3.1.0** on branch `feat/v3.1.0` (not merged or released; kept open until the rest of v3.1.0 is done, per the owner):
+  - Done: `install.py kit claude --no-settings`.
+  - Remaining: item 4 under "Next up".
 
 ## Next up (ordered)
 

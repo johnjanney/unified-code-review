@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 John Janney
+"""Keep the hand-maintained catalog copies consistent until they are generated (R-14)."""
+import re
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import helpers as h  # noqa: E402
+
+CAT = h.CATALOG
+CHECKS = CAT['checks']
+
+
+class TestCatalogIntegrity(unittest.TestCase):
+    def test_ids_unique_and_prefixed_by_category(self):
+        ids = [c['id'] for c in CHECKS]
+        self.assertEqual(len(ids), len(set(ids)))
+        for c in CHECKS:
+            self.assertEqual(c['id'].rsplit('-', 1)[0], c['category'], c['id'])
+
+    def test_fields_use_declared_values(self):
+        categories = {c['id'] for c in CAT['categories']}
+        for c in CHECKS:
+            self.assertIn(c['category'], categories, c['id'])
+            self.assertIn(c['priority'], CAT['priority_policy'], c['id'])
+            self.assertTrue(c['modes'], c['id'])
+            for m in c['modes']:
+                self.assertIn(m, CAT['modes'], c['id'])
+            for s in c['source_ids']:
+                self.assertIn(s, CAT['sources'], c['id'])
+
+    def test_every_category_has_controls(self):
+        used = {c['category'] for c in CHECKS}
+        self.assertEqual(used, {c['id'] for c in CAT['categories']})
+
+
+class TestPackageCounts(unittest.TestCase):
+    """package-validation.json states counts; they must match the catalog.
+    (Its 'validator_checks_passed' field is historical and not reproducible.)"""
+
+    def test_counts(self):
+        pv = h.load_json('package-validation.json')
+        self.assertEqual(pv['controls'], len(CHECKS))
+        self.assertEqual(pv['categories'], len(CAT['categories']))
+        self.assertEqual(pv['original_master_ids_preserved'],
+                         sum(1 for c in CHECKS if c['original_requirement'] is not None))
+        self.assertEqual(pv['new_controls'], sum(1 for c in CHECKS if c['original_requirement'] is None))
+        self.assertEqual(pv['aikido_tasks_mapped'], len(CAT['aikido_task_crosswalk']))
+
+
+class TestHumanReadableCatalog(unittest.TestCase):
+    def test_controls_md_matches_json(self):
+        text = (h.ROOT / 'CONTROLS.md').read_text(encoding='utf-8')
+        rows = re.findall(r'^- \[ \] \*\*([A-Z]+-\d+)\*\* \[(P\d); ([A-Z,]+)\] (.+)$', text, re.M)
+        # CONTROLS.md is grouped by category; controls.json lists added controls in a
+        # different position, so compare by ID rather than by order.
+        md_ids = [r[0] for r in rows]
+        self.assertEqual(len(md_ids), len(set(md_ids)), 'duplicate IDs in CONTROLS.md')
+        self.assertEqual(set(md_ids), {c['id'] for c in CHECKS}, 'ID sets differ')
+        by_id = {c['id']: c for c in CHECKS}
+        for cid, prio, modes, req in rows:
+            c = by_id[cid]
+            self.assertEqual(prio, c['priority'], cid)
+            self.assertEqual(modes.split(','), c['modes'], cid)
+            self.assertEqual(req.strip(), c['requirement'], cid)
+
+    def test_controls_md_category_headings(self):
+        text = (h.ROOT / 'CONTROLS.md').read_text(encoding='utf-8')
+        headings = re.findall(r'^## ([A-Z]+)\. (.+)$', text, re.M)
+        self.assertEqual([(c['id'], c['title']) for c in CAT['categories']],
+                         [(k, t.strip()) for k, t in headings])
+
+
+class TestTemplate(unittest.TestCase):
+    def test_template_lists_every_control_in_order_untested(self):
+        rows = h.TEMPLATE['results']
+        self.assertEqual([r['id'] for r in rows], [c['id'] for c in CHECKS])
+        for r in rows:
+            self.assertEqual(r['status'], 'NOT_TESTED', r['id'])
+            self.assertEqual(r['evidence'], [], r['id'])
+
+    def test_template_starts_incomplete(self):
+        self.assertEqual(h.TEMPLATE['local_decision'], 'LOCAL_REVIEW_INCOMPLETE')
+        self.assertEqual(h.TEMPLATE['external_decision'], 'EXTERNAL_EVIDENCE_INCOMPLETE')
+        self.assertEqual(h.TEMPLATE['findings'], [])
+
+    def test_framework_version_stamps_agree(self):
+        framework = (h.ROOT / 'FRAMEWORK.md').read_text(encoding='utf-8')
+        stamped = re.search(r'^Version \*\*([0-9.]+)\*\*', framework, re.M).group(1)
+        self.assertEqual(h.TEMPLATE['framework_version'], stamped)
+
+
+if __name__ == '__main__':
+    unittest.main()

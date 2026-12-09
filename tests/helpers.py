@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 John Janney
+"""Shared fixtures for the standard-library test suite."""
+import copy
+import importlib.util
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MODE_KIND = {'C': 'SOURCE_REVIEW', 'T': 'LOCAL_TEST', 'R': 'LOCAL_RUNTIME',
+             'E': 'PROVIDED_EXTERNAL', 'H': 'HUMAN_DECISION'}
+
+
+def load_json(name):
+    return json.loads((ROOT / name).read_text(encoding='utf-8'))
+
+
+def load_validator():
+    spec = importlib.util.spec_from_file_location('validate_results', ROOT / 'validate_results.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+CATALOG = load_json('controls.json')
+TEMPLATE = load_json('assessment-template.json')
+CONTROLS = {c['id']: c for c in CATALOG['checks']}
+
+
+def template():
+    return copy.deepcopy(TEMPLATE)
+
+
+def evidence_for(control_id):
+    return [{'kind': MODE_KIND[m], 'reference': 'app/x.py:10-20', 'summary': 'checked',
+             'observed_result': 'exit 0', 'captured_at': '2026-12-08', 'target': 'staging'}
+            for m in CONTROLS[control_id]['modes']]
+
+
+def passing_ledger():
+    """A ledger in which every control passes with complete evidence."""
+    ledger = template()
+    ledger['scope'].update(repository='example', commit='abc123', assessed_version='abc123')
+    for row in ledger['results']:
+        row.update(status='PASS', reviewed_version='abc123', evidence=evidence_for(row['id']))
+    ledger['local_decision'] = 'LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE'
+    ledger['external_decision'] = 'EXTERNAL_EVIDENCE_COMPLETE_WITHIN_SCOPE'
+    return ledger
+
+
+def row(ledger, control_id):
+    return next(r for r in ledger['results'] if r['id'] == control_id)

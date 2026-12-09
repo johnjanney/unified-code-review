@@ -161,6 +161,32 @@ class TestKits(unittest.TestCase):
             run('kit', 'codex', '--no-settings', '--home', str(self.home))
         self.assertFalse((self.repo / '.claude').exists())
 
+    def test_claude_kit_advisories(self):
+        settings = self.repo / '.claude' / 'settings.local.json'
+        settings.parent.mkdir()
+        settings.write_text(json.dumps({'sandbox': {'network': {'allowedDomains': ['example.internal']}}}),
+                            encoding='utf-8')
+        code, out = run('kit', 'claude', str(self.repo), '--advisories', '--home', str(self.home))
+        self.assertEqual(code, 0)
+        merged = json.loads(settings.read_text(encoding='utf-8'))
+        domains = merged['sandbox']['network']['allowedDomains']
+        self.assertEqual(domains[0], 'example.internal')
+        for host in ('api.osv.dev', 'registry.npmjs.org', 'packagist.org', 'pypi.org'):
+            self.assertIn(host, domains)
+        self.assertFalse(any(d.startswith('*') for d in domains))
+        for rule in ('Bash(npm publish *)', 'Bash(npm login *)', 'Bash(npm token *)', 'Bash(curl *)'):
+            self.assertIn(rule, merged['permissions']['deny'])
+        self.assertIn('Remove them from the file', out)
+        with self.assertRaises(SystemExit):
+            run('kit', 'claude', '--no-settings', '--advisories', '--home', str(self.home))
+        with self.assertRaises(SystemExit):
+            run('kit', 'codex', '--advisories', '--home', str(self.home))
+
+    def test_default_kit_preallows_no_hosts(self):
+        run('kit', 'claude', str(self.repo), '--home', str(self.home))
+        merged = json.loads((self.repo / '.claude' / 'settings.local.json').read_text(encoding='utf-8'))
+        self.assertEqual(merged['sandbox']['network']['allowedDomains'], [])
+
     def test_codex_kit(self):
         code, _ = run('kit', 'codex', '--home', str(self.home))
         self.assertEqual(code, 0)

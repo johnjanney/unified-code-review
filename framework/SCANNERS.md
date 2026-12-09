@@ -164,7 +164,9 @@ phpcs --standard=WordPress-Extra --sniffs=WordPress.Security.NonceVerification,W
 
 ## With the agent kits
 
-The Claude Code kit's sandbox blocks all network access, so advisory lookups fail inside a
-kit session. An opt-in that allows only the advisory databases is planned
-(decision D-040). Offline tools work in the sandbox if they write only
-under `review-output/`.
+The Claude Code kit's sandbox pre-approves no network hosts, so an advisory lookup stops and
+asks you before it connects. Install the kit with `install.py kit claude REPO --advisories`
+to pre-approve only the advisory databases these lookups use (decision D-040). If a tool
+asks for another host (for example deps.dev for transitive dependencies), decide whether
+that host may receive package names and versions. Offline tools work in the sandbox if they
+write only under `review-output/`.

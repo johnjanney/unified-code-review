@@ -5,9 +5,13 @@ All notable changes to this framework are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versioning: SemVer 2.0.0 (see [VERSIONING.md](VERSIONING.md))
 
 ## [Unreleased]
+### Fixed
+- Docs: the Claude Code kit was described as blocking all network access. Its sandbox pre-approves no hosts and asks before any other connection; a hard block is possible only in user-level settings ([D-044](DECISIONS.md#d-044)). Kit README, INSTRUCTIONS, ARCHITECTURE, README, and SCANNERS.md corrected.
+
 ### Added
 - Docs: owner decisions for the rest of v3.1.0: scanner tier ([D-039](DECISIONS.md#d-039)), kit advisory opt-in ([D-040](DECISIONS.md#d-040)), account-based WordPress vulnerability databases ([D-041](DECISIONS.md#d-041), answers Q-13), benchmark corpus ([D-042](DECISIONS.md#d-042)), and performance ([D-043](DECISIONS.md#d-043), answers Q-05); assumption A-018 (confirmed by the owner).
 - Tier 2 scanner pack ([R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01), [D-039](DECISIONS.md#d-039)): `framework/SCANNERS.md` lists optional free tools (gitleaks, semgrep CE with local rules, bandit, PHPCS with the WordPress standards) and advisory lookups (osv-scanner, `npm audit`, `composer audit`, and `pip-audit` for trusted repositories only), with guards against installing anything, running repository-supplied tools, and repository settings that redirect lookups. New mode `L` and evidence kind `LOCAL_TOOL` (requires `tool`, `command`, `captured_at`, `observed_result`). INTEL-01 now accepts a triaged advisory lookup as an alternative to supplied records (modes `(E or L)`), and INTEL-05 likewise (`C,(E or L)`); earlier PASS results stay valid, and `L` is not a local mode, so the completion gate is unchanged. FRAMEWORK.md, REVIEW-REQUEST.md, the pointer, and the review skill describe Tier 2.
+- `install.py kit claude REPO --advisories` ([D-040](DECISIONS.md#d-040), [D-044](DECISIONS.md#d-044)) pre-approves only the hosts the Tier 2 advisory lookups use and denies npm publish and account commands. The kit's settings merge now unions every list, so an existing `allowedDomains` keeps its entries.
 - `install.py kit claude --no-settings` installs only the `/ucr-review` skill and `ucr-finding-verifier` agent, without the review-only repository settings (which apply to every Claude Code session in that repository). Planned for 3.1.0.
 
 ## [3.0.0] - 2026-12-09

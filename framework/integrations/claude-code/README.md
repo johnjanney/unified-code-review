@@ -21,12 +21,24 @@ What the settings do:
 - Deny WebFetch, WebSearch, network commands, package installs, `sudo`, and git commands
   that reach a remote.
 - Allow edits under `review-output/` without asking; other edits still ask.
-- Turn on the sandbox: Bash may write only to `review-output/` and has no network.
-  `failIfUnavailable` stops Claude Code rather than run unsandboxed. On WSL the sandbox
-  needs `bubblewrap` and `socat` installed; on macOS it is built in.
+- Turn on the sandbox: Bash may write only to `review-output/`, and no network host is
+  pre-approved. A command that tries to connect anywhere stops and asks you first; deny it
+  during a review. A hard block (`sandbox.network.strictAllowlist: true`) works only in your
+  user-level `~/.claude/settings.json` or managed settings, not in a repository's settings
+  file, so the kit cannot set it; add it there yourself if you want one (it affects every
+  sandboxed session). `failIfUnavailable` stops Claude Code rather than run unsandboxed. On
+  WSL the sandbox needs `bubblewrap` and `socat` installed; on macOS it is built in.
+
+`--advisories` (`install.py kit claude REPO --advisories`) also pre-approves the hosts that
+the Tier 2 advisory lookups in `SCANNERS.md` need (api.osv.dev, the OSV offline database
+host, registry.npmjs.org, packagist.org, pypi.org) and denies npm commands that publish or
+manage accounts. Only package names and versions go to those hosts. Remove the entries from
+`settings.local.json` when the review is done. Tools that ignore the sandbox proxy
+(`HTTPS_PROXY`) cannot connect even to an allowed host.
 
 Limits: deny rules match command text, so `sh -c 'curl ...'` or `/usr/bin/curl` slips past
-them; the sandbox is the real network barrier. These settings guide and restrict the agent;
+them; the sandbox is the real barrier, and it asks before any connection to a host
+that is not pre-approved. These settings guide and restrict the agent;
 they are not a security boundary against a hostile repository on their own. Check them
 with `/permissions` and `/sandbox` after installing. Syntax checked against the Claude
 Code documentation (permissions, sandboxing, skills, subagents) on 2026-12-09.

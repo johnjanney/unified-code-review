@@ -1,0 +1,33 @@
+{
+  "$comment": "Opt-in addition (install.py kit claude REPO --advisories, D-040): lets the Tier 2 advisory lookups in SCANNERS.md reach public vulnerability databases. Only package names and versions are sent. npm commands that publish or manage accounts are denied because the npm registry is reachable.",
+  "permissions": {
+    "deny": [
+      "Bash(npm publish *)",
+      "Bash(npm unpublish *)",
+      "Bash(npm login *)",
+      "Bash(npm adduser *)",
+      "Bash(npm logout *)",
+      "Bash(npm token *)",
+      "Bash(npm owner *)",
+      "Bash(npm access *)",
+      "Bash(npm deprecate *)",
+      "Bash(npm dist-tag *)",
+      "Bash(npm team *)",
+      "Bash(npm org *)",
+      "Bash(npm hook *)",
+      "Bash(npm star *)",
+      "Bash(npm profile *)"
+    ]
+  },
+  "sandbox": {
+    "network": {
+      "allowedDomains": [
+        "api.osv.dev",
+        "osv-vulnerabilities.storage.googleapis.com",
+        "registry.npmjs.org",
+        "packagist.org",
+        "pypi.org"
+      ]
+    }
+  }
+}

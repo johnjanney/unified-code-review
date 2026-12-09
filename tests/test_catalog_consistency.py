@@ -92,5 +92,33 @@ class TestTemplate(unittest.TestCase):
         self.assertEqual(h.TEMPLATE['framework_version'], stamped)
 
 
+class TestAgentFacingText(unittest.TestCase):
+    """R-08, R-09a, R-11, R-12 rules stay in the files agents read."""
+    FILES = ('FRAMEWORK.md', 'REVIEW-REQUEST.md', 'AGENTS.append.md', 'CLAUDE.append.md')
+
+    def text(self, name):
+        return (h.ROOT / name).read_text(encoding='utf-8')
+
+    def test_old_wording_is_gone(self):
+        for name in self.FILES + ('validate_results.py',):
+            self.assertNotIn('Not found in documents', self.text(name), name)
+
+    def test_agents_are_pointed_at_filtered_views(self):
+        for name in self.FILES:
+            self.assertIn('catalog.py', self.text(name), name)
+        for name in ('AGENTS.append.md', 'CLAUDE.append.md'):
+            self.assertNotIn('controls from `docs/code-assurance/controls.json`', self.text(name))
+
+    def test_safety_rules_present(self):
+        for name in ('FRAMEWORK.md', 'REVIEW-REQUEST.md'):
+            text = self.text(name)
+            self.assertIn('env -i', text, name)
+            self.assertIn('install', text, name)
+            self.assertIn('never followed', text, name)
+
+    def test_append_files_identical(self):
+        self.assertEqual(self.text('AGENTS.append.md'), self.text('CLAUDE.append.md'))
+
+
 if __name__ == '__main__':
     unittest.main()

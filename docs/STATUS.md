@@ -28,7 +28,7 @@ Last updated: 2026-12-09 · Current version: v3.0.0 (annotated tag on `main`) ·
 ## In progress
 
 - **v3.1.0** on branch `feat/v3.1.0` (not merged or released; kept open until the rest of v3.1.0 is done, per the owner):
-  - Done: `install.py kit claude --no-settings`.
+  - Done: `install.py kit claude --no-settings`; owner decisions for the rest ([D-039](DECISIONS.md#d-039)–[D-043](DECISIONS.md#d-043)).
   - Remaining: item 4 under "Next up".
 
 ## Next up (ordered)
@@ -37,14 +37,13 @@ Last updated: 2026-12-09 · Current version: v3.0.0 (annotated tag on `main`) ·
 2. **Run the kits in Claude Code and Codex** on WSL and macOS, checking `/permissions` and `/sandbox` ([A-017](ASSUMPTIONS.md#a-017)).
 3. **First real review per new stack:** calibrate the LLM, Rust/Tauri, and Python packs on real code when the owner designates a repository ([A-016](ASSUMPTIONS.md#a-016)).
 4. **v3.1.0:**
-   - Optional local scanner tier ([R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01), [D-015](DECISIONS.md#d-015)).
-   - Benchmark corpus ([R-18](PROJECT-UPDATE-BRIEF.md#r-18--benchmark-corpus-v310)).
-   - Performance coverage ([R-17](PROJECT-UPDATE-BRIEF.md#r-17--expand-performance-coverage-v310--f-11)), blocked on [Q-05](OPENQUESTIONS.md#q-05).
+   - Optional local scanner tier ([R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01), [D-015](DECISIONS.md#d-015), [D-039](DECISIONS.md#d-039)).
+   - Benchmark corpus ([R-18](PROJECT-UPDATE-BRIEF.md#r-18--benchmark-corpus-v310), [D-042](DECISIONS.md#d-042)).
+   - Kit `--advisories` opt-in ([D-040](DECISIONS.md#d-040)) and account-based WordPress vulnerability databases ([D-041](DECISIONS.md#d-041)).
+   - Performance controls and opt-in add-on ([R-17](PROJECT-UPDATE-BRIEF.md#r-17--expand-performance-coverage-v310--f-11), [D-043](DECISIONS.md#d-043)).
 
 ## Blocked
 
-- Account-based WordPress vulnerability databases within Tier 2 ([R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01)) → [Q-13](OPENQUESTIONS.md#q-13).
-- Performance profile and protocol ([R-17](PROJECT-UPDATE-BRIEF.md#r-17--expand-performance-coverage-v310--f-11)) → [Q-05](OPENQUESTIONS.md#q-05).
 - Backlog areas ([R-21](PROJECT-UPDATE-BRIEF.md#r-21--other-check-areas-to-consider-backlog-prioritize-via-q-06)) → [Q-06](OPENQUESTIONS.md#q-06).
 - Original v2.0 brief text → [Q-11](OPENQUESTIONS.md#q-11).
 

@@ -169,3 +169,11 @@ This file records every place where the coding agent proceeded on an assumption 
 - Basis: Each key was checked against the current documentation pages on 2026-12-09.
 - Impact if wrong: A setting is ignored (a weaker restriction than intended) or an agent rejects the file.
 - Resolve via: Install each kit on WSL and macOS, then check Claude Code's `/permissions` and `/sandbox` and a Codex session with the profile · Resolution: _Pending_
+
+<a id="a-018"></a>
+## A-018 — Selecting both performance options means "both together"
+- Date: 2026-12-09 · Made by: Claude Code (Opus 5.5), v3.1.0 planning · Status: Unconfirmed
+- Gap: For [Q-05](OPENQUESTIONS.md#q-05) the owner selected both "opt-in profile" and "checks only", which were offered as alternatives.
+- Assumption: The owner wants the code-reading performance controls in the catalog for everyone, plus an opt-in add-on with the measured controls and the measurement procedure ([D-043](DECISIONS.md#d-043)).
+- Impact if wrong: Either the catalog gains controls the owner didn't want in every full review, or the opt-in add-on is unwanted.
+- Resolve via: Owner confirmation · Resolution: _Pending_

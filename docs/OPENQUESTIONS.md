@@ -11,7 +11,7 @@ This document tracks decisions that only the owner can make and that block speci
 | [Q-02](#q-02) | Copy framework vs central clone | Answered | [R-16](PROJECT-UPDATE-BRIEF.md#r-16--restructure-the-repository-v300--f-10), INSTRUCTIONS | Resolved 2026-12-08 |
 | [Q-03](#q-03) | P2 controls blocking review | Answered | [R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08) | Resolved 2026-12-08 |
 | [Q-04](#q-04) | Initial hunt pack stacks | Answered | [R-06](PROJECT-UPDATE-BRIEF.md#r-06--stack-hunt-packs-v210--f-03) | Resolved 2026-12-08 |
-| [Q-05](#q-05) | Scope of performance coverage | Open | [R-17](PROJECT-UPDATE-BRIEF.md#r-17--expand-performance-coverage-v310--f-11) | Non-blocking until the blocked item is scheduled |
+| [Q-05](#q-05) | Scope of performance coverage | Answered | [R-17](PROJECT-UPDATE-BRIEF.md#r-17--expand-performance-coverage-v310--f-11) | Resolved 2026-12-09 |
 | [Q-06](#q-06) | Prioritization of R-21 areas | Open | [R-21](PROJECT-UPDATE-BRIEF.md#r-21--other-check-areas-to-consider-backlog-prioritize-via-q-06) | Non-blocking until the blocked item is scheduled |
 | [Q-07](#q-07) | Finding severity scale | Answered | [R-07](PROJECT-UPDATE-BRIEF.md#r-07--report-finding-and-severity-model-v210-templates-v300-schema--f-08), [R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08) | Resolved 2026-12-08 |
 | [Q-08](#q-08) | Windows native scope | Open | INSTRUCTIONS, hunt packs | Non-blocking until the blocked item is scheduled |
@@ -19,7 +19,7 @@ This document tracks decisions that only the owner can make and that block speci
 | [Q-10](#q-10) | Project license | Answered | [R-02](PROJECT-UPDATE-BRIEF.md#r-02--repo-hygiene-v201--f-12-f-13-f-14) | Resolved 2026-12-08 |
 | [Q-11](#q-11) | Source of v2.0 brief | Open | PROJECTBRIEF.md | Non-blocking until the blocked item is scheduled |
 | [Q-12](#q-12) | Target agent parity | Open | [R-10](PROJECT-UPDATE-BRIEF.md#r-10--enforcement-kits-for-claude-code-and-codex-v300--f-04) | Non-blocking until the blocked item is scheduled |
-| [Q-13](#q-13) | Account-based WordPress vulnerability databases | Open | [R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01) | Non-blocking until the blocked item is scheduled |
+| [Q-13](#q-13) | Account-based WordPress vulnerability databases | Answered | [R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01) | Resolved 2026-12-09 |
 | [Q-14](#q-14) | Add LOGIC-08 to the vibe profile | Answered | v2.2.0 profile changes | Resolved 2026-12-09 |
 
 ## Entry template
@@ -83,14 +83,14 @@ This document tracks decisions that only the owner can make and that block speci
 
 <a id="q-05"></a>
 ## Q-05 — How far should performance go (category only, a separate opt-in profile, or a measurement protocol required for release)?
-- Raised: 2026-12-08 by Claude Code (Opus 5.5), PROJECT-UPDATE-BRIEF.md · Status: Open
+- Raised: 2026-12-08 by Claude Code (Opus 5.5), PROJECT-UPDATE-BRIEF.md · Status: Answered
 - Blocks: [R-17](PROJECT-UPDATE-BRIEF.md#r-17--expand-performance-coverage-v310--f-11)
 - Options:
   - A — Keep performance as a static category only (PERF-01 through PERF-08): no runtime benchmarking required.
   - B — Introduce a separate opt-in performance profile supported by a strict runtime measurement protocol (R-17).
 - Recommendation: Opt-in profile plus protocol
-- Answer: _Pending_
-- Follow-up: Linked to [R-17](PROJECT-UPDATE-BRIEF.md#r-17--expand-performance-coverage-v310--f-11).
+- Answer: Both A and B together (the owner selected both): add the performance controls that need only code reading to the catalog for every profile, and an opt-in performance add-on with the measured controls and the measurement procedure. (2026-12-09)
+- Follow-up: [D-043](DECISIONS.md#d-043) created; the combined reading is [A-018](ASSUMPTIONS.md#a-018).
 
 <a id="q-06"></a>
 ## Q-06 — Which R-21 areas (OBS, CONFIG, MOBILE, DOCS, PAYMENTS, EMAIL) matter to you, and in what order?
@@ -171,14 +171,14 @@ This document tracks decisions that only the owner can make and that block speci
 
 <a id="q-13"></a>
 ## Q-13 — May reviews use WordPress plugin/theme vulnerability databases that require a free account or API token (e.g. WPScan, Wordfence Intelligence)?
-- Raised: 2026-12-08 by Claude Code (Opus 5.5), while recording the Q-01 answer · Status: Open
+- Raised: 2026-12-08 by Claude Code (Opus 5.5), while recording the Q-01 answer · Status: Answered
 - Blocks: WordPress advisory coverage within [R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01)
 - Options:
   - A — No: rely on `composer audit`, the other approved advisory tools, and agent review. Known vulnerabilities in third-party WordPress plugins and themes (most of which aren't on Packagist) stay a recorded gap.
   - B — Yes, turned on per run: closes that gap, but needs an account and an API token stored outside all repositories, is rate-limited, and sends plugin/theme slugs and versions to the provider.
 - Recommendation: A for now. Reviews of your own plugin code rarely depend on third-party WordPress plugins; revisit if you start reviewing whole sites.
-- Answer: _Pending_
-- Follow-up: —
+- Answer: Option B. Yes, turned on per run, with the token stored outside every repository. (2026-12-09)
+- Follow-up: [D-041](DECISIONS.md#d-041) created.
 
 <a id="q-14"></a>
 ## Q-14 — Should the vibe profile include LOGIC-08 ("failures must not appear as successful operations")?
@@ -193,7 +193,7 @@ This document tracks decisions that only the owner can make and that block speci
 
 ## Answered
 - [Q-01](#q-01), [Q-02](#q-02), [Q-03](#q-03), [Q-04](#q-04), [Q-07](#q-07), [Q-10](#q-10) — answered 2026-12-08.
-- [Q-14](#q-14) — answered 2026-12-09.
+- [Q-14](#q-14), [Q-05](#q-05), [Q-13](#q-13) — answered 2026-12-09.
 
 ## Withdrawn
 None yet.

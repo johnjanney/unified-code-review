@@ -6,6 +6,7 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 ### Added
+- Docs: owner decisions for the rest of v3.1.0: scanner tier ([D-039](DECISIONS.md#d-039)), kit advisory opt-in ([D-040](DECISIONS.md#d-040)), account-based WordPress vulnerability databases ([D-041](DECISIONS.md#d-041), answers Q-13), benchmark corpus ([D-042](DECISIONS.md#d-042)), and performance ([D-043](DECISIONS.md#d-043), answers Q-05); assumption A-018.
 - `install.py kit claude --no-settings` installs only the `/ucr-review` skill and `ucr-finding-verifier` agent, without the review-only repository settings (which apply to every Claude Code session in that repository). Planned for 3.1.0.
 
 ## [3.0.0] - 2026-12-09

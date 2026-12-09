@@ -431,3 +431,46 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered: Project-level skill and agent files in each repository — rejected: they would add files to target repositories. Denying all edits with an allow rule for `review-output/` — impossible: deny rules take precedence over allow rules. Codex `read-only` sandbox — rejected: the ledger and report must be written.
 - Consequences: Claude Code enforcement relies on its sandbox for network and Bash writes; permission rules alone can be evaded through command text. In Codex, "write only under review-output/" is an instruction, not a sandbox rule. Settings syntax was checked against both tools' documentation on 2026-12-09; some Codex details came from page summaries ([A-017](ASSUMPTIONS.md#a-017)).
 - Related: [D-034](#d-034), [D-035](#d-035).
+
+<a id="d-039"></a>
+## D-039 — Scanner tier: tool output is a lead, and evidence only for dependency advisories
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner, accepting the Claude Code (Opus 5.5) recommendation while walking through v3.1.0 (implements [R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01) under [D-015](#d-015))
+- Context: D-015 allowed optional free local tools and advisory lookups but left open how their output counts.
+- Decision: Add the evidence kind `LOCAL_TOOL`, recording the tool, its version, the exact command, and the output location. Tool hits are leads that the agent traces, as with hunt packs. A clean scan never passes a control on its own. The exception is the dependency known-vulnerability controls: there, advisory-lookup output (osv-scanner, `npm audit`, `pip-audit`, `composer audit`) plus agent review of the results is acceptable evidence. Commands and triage notes live in a scanner pack document. The framework never installs a tool; it uses only tools already installed or that the user approves for the run. Tier 1 (no tools) stays the default.
+- Alternatives considered: Leads only — rejected: leaves the known-CVE gap open. Full evidence — rejected: scanners miss defects and a clean scan would weaken the evidence rules.
+- Consequences: The catalog gains `LOCAL_TOOL`; the affected dependency controls change their modes. This needs care to stay MINOR under [VERSIONING.md](VERSIONING.md): adding an alternative must not invalidate an earlier valid PASS.
+- Related: [D-015](#d-015), [D-040](#d-040), [D-041](#d-041).
+
+<a id="d-040"></a>
+## D-040 — Claude Code kit: advisory lookups only by opt-in
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner, accepting the Claude Code (Opus 5.5) recommendation
+- Context: The kit's sandbox blocks all network access ([D-038](#d-038)); advisory lookups need to reach public vulnerability databases.
+- Decision: The default kit stays fully offline. An opt-in flag (planned `install.py kit claude REPO --advisories`) also allows only the advisory databases' domains in the sandbox. Only package names and versions leave the machine.
+- Alternatives considered: Always allow the lookups — rejected: offline by default is the safer default. Never from the kit — rejected: the user would have to run the lookups outside the session.
+- Related: [D-038](#d-038), [D-039](#d-039).
+
+<a id="d-041"></a>
+## D-041 — Account-based WordPress vulnerability databases, opt-in per run
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner (answer to [Q-13](OPENQUESTIONS.md#q-13)), choosing option B over the Claude Code (Opus 5.5) recommendation of A
+- Decision: Reviews may query WordPress plugin and theme vulnerability databases that need a free account and API token (for example WPScan or Wordfence Intelligence), turned on per run. The token is stored outside every repository and never written to a ledger or report. Plugin and theme slugs and versions go to the provider. Rate limits are recorded when they cut a lookup short.
+- Consequences: Each provider's current terms, limits, and API details must be checked when this is implemented. The kit's `--advisories` opt-in does not include these domains; they need their own opt-in.
+- Related: [D-015](#d-015), [D-039](#d-039), [D-040](#d-040).
+
+<a id="d-042"></a>
+## D-042 — Benchmark corpus in v3.1.0
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner, accepting [R-18](PROJECT-UPDATE-BRIEF.md#r-18--benchmark-corpus-v310)
+- Decision: Add `benchmarks/` with small, deliberately vulnerable apps written in this repository (never downloaded), in the owner's stacks (a WordPress plugin, a JS/TS app in the Shopify style, a Python API, and an LLM feature), each with seeded flaws and an answer key. Every fixture is labelled "intentionally vulnerable — never deploy". Each release records how many seeded flaws a vibe triage finds, and its false alarms, in CHANGELOG.
+- Consequences: Measuring a release means running a review of every fixture, which costs agent time and tokens. Fixtures must never be installed into a target repository.
+- Related: [D-018](#d-018), [D-033](#d-033).
+
+<a id="d-043"></a>
+## D-043 — Performance: code-reading controls for everyone, measured controls opt-in
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner (answer to [Q-05](OPENQUESTIONS.md#q-05), selecting both options), as read in [A-018](ASSUMPTIONS.md#a-018)
+- Decision: Add the [R-17](PROJECT-UPDATE-BRIEF.md#r-17--expand-performance-coverage-v310--f-11) controls. Those that need only code reading join the catalog for every full-catalog profile. Those that need measurement belong to an opt-in performance add-on with the measurement procedure: baseline commit compared with changed commit, repeated runs reported as median and spread, built-in timers only, and no performance claim without numbers. The vibe profile is unchanged.
+- Consequences: New controls carry `added_in` 3.1.0 so older ledgers stay valid. They are expected at P2 and so do not block completion ([D-017](#d-017)).
+- Related: [D-017](#d-017), [D-037](#d-037).

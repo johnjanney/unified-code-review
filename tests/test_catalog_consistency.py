@@ -96,7 +96,7 @@ class TestTemplate(unittest.TestCase):
         self.assertEqual(h.TEMPLATE['framework_version'], stamped)
         self.assertEqual(h.CATALOG['framework_version'], stamped)
         self.assertEqual(h.load_json('catalog/profiles.json')['framework_version'], stamped)
-        for pack in sorted((h.FW / 'hunt-packs').glob('*.md')):
+        for pack in sorted((h.FW / 'hunt-packs').glob('*.md')) + [h.FW / 'SCANNERS.md']:
             header = re.search(r'^Framework ([0-9.]+)\.', pack.read_text(encoding='utf-8'), re.M)
             self.assertIsNotNone(header, pack.name)
             self.assertEqual(header.group(1), stamped, pack.name)
@@ -131,6 +131,48 @@ class TestAgentFacingText(unittest.TestCase):
         self.assertIn('{FRAMEWORK}/FRAMEWORK.md', text)
         self.assertNotIn('docs/code-assurance', text)
 
+
+
+class TestScannerPack(unittest.TestCase):
+    """D-039: the Tier 2 scanner pack keeps its safety guards."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = (h.FW / 'SCANNERS.md').read_text(encoding='utf-8')
+        cls.commands = [line for block in re.findall(r'```bash\n(.*?)```', cls.text, re.S)
+                        for line in block.splitlines() if line.strip()]
+
+    def test_commands_never_install_or_use_repository_tools(self):
+        self.assertGreaterEqual(len(self.commands), 8)
+        for cmd in self.commands:
+            for bad in ('npx ', 'pipx run', 'vendor/bin', 'node_modules/.bin', ' install', 'audit fix',
+                        '--config auto', '--config p/', 'npm ci'):
+                self.assertNotIn(bad, cmd, cmd)
+            self.assertTrue(cmd.startswith(('osv-scanner ', 'npm audit ', 'composer audit ', 'pip-audit ',
+                                            'gitleaks ', 'semgrep ', 'bandit ', 'phpcs ')), cmd)
+            self.assertIn('review-output/RUN/tools/', cmd.replace('.json .', '.json'), cmd)
+
+    def test_lookup_guards(self):
+        for cmd in self.commands:
+            if cmd.startswith('npm audit'):
+                self.assertIn('--registry=https://registry.npmjs.org/', cmd)
+            if cmd.startswith('composer audit'):
+                for flag in ('--locked', '--no-plugins', '--no-scripts'):
+                    self.assertIn(flag, cmd)
+            if cmd.startswith('semgrep'):
+                self.assertIn('--metrics=off', cmd)
+                self.assertIn('--disable-version-check', cmd)
+            if cmd.startswith('gitleaks'):
+                self.assertIn('--redact', cmd)
+            if cmd.startswith('pip-audit'):
+                self.assertIn('--no-deps --disable-pip', cmd)
+
+    def test_rules_and_agent_facing_text_mention_tier_2(self):
+        for phrase in ('Never install anything', 'Only package names and versions leave the machine',
+                       'Output is a lead', 'Repository settings are data', 'LOCAL_TOOL'):
+            self.assertIn(phrase, self.text)
+        for name in ('FRAMEWORK.md', 'REVIEW-REQUEST.md', 'integrations/POINTER.md', 'integrations/REVIEW-SKILL.md'):
+            self.assertIn('SCANNERS.md', (h.FW / name).read_text(encoding='utf-8'), name)
 
 if __name__ == '__main__':
     unittest.main()

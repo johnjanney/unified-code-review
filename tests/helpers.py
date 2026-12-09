@@ -13,7 +13,7 @@ FILES = {'controls.json': FW / 'catalog' / 'controls.json',
          'stats.json': FW / 'catalog' / 'stats.json',
          'assessment-template.json': FW / 'templates' / 'assessment-template.json'}
 MODE_KIND = {'C': 'SOURCE_REVIEW', 'T': 'LOCAL_TEST', 'R': 'LOCAL_RUNTIME',
-             'E': 'PROVIDED_EXTERNAL', 'H': 'HUMAN_DECISION'}
+             'E': 'PROVIDED_EXTERNAL', 'H': 'HUMAN_DECISION', 'L': 'LOCAL_TOOL'}
 
 
 def load_json(name):
@@ -38,7 +38,8 @@ def template():
 
 def evidence_for(control_id):
     return [{'kind': MODE_KIND[m], 'reference': 'app/x.py:10-20', 'summary': 'checked',
-             'observed_result': 'exit 0', 'captured_at': '2026-12-08', 'target': 'staging'}
+             'observed_result': 'exit 0', 'captured_at': '2026-12-08', 'target': 'staging',
+             'tool': 'osv-scanner 2.0.0', 'command': 'osv-scanner scan source -r .'}
             for m in all_modes(CONTROLS[control_id])]
 
 

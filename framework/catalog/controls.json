@@ -23,7 +23,8 @@
     "T": "local tests using available project or standard-library facilities",
     "R": "running local application checks",
     "E": "user-provided external evidence only",
-    "H": "human decision"
+    "H": "human decision",
+    "L": "optional local tool or free advisory lookup run for this review (Tier 2, SCANNERS.md); output triaged by the agent"
   },
   "priority_policy": {
     "P0": "severe security or data-loss risk if failed",
@@ -7331,19 +7332,20 @@
       "category": "INTEL",
       "priority": "P1",
       "modes": {
-        "all": [
-          "E"
-        ],
-        "any": []
+        "all": [],
+        "any": [
+          "E",
+          "L"
+        ]
       },
-      "requirement": "Verify current dependency CVEs against dated, complete, supplied advisory evidence.",
+      "requirement": "Verify current dependency CVEs against dated, complete advisory evidence: supplied records or a Tier 2 advisory lookup.",
       "original_requirement": null,
       "original_modes": [],
       "source_ids": [
         "AK-A06"
       ],
-      "agent_method": "Inspect local definitions and any supplied authoritative records; do not query an external assessment service.",
-      "required_evidence": "Save exact inspected paths and applicable test results; use provided external records for external facts.",
+      "agent_method": "Inspect lockfiles and manifests; use supplied authoritative records, or with Tier 2 turned on run an advisory lookup from SCANNERS.md and triage every result against the resolved versions and reachable code.",
+      "required_evidence": "Dated supplied advisory records, or LOCAL_TOOL evidence naming the tool, version, command, and date, with the agent's triage in the summary.",
       "basis": "Added recommendation to preserve objectives documented in the Aikido research.",
       "vendor_equivalence": "NOT_CLAIMED",
       "coverage_limit": "No live vulnerability feed; model memory is not current advisory evidence."
@@ -7420,19 +7422,21 @@
       "priority": "P1",
       "modes": {
         "all": [
-          "C",
-          "E"
+          "C"
         ],
-        "any": []
+        "any": [
+          "E",
+          "L"
+        ]
       },
-      "requirement": "Review loaded frontend library versions against supplied current advisories.",
+      "requirement": "Review loaded frontend library versions against current advisories: supplied records or a Tier 2 advisory lookup.",
       "original_requirement": null,
       "original_modes": [],
       "source_ids": [
         "AK-A18"
       ],
-      "agent_method": "Inspect local definitions and any supplied authoritative records; do not query an external assessment service.",
-      "required_evidence": "Save exact inspected paths and applicable test results; use provided external records for external facts.",
+      "agent_method": "Inspect loaded library versions; compare them with supplied authoritative records or, with Tier 2 turned on, a SCANNERS.md advisory lookup, and triage every result.",
+      "required_evidence": "Inspected paths and versions, plus dated supplied advisories or LOCAL_TOOL evidence with the agent's triage.",
       "basis": "Added recommendation to preserve objectives documented in the Aikido research.",
       "vendor_equivalence": "NOT_CLAIMED",
       "coverage_limit": "Source manifests alone can miss libraries served by a deployed page."
@@ -9106,7 +9110,7 @@
     }
   ],
   "created_on": "2026-11-18",
-  "execution_policy": "No additional third-party assessment tools or services",
+  "execution_policy": "Tier 1 (default): no additional third-party assessment tools or services. Tier 2 (optional, turned on per run): free tools already installed outside the repository, and free advisory lookups that send only package names and versions; see SCANNERS.md. Paid services are never used.",
   "aikido_task_crosswalk": [
     {
       "source_id": "AKTASK-A01",
@@ -11153,7 +11157,8 @@
     "LOCAL_TEST",
     "LOCAL_RUNTIME",
     "PROVIDED_EXTERNAL",
-    "HUMAN_DECISION"
+    "HUMAN_DECISION",
+    "LOCAL_TOOL"
   ],
   "decisions": {
     "local": [

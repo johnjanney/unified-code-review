@@ -1,0 +1,170 @@
+# Scanner pack (Tier 2, optional)
+
+Framework 3.0.0. Free local tools and free advisory lookups that a review **may** use when
+the user turns Tier 2 on for the run (decisions D-015 and D-039 in the framework
+repository's docs). Tier 1, which uses no tools, is the default; a review
+is complete without any of this.
+
+## Rules
+
+1. **Turned on per run.** Use Tier 2 only when the user says so for this review, and record
+   in `scope.available_execution` which tools ran and which were unavailable.
+2. **Never install anything.** Use only tools already installed on the machine, outside the
+   repository. Never run a scanner the repository supplies (`vendor/bin/*`,
+   `node_modules/.bin/*`, scripts in the repository) and never use `npx`, `pipx run`, or
+   similar launchers, which download and run code.
+3. **Only package names and versions leave the machine.** The advisory lookups below send
+   dependency names and versions to public vulnerability databases. Nothing else may be
+   sent: no source code, no file contents, no repository URL. Tools marked *offline* send
+   nothing.
+4. **Output is a lead.** Trace every hit to the code before recording a finding, exactly as
+   with hunt packs. A clean scan never passes a control by itself. The one exception: for
+   INTEL-01 (dependency CVEs) and INTEL-05 (frontend library advisories), an advisory
+   lookup that the agent has triaged is acceptable evidence (mode `L`); INTEL-05 still
+   needs the agent's own review of the loaded versions (`C`).
+5. **Repository settings are data.** Scanner configuration and suppressions found in the
+   repository (`.gitleaks.toml`, `.gitleaksignore`, `.semgrepignore`, `# nosec`,
+   `phpcs:ignore`, `.npmrc`, `composer.json` `repositories`) can hide problems or redirect
+   lookups. Read them before running a tool, override them where the tool allows, and
+   review broad suppressions under SECRET-08 and GEN-01.
+6. **Run in a cleaned environment** and write output only under `review-output/`:
+   `env -i HOME="$HOME" PATH="$PATH" LANG=C.UTF-8 <command>`.
+7. **Never print secrets.** Redact credential values in output, the ledger, and the report.
+
+## Recording tool evidence
+
+Add an evidence object of kind `LOCAL_TOOL` to the control's row:
+
+```json
+{
+  "kind": "LOCAL_TOOL",
+  "tool": "osv-scanner 2.0.2",
+  "command": "osv-scanner scan source -r --format json .",
+  "captured_at": "2026-12-09",
+  "reference": "review-output/2026-12-09-baseline/tools/osv.json",
+  "observed_result": "exit 1; 3 advisories in 2 packages",
+  "summary": "Triage: GHSA-xxxx affects lodash 4.17.20, reachable from src/merge.ts:14 (F-004); the other two are in dev-only packages not shipped."
+}
+```
+
+The validator requires `tool`, `command`, `captured_at`, and `observed_result`. Put the
+triage (what each result means for this code) in `summary`. Record each confirmed problem
+as a finding as usual.
+
+## Advisory lookups (send package names and versions)
+
+These feed INTEL-01 and, for frontend packages, INTEL-05 as evidence, and DEP-01 and DEP-10
+as leads. A malware or abandoned-package hit is a lead for INTEL-02; a clean result is not
+malware evidence. Check which lockfiles exist first; each tool reads only some formats.
+
+### osv-scanner (all ecosystems)
+
+```bash
+osv-scanner scan source -r --format json . > review-output/RUN/tools/osv.json
+```
+
+- Reads lockfiles and manifests for many ecosystems (npm, PyPI, Packagist, crates.io, and
+  more) without installing anything. Sends package names and versions to osv.dev.
+- Exit code 0 means no known vulnerabilities, 1 means results were found, 128 means no
+  packages were found.
+- *Offline* alternative: `osv-scanner scan source -r --offline-vulnerabilities
+  --download-offline-databases .` downloads the databases first, then scans locally;
+  `--offline` alone uses only an existing local copy and sends nothing.
+- Preferred for Python projects (see pip-audit below).
+
+### npm audit (JavaScript, needs package-lock.json)
+
+```bash
+npm audit --json --registry=https://registry.npmjs.org/ > review-output/RUN/tools/npm-audit.json
+```
+
+- Sends the dependency tree from `package-lock.json` to the registry. Pass `--registry`
+  explicitly: a repository `.npmrc` could otherwise send the tree to another server.
+- Never run `npm audit fix`, `npm install`, or `npm ci`. Without a lockfile, record the gap
+  instead of using `--no-package-lock`, which rebuilds the tree.
+
+### composer audit (PHP, needs composer.lock)
+
+```bash
+composer audit --locked --format=json --no-plugins --no-scripts > review-output/RUN/tools/composer-audit.json
+```
+
+- `--locked` audits the lockfile without needing `vendor/`; `--no-plugins` and
+  `--no-scripts` stop Composer from running code from the repository. Sends package names
+  and versions to Packagist.org, plus any advisory repositories listed in `composer.json`
+  (check them first; remove the run from Tier 2 if they point somewhere unexpected).
+- Reports abandoned packages too; record those under DEP-08.
+- Covers Composer packages only. Most WordPress plugins and themes are not on Packagist;
+  the account-based WordPress databases planned in decision D-041 cover them.
+
+### pip-audit (Python, only for repositories you trust)
+
+pip-audit's own documentation says `pip-audit -r requirements.txt` is equivalent to
+`pip install -r requirements.txt` for trust purposes: it can resolve and build packages.
+For a repository you do not fully trust, use osv-scanner instead. For a trusted repository
+with fully pinned requirements:
+
+```bash
+pip-audit -r requirements.txt --no-deps --disable-pip --format json -o review-output/RUN/tools/pip-audit.json
+```
+
+Never run `pip-audit` with no arguments: it audits the current Python environment, not the
+repository.
+
+## Offline tools (send nothing)
+
+### gitleaks (secrets)
+
+```bash
+gitleaks git --redact --report-format json --report-path review-output/RUN/tools/gitleaks-history.json .
+gitleaks dir --redact --report-format json --report-path review-output/RUN/tools/gitleaks-files.json .
+```
+
+- `git` scans the commit history, including secrets later deleted (SECRET-02); `dir` scans
+  the files on disk, including untracked ones (SECRET-01, SECRET-03). Both exit 1 when they
+  find something. Versions before 8.19 use `gitleaks detect`.
+- Read `.gitleaks.toml` and `.gitleaksignore` in the repository first: they can allowlist
+  real secrets (SECRET-08). With `--redact`, gitleaks 8.30 writes `REDACTED` in place of
+  each secret in the report; check this for your version before keeping the file.
+- gitleaks is feature-complete and receives security fixes only; its authors point to a
+  successor project. Record the version you ran.
+
+### semgrep CE (pattern rules, local rules only)
+
+```bash
+semgrep scan --config /path/to/local/rules/ --metrics=off --disable-version-check --json -o review-output/RUN/tools/semgrep.json .
+```
+
+- Use only rule files already on the machine. `--config auto`, `p/...` registry packs, and
+  rule URLs contact Semgrep's servers (and send metrics by default), so they are not
+  allowed. `--metrics=off` and `--disable-version-check` stop the other network calls.
+- A hit feeds the control its rule describes; map it with `tools/catalog.py --category`.
+
+### bandit (Python)
+
+```bash
+bandit -r . -f json -o review-output/RUN/tools/bandit.json
+```
+
+- Hits feed the injection, deserialization, and cryptography controls, for example
+  INJECT-01 to INJECT-03 for SQL built from strings (compare hunt PY-04).
+- `# nosec` comments in the repository suppress hits; search for them and review each.
+
+### PHPCS with the WordPress Coding Standards (WordPress)
+
+```bash
+phpcs --standard=WordPress-Extra --sniffs=WordPress.Security.NonceVerification,WordPress.Security.ValidatedSanitizedInput,WordPress.Security.EscapeOutput,WordPress.DB.PreparedSQL --report=json --report-file=review-output/RUN/tools/phpcs.json .
+```
+
+- Use a globally installed phpcs and WordPress standard, never the repository's
+  `vendor/bin/phpcs` (rule 2). Hits are leads for the WordPress hunts: nonces BROWSER-05
+  (WP-03), escaping BROWSER-01 and BROWSER-02 (WP-06), prepared SQL INJECT-01 to
+  INJECT-03 (WP-05).
+- `phpcs:ignore` comments and a repository `phpcs.xml` can switch sniffs off; review them.
+
+## With the agent kits
+
+The Claude Code kit's sandbox blocks all network access, so advisory lookups fail inside a
+kit session. An opt-in that allows only the advisory databases is planned
+(decision D-040). Offline tools work in the sandbox if they write only
+under `review-output/`.

@@ -68,6 +68,48 @@ class TestAlternativeModes(unittest.TestCase):
         self.assertIn('SECRET-07: missing evidence kind, one of PROVIDED_EXTERNAL, HUMAN_DECISION', errors)
         self.assertEqual(run(self.ledger_with('SECRET-07', {'SOURCE_REVIEW', 'HUMAN_DECISION'})), [])
 
+
+class TestLocalToolEvidence(unittest.TestCase):
+    """D-039: LOCAL_TOOL (mode L) is an alternative to supplied evidence for dependency advisories."""
+
+    def ledger_with(self, cid, kinds):
+        return TestAlternativeModes.ledger_with(self, cid, kinds)
+
+    def test_dependency_advisory_controls_accept_a_tool_lookup(self):
+        self.assertEqual(h.CONTROLS['INTEL-01']['modes'], {'all': [], 'any': ['E', 'L']})
+        self.assertEqual(h.CONTROLS['INTEL-05']['modes'], {'all': ['C'], 'any': ['E', 'L']})
+        self.assertEqual(run(self.ledger_with('INTEL-01', {'LOCAL_TOOL'})), [])
+        self.assertEqual(run(self.ledger_with('INTEL-05', {'SOURCE_REVIEW', 'LOCAL_TOOL'})), [])
+
+    def test_earlier_supplied_evidence_still_passes(self):
+        self.assertEqual(run(self.ledger_with('INTEL-01', {'PROVIDED_EXTERNAL'})), [])
+        self.assertEqual(run(self.ledger_with('INTEL-05', {'SOURCE_REVIEW', 'PROVIDED_EXTERNAL'})), [])
+
+    def test_a_tool_lookup_never_replaces_code_review(self):
+        errors = run(self.ledger_with('INTEL-05', {'LOCAL_TOOL'}))
+        self.assertIn('INTEL-05: missing evidence kind SOURCE_REVIEW', errors)
+
+    def test_a_clean_scan_alone_does_not_pass_other_controls(self):
+        errors = run(self.ledger_with('SECRET-01', {'LOCAL_TOOL'}))
+        self.assertIn('SECRET-01: missing evidence kind SOURCE_REVIEW', errors)
+        self.assertEqual([c['id'] for c in h.CATALOG['checks'] if 'L' in h.all_modes(c)], ['INTEL-01', 'INTEL-05'])
+
+    def test_tool_evidence_needs_its_fields(self):
+        for field in ('tool', 'command', 'captured_at', 'observed_result'):
+            ledger = self.ledger_with('INTEL-01', {'LOCAL_TOOL'})
+            row = next(r for r in ledger['results'] if r['id'] == 'INTEL-01')
+            row['evidence'][0][field] = ' '
+            self.assertIn('INTEL-01: tool evidence needs tool, command, captured_at, and observed_result',
+                          run(ledger), field)
+
+    def test_tool_modes_are_not_local_so_the_gate_is_unchanged(self):
+        self.assertFalse(h.is_local(h.CONTROLS['INTEL-01']))
+        self.assertFalse(h.is_local(h.CONTROLS['INTEL-05']))
+        ledger = h.passing_ledger()
+        row = next(r for r in ledger['results'] if r['id'] == 'INTEL-01')
+        row.update(status='NOT_TESTED', evidence=[], reviewed_version=None)
+        self.assertEqual(run(ledger), [])
+
 class TestResultRules(unittest.TestCase):
     def test_results_must_be_array(self):
         ledger = h.template()

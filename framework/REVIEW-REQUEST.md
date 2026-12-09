@@ -9,7 +9,8 @@ controls with `python3 tools/catalog.py` (for example
 `python3 tools/catalog.py --profile vibe --stack wordpress`) or in CONTROLS.md.
 Do not load controls.json into context.
 
-Use no additional third-party assessment tools or services. Inspect code, trace
+Use no additional third-party assessment tools or services, unless the user has
+turned on Tier 2 for this run; then follow SCANNERS.md exactly. Inspect code, trace
 cross-file behavior, and run targeted local tests with available project or
 standard-library facilities. Do not install dependencies, query vendor scanners,
 or send test traffic outside local targets. Existing Codex or Claude Code model

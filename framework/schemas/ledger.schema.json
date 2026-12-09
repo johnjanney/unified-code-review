@@ -245,7 +245,8 @@
                     "LOCAL_TEST",
                     "LOCAL_RUNTIME",
                     "PROVIDED_EXTERNAL",
-                    "HUMAN_DECISION"
+                    "HUMAN_DECISION",
+                    "LOCAL_TOOL"
                   ]
                 },
                 "reference": {
@@ -258,15 +259,23 @@
                 },
                 "observed_result": {
                   "type": "string",
-                  "description": "Required for LOCAL_TEST and LOCAL_RUNTIME."
+                  "description": "Required for LOCAL_TEST, LOCAL_RUNTIME, and LOCAL_TOOL."
                 },
                 "captured_at": {
                   "type": "string",
-                  "description": "Required for PROVIDED_EXTERNAL."
+                  "description": "Required for PROVIDED_EXTERNAL and LOCAL_TOOL."
                 },
                 "target": {
                   "type": "string",
                   "description": "Required for PROVIDED_EXTERNAL."
+                },
+                "tool": {
+                  "type": "string",
+                  "description": "Required for LOCAL_TOOL: tool name and version."
+                },
+                "command": {
+                  "type": "string",
+                  "description": "Required for LOCAL_TOOL: the exact command run."
                 }
               }
             }

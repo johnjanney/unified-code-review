@@ -172,8 +172,8 @@ This file records every place where the coding agent proceeded on an assumption 
 
 <a id="a-018"></a>
 ## A-018 — Selecting both performance options means "both together"
-- Date: 2026-12-09 · Made by: Claude Code (Opus 5.5), v3.1.0 planning · Status: Unconfirmed
+- Date: 2026-12-09 · Made by: Claude Code (Opus 5.5), v3.1.0 planning · Status: Confirmed
 - Gap: For [Q-05](OPENQUESTIONS.md#q-05) the owner selected both "opt-in profile" and "checks only", which were offered as alternatives.
 - Assumption: The owner wants the code-reading performance controls in the catalog for everyone, plus an opt-in add-on with the measured controls and the measurement procedure ([D-043](DECISIONS.md#d-043)).
 - Impact if wrong: Either the catalog gains controls the owner didn't want in every full review, or the opt-in add-on is unwanted.
-- Resolve via: Owner confirmation · Resolution: _Pending_
+- Resolve via: Owner confirmation · Resolution: Confirmed by the owner on 2026-12-09.

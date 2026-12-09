@@ -23,7 +23,7 @@ from pathlib import Path
 import sys
 
 REQUIRED_KIND = {'C': 'SOURCE_REVIEW', 'T': 'LOCAL_TEST', 'R': 'LOCAL_RUNTIME',
-                 'E': 'PROVIDED_EXTERNAL', 'H': 'HUMAN_DECISION'}
+                 'E': 'PROVIDED_EXTERNAL', 'H': 'HUMAN_DECISION', 'L': 'LOCAL_TOOL'}
 BLOCKING_SEVERITIES = ('CRITICAL', 'HIGH')
 GATE_PRIORITIES = ('P0', 'P1')
 LEDGER_SCHEMA_MAJOR = 3
@@ -232,6 +232,10 @@ def validate(catalog, report, profiles=None):
                     errors.append(cid + ': executed evidence needs observed_result')
                 if e.get('kind') == 'PROVIDED_EXTERNAL' and (not e.get('captured_at') or not e.get('target')):
                     errors.append(cid + ': external evidence needs date and target')
+                if e.get('kind') == 'LOCAL_TOOL' and not all(
+                        isinstance(e.get(f), str) and e.get(f).strip()
+                        for f in ('tool', 'command', 'captured_at', 'observed_result')):
+                    errors.append(cid + ': tool evidence needs tool, command, captured_at, and observed_result')
 
     # Findings (V4).
     findings = report.get('findings', [])

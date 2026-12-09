@@ -609,11 +609,11 @@ Method: Inspect local definitions and any supplied authoritative records; do not
 
 Sources: [AK-A06](https://help.aikido.dev/code-scanning/scanning-practices/support-for-dependency-scanning-by-language) [AK-A08](https://help.aikido.dev/code-scanning/scanning-practices/malware-detection-in-open-source-dependencies) [AK-A09](https://www.aikido.dev/code/secrets-detection) [AK-A10](https://help.aikido.dev/code-scanning/scanning-practices/live-secret-detection) [AK-A29](https://help.aikido.dev/container-image-scanning/configuration/detecting-outdated-runtimes-using-aikido)
 
-- [ ] **INTEL-01** [P1; E] Verify current dependency CVEs against dated, complete, supplied advisory evidence.
+- [ ] **INTEL-01** [P1; (E or L)] Verify current dependency CVEs against dated, complete advisory evidence: supplied records or a Tier 2 advisory lookup.
 - [ ] **INTEL-02** [P1; E] Verify whether package malware intelligence covers the resolved dependency versions.
 - [ ] **INTEL-03** [P1; E] Verify supported credential activity and permissions from supplied provider records.
 - [ ] **INTEL-04** [P1; E] Verify runtime and framework end-of-life status from supplied authoritative lifecycle records.
-- [ ] **INTEL-05** [P1; C,E] Review loaded frontend library versions against supplied current advisories.
+- [ ] **INTEL-05** [P1; C,(E or L)] Review loaded frontend library versions against current advisories: supplied records or a Tier 2 advisory lookup.
 
 External evidence is optional input, not a dependency to install or a service to call. If absent, retain the gap. Do not require purchase of a vendor product.
 

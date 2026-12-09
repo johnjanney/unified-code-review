@@ -173,7 +173,7 @@ class TestTemplates(unittest.TestCase):
 def v2_ledger(profile='baseline', stacks=None, framework='2.1.1'):
     """A completed 2.x-style ledger: every catalog control as a row, all PASS with v2 evidence."""
     old_modes = {'TYPES-01': ['C'], 'CRYPTO-07': ['R'], 'BROWSER-08': ['R'], 'SECRET-07': ['C'],
-                 'AUTHN-04': ['T'], 'SURFACE-09': ['T']}
+                 'AUTHN-04': ['T'], 'SURFACE-09': ['T'], 'INTEL-01': ['E'], 'INTEL-05': ['C', 'E']}
     rows = []
     for c in h.CATALOG['checks']:
         modes = old_modes.get(c['id'], h.all_modes(c))

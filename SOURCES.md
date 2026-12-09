@@ -1,0 +1,130 @@
+# Source register
+
+The synthesis date is 18 November 2026. Original research dates are preserved below. Vendor documentation describes capabilities, not independently tested accuracy. No new vendor assessment has run.
+
+- **V01** — [Semgrep Code overview](https://docs.semgrep.dev/semgrep-code/overview). Research date: 2026-11-18.
+- **V02** — [Semgrep: Run rules](https://docs.semgrep.dev/running-rules). Research date: 2026-11-18.
+- **V03** — [Semgrep Secrets](https://semgrep.dev/products/semgrep-secrets). Research date: 2026-11-18.
+- **V04** — [Semgrep plans and capabilities](https://semgrep.dev/pricing/). Research date: 2026-11-18.
+- **V05** — [Snyk CLI: Getting started](https://docs.snyk.io/developer-tools/snyk-cli/getting-started-with-the-snyk-cli). Research date: 2026-11-18.
+- **V06** — [Snyk: How Snyk handles your data](https://docs.snyk.io/snyk-data-and-governance/how-snyk-handles-your-data). Research date: 2026-11-18.
+- **V07** — [SonarQube Cloud: Understanding quality gates](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-gates/introduction-to-quality-gates). Research date: 2026-11-18.
+- **V08** — [SonarQube: Find rules in the product](https://www.sonarsource.com/products/sonarqube/rules/). Research date: 2026-11-18.
+- **V09** — [GitHub: Built-in CodeQL queries](https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-queries). Research date: 2026-11-18.
+- **V10** — [GitHub: CodeQL CLI](https://docs.github.com/en/code-security/concepts/code-scanning/codeql/codeql-cli). Research date: 2026-11-18.
+- **V11** — [CodeQL JavaScript and TypeScript queries](https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-queries/javascript-typescript-built-in-queries). Research date: 2026-11-18.
+- **V12** — [CodeRabbit CLI](https://docs.coderabbit.ai/cli). Research date: 2026-11-18.
+- **V13** — [CodeRabbit third-party tools](https://docs.coderabbit.ai/tools). Research date: 2026-11-18.
+- **V14** — [CodeRabbit tool catalog](https://docs.coderabbit.ai/tools/list). Research date: 2026-11-18.
+- **V15** — [CodeRabbit CLI network requirements](https://docs.coderabbit.ai/cli/network-requirements). Research date: 2026-11-18.
+- **V16** — [Qodo platform core capabilities](https://docs.qodo.ai/core-concepts/qodo-platform-core-capabilities). Research date: 2026-11-18.
+- **V17** — [Qodo Agentic Toolbox](https://docs.qodo.ai/agentic-toolbox/agentic-toolbox-overview). Research date: 2026-11-18.
+- **V18** — [Qodo IDE plugin migration](https://docs.qodo.ai/qodo-ide-plugin-deprecation). Research date: 2026-11-18.
+- **V19** — [Qodana inspections](https://www.jetbrains.com/help/qodana/code-inspections.html). Research date: 2026-11-18.
+- **V20** — [Qodana inspection profiles](https://www.jetbrains.com/help/qodana/inspection-profiles.html). Research date: 2026-11-18.
+- **V21** — [Qodana analysis reports](https://www.jetbrains.com/help/qodana/ui-overview.html). Research date: 2026-11-18.
+- **V22** — [Qodana starting analysis](https://www.jetbrains.com/help/qodana/inspect-your-code.html). Research date: 2026-11-18.
+- **V23** — [DeepSource full codebase review](https://docs.deepsource.com/docs/product/full-codebase-review). Research date: 2026-11-18.
+- **V24** — [DeepSource product capabilities](https://docs.deepsource.com/docs/product). Research date: 2026-11-18.
+- **V25** — [DeepSource core analyzers](https://docs.deepsource.com/docs/platform/reference/core-analyzers). Research date: 2026-11-18.
+- **V26** — [Socket alert catalog](https://socket.dev/alerts). Research date: 2026-11-18.
+- **V27** — [Socket alert types by ecosystem](https://docs.socket.dev/docs/alert-types). Research date: 2026-11-18.
+- **V28** — [Socket: What to do with alerts](https://docs.socket.dev/docs/what-to-do-with-socket-alerts). Research date: 2026-11-18.
+- **V29** — [Socket security overview](https://socket.dev/security). Research date: 2026-11-18.
+- **V30** — [GitGuardian ggshield getting started](https://docs.gitguardian.com/ggshield-docs/getting-started). Research date: 2026-11-18.
+- **V31** — [GitGuardian supported credentials](https://docs.gitguardian.com/secrets-detection/secrets-detection-engine/detectors/supported_credentials). Research date: 2026-11-18.
+- **V32** — [Checkmarx application risk management](https://docs.checkmarx.com/en/34965-311049-application-risk-management.html). Research date: 2026-11-18.
+- **V33** — [Checkmarx API Security](https://checkmarx.com/product/api-security/). Research date: 2026-11-18.
+- **V34** — [Veracode static scanning](https://docs.veracode.com/r/c_static_overview). Research date: 2026-11-18.
+- **V35** — [Veracode Pipeline Scan](https://docs.veracode.com/r/Pipeline_Scan). Research date: 2026-11-18.
+- **V36** — [Veracode software composition analysis](https://docs.veracode.com/r/Software_Composition_Analysis). Research date: 2026-11-18.
+- **V37** — [Aikido scanner catalog index](https://help.aikido.dev/getting-started/core-functionalities/aikido-security-checks). Research date: 2026-11-18.
+- **R01** — [OWASP: Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R02** — [OWASP: Authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R03** — [OWASP: Session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R04** — [OWASP: Input validation](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R05** — [OWASP: SQL injection prevention](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R06** — [OWASP: XSS prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R07** — [OWASP: SSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R08** — [OWASP: File upload](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R09** — [OWASP: Cryptographic storage](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R10** — [OWASP: Secrets management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R11** — [OWASP: Logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R12** — [OWASP: Business logic security](https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R13** — [OWASP: CI/CD security](https://cheatsheetseries.owasp.org/cheatsheets/CI_CD_Security_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R14** — [OWASP: LLM prompt injection prevention](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R15** — [OWASP: REST security](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R16** — [OWASP: Database security](https://cheatsheetseries.owasp.org/cheatsheets/Database_Security_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R17** — [OWASP: Docker security](https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R18** — [OWASP: HTTP headers](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R19** — [OWASP: CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R20** — [OWASP: Infrastructure as code security](https://cheatsheetseries.owasp.org/cheatsheets/Infrastructure_as_Code_Security_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R21** — [OWASP: Deserialization](https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R22** — [OWASP: OS command injection defense](https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R23** — [Supabase row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security). Research date: 2026-11-18.
+- **R24** — [Google engineering practices: What to look for in review](https://google.github.io/eng-practices/review/reviewer/looking-for.html). Research date: 2026-11-18.
+- **R25** — [Google SRE: Handling overload](https://sre.google/sre-book/handling-overload/). Research date: 2026-11-18.
+- **R26** — [Hypothesis property-based testing](https://hypothesis.readthedocs.io/en/latest/). Research date: 2026-11-18.
+- **R27** — [W3C WCAG 2.2 quick reference](https://www.w3.org/WAI/WCAG22/quickref/). Research date: 2026-11-18.
+- **T01** — [Semgrep local rules](https://docs.semgrep.dev/running-rules). Research date: 2026-11-18.
+- **T02** — [Gitleaks official documentation](https://github.com/gitleaks/gitleaks). Research date: 2026-11-18.
+- **T03** — [OSV-Scanner source scanning](https://google.github.io/osv-scanner/usage/scan-source). Research date: 2026-11-18.
+- **T04** — [OSV-Scanner offline mode](https://google.github.io/osv-scanner/usage/offline-mode/). Research date: 2026-11-18.
+- **T05** — [Checkov CLI reference](https://www.checkov.io/2.Basics/CLI%20Command%20Reference.html). Research date: 2026-11-18.
+- **T06** — [Ruff linter](https://docs.astral.sh/ruff/linter/). Research date: 2026-11-18.
+- **T07** — [Ruff formatter](https://docs.astral.sh/ruff/formatter/). Research date: 2026-11-18.
+- **T08** — [Ruff rule catalog](https://docs.astral.sh/ruff/rules/). Research date: 2026-11-18.
+- **T09** — [ESLint CLI](https://eslint.org/docs/latest/use/command-line-interface). Research date: 2026-11-18.
+- **T10** — [ESLint rule catalog](https://eslint.org/docs/latest/rules/). Research date: 2026-11-18.
+- **T11** — [TypeScript strict checking](https://www.typescriptlang.org/tsconfig/strict.html). Research date: 2026-11-18.
+- **T12** — [TypeScript noEmit](https://www.typescriptlang.org/tsconfig/noEmit.html). Research date: 2026-11-18.
+- **T13** — [pytest command usage](https://docs.pytest.org/en/stable/how-to/usage.html). Research date: 2026-11-18.
+- **T14** — [Playwright command line](https://playwright.dev/docs/test-cli). Research date: 2026-11-18.
+- **T15** — [Deque axe-core documentation](https://www.deque.com/axe/core-documentation/). Research date: 2026-11-18.
+- **R28** — [OWASP XML external entity prevention](https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R29** — [OWASP NoSQL security](https://cheatsheetseries.owasp.org/cheatsheets/NoSQL_Security_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R30** — [OWASP user privacy protection](https://cheatsheetseries.owasp.org/cheatsheets/User_Privacy_Protection_Cheat_Sheet.html). Research date: 2026-11-18.
+- **R31** — [Google SRE: Data integrity](https://sre.google/sre-book/data-integrity/). Research date: 2026-11-18.
+- **R32** — [Clang AddressSanitizer](https://clang.llvm.org/docs/AddressSanitizer.html). Research date: 2026-11-18.
+- **R33** — [Clang UndefinedBehaviorSanitizer](https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html). Research date: 2026-11-18.
+- **CFG01** — [Codex project instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md). Research date: 2026-11-18.
+- **CFG02** — [Claude Code project memory and instructions](https://code.claude.com/docs/en/memory). Research date: 2026-11-18.
+- **AK-A01** — [Aikido companion reference A01](https://help.aikido.dev/getting-started/core-functionalities/aikido-security-checks). Research date: 2026-11-17.
+- **AK-A02** — [Aikido companion reference A02](https://help.aikido.dev/code-scanning/scanning-practices/sast-by-aikido-supported-languages-and-security-focus). Research date: 2026-11-17.
+- **AK-A03** — [Aikido companion reference A03](https://www.aikido.dev/blog/vibe-check-the-vibe-coders-security-checklist). Research date: 2026-11-17.
+- **AK-A04** — [Aikido companion reference A04](https://help.aikido.dev/getting-started/which-aikido-product-should-i-use). Research date: 2026-11-17.
+- **AK-A05** — [Aikido companion reference A05](https://help.aikido.dev/ai-and-dev-tools/ide-plugins-overview/features/real-time-code-scanning-in-ide). Research date: 2026-11-17.
+- **AK-A06** — [Aikido companion reference A06](https://help.aikido.dev/code-scanning/scanning-practices/support-for-dependency-scanning-by-language). Research date: 2026-11-17.
+- **AK-A07** — [Aikido companion reference A07](https://help.aikido.dev/code-scanning/scanning-practices/scanning-dev-dependencies-for-cves). Research date: 2026-11-17.
+- **AK-A08** — [Aikido companion reference A08](https://help.aikido.dev/code-scanning/scanning-practices/malware-detection-in-open-source-dependencies). Research date: 2026-11-17.
+- **AK-A09** — [Aikido companion reference A09](https://www.aikido.dev/code/secrets-detection). Research date: 2026-11-17.
+- **AK-A10** — [Aikido companion reference A10](https://help.aikido.dev/code-scanning/scanning-practices/live-secret-detection). Research date: 2026-11-17.
+- **AK-A11** — [Aikido companion reference A11](https://help.aikido.dev/cloud-scanning/kubernetes-cluster-scanning). Research date: 2026-11-17.
+- **AK-A12** — [Aikido companion reference A12](https://help.aikido.dev/code-scanning/scanning-practices/enhancing-security-with-access-control-checks). Research date: 2026-11-17.
+- **AK-A13** — [Aikido companion reference A13](https://help.aikido.dev/ai-and-dev-tools/ide-plugins-overview/features/difference-between-aikido-cloud-scanning-and-ide-scanning). Research date: 2026-11-17.
+- **AK-A14** — [Aikido companion reference A14](https://help.aikido.dev/pr-and-release-gating/aikido-ci-gating-functionality). Research date: 2026-11-17.
+- **AK-A15** — [Aikido companion reference A15](https://help.aikido.dev/ai-scans/ai-code-audit-overview). Research date: 2026-11-17.
+- **AK-A16** — [Aikido companion reference A16](https://help.aikido.dev/ai-scans/ai-code-audit-overview/what-ai-code-audit-finds). Research date: 2026-11-17.
+- **AK-A17** — [Aikido companion reference A17](https://help.aikido.dev/ai-scans/what-is-dspm/what-data-exposure-audit-finds). Research date: 2026-11-17.
+- **AK-A18** — [Aikido companion reference A18](https://help.aikido.dev/dast-surface-monitoring/front-end-scanning/scan-front-end-app-domains-with-aikido). Research date: 2026-11-17.
+- **AK-A19** — [Aikido companion reference A19](https://www.aikido.dev/attack/surface-monitoring-dast). Research date: 2026-11-17.
+- **AK-A20** — [Aikido companion reference A20](https://help.aikido.dev/dast-surface-monitoring/api-scanning/rest-api-scanning). Research date: 2026-11-17.
+- **AK-A21** — [Aikido companion reference A21](https://help.aikido.dev/dast-surface-monitoring/api-scanning/graphql-api-scanning). Research date: 2026-11-17.
+- **AK-A22** — [Aikido companion reference A22](https://help.aikido.dev/pentests/aikido-pentest). Research date: 2026-11-17.
+- **AK-A23** — [Aikido companion reference A23](https://help.aikido.dev/pentests/coverage-and-findings/what-issues-can-aikido-pentest-find). Research date: 2026-11-17.
+- **AK-A24** — [Aikido companion reference A24](https://help.aikido.dev/dast-surface-monitoring/attack-surface-scanning). Research date: 2026-11-17.
+- **AK-A25** — [Aikido companion reference A25](https://help.aikido.dev/pentests/integrate-your-lovable-apps). Research date: 2026-11-17.
+- **AK-A26** — [Aikido companion reference A26](https://help.aikido.dev/cloud-scanning/cloud-scanning-overview). Research date: 2026-11-17.
+- **AK-A27** — [Aikido companion reference A27](https://help.aikido.dev/cloud-scanning/connect-your-cloud/connect-supabase-organization). Research date: 2026-11-17.
+- **AK-A28** — [Aikido companion reference A28](https://help.aikido.dev/container-image-scanning/container-image-scanning-overview). Research date: 2026-11-17.
+- **AK-A29** — [Aikido companion reference A29](https://help.aikido.dev/container-image-scanning/configuration/detecting-outdated-runtimes-using-aikido). Research date: 2026-11-17.
+- **AK-A30** — [Aikido companion reference A30](https://help.aikido.dev/virtual-machine-scanning/virtual-machines-overview). Research date: 2026-11-17.
+- **AK-A31** — [Aikido companion reference A31](https://help.aikido.dev/zen-firewall/getting-started-with-zen-firewall). Research date: 2026-11-17.
+- **AK-R01** — [Aikido companion reference R01](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html). Research date: 2026-11-17.
+- **AK-R02** — [Aikido companion reference R02](https://supabase.com/docs/guides/database/secure-data). Research date: 2026-11-17.
+- **AK-R03** — [Aikido companion reference R03](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html). Research date: 2026-11-17.
+- **AK-R04** — [Aikido companion reference R04](https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html). Research date: 2026-11-17.
+- **AK-R05** — [Aikido companion reference R05](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html). Research date: 2026-11-17.
+- **AK-R06** — [Aikido companion reference R06](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html). Research date: 2026-11-17.
+- **AK-R07** — [Aikido companion reference R07](https://cheatsheetseries.owasp.org/cheatsheets/CI_CD_Security_Cheat_Sheet.html). Research date: 2026-11-17.
+- **AK-R08** — [Aikido companion reference R08](https://asvs.owasp.org/). Research date: 2026-11-17.

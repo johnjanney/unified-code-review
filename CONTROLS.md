@@ -1,6 +1,6 @@
 # Unified agent-led security and quality controls
 
-Version 2.0. Created 18 November 2026 from the earlier sourced Aikido and multi-service research.
+Version 2.1.0. Created 18 November 2026 from the earlier sourced Aikido and multi-service research. Framework 2.1.0 adds 11 controls for failure modes common in AI-generated code: AUTHN-09, AUTHN-10, CRYPTO-09, BROWSER-10, SECRET-10, API-09, and the new GEN category (GEN-01 to GEN-05). In controls.json they carry `"added_in": "2.1.0"`; ledgers from earlier versions need not list them.
 
 This is the single control catalog for the workflow in FRAMEWORK.md. It preserves the original 264 master IDs, adapts scanner-specific requirements to agent-led review, and adds objectives found in the Aikido material. The JSON preserves the original wording for comparison. No entry claims exact vendor rule equivalence.
 
@@ -46,6 +46,7 @@ Sources: [R10](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management
 - [ ] **SECRET-07** [P0; C] Identify exposed credentials and record revocation or rotation evidence; do not change remote credentials without authorization.
 - [ ] **SECRET-08** [P1; C] Review ignored paths, examples, fixtures, and suppression comments that can hide credential exposure.
 - [ ] **SECRET-09** [P1; C] Classify candidate credential permissions and validity as known or unknown from supplied evidence.
+- [ ] **SECRET-10** [P1; C,T] Keep source maps, .env files, version-control directories, backups, and seed or debug endpoints out of production build and release artifacts.
 
 ## DEP. Dependencies and supply chain
 
@@ -82,6 +83,8 @@ Sources: [R01](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Che
 - [ ] **AUTHN-06** [P1; T] Prevent login and recovery responses from unnecessarily revealing account existence.
 - [ ] **AUTHN-07** [P1; T] Reject expired, reused, or wrongly bound recovery tokens.
 - [ ] **AUTHN-08** [P1; T] Test email changes, account linking, and disabled-account behavior.
+- [ ] **AUTHN-09** [P1; C,T] Throttle or lock out repeated login, signup, one-time-code, and account-recovery attempts per account and per source.
+- [ ] **AUTHN-10** [P0; C] Make no authentication or authorization bypass reachable in production builds through environment checks, headers, query flags, cookies, hardcoded identities, or magic tokens.
 
 ## AUTHZ. Authorization and tenant isolation
 
@@ -186,6 +189,7 @@ Sources: [R06](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripti
 - [ ] **BROWSER-07** [P1; T] Check cross-window messages for expected origins and message structure.
 - [ ] **BROWSER-08** [P1; R] Confirm browser behavior after CDN or reverse-proxy header changes.
 - [ ] **BROWSER-09** [P1; T] Test cache keys and cache response handling for cross-user contamination or poisoning on a local target.
+- [ ] **BROWSER-10** [P1; C,T] Restrict redirect and return targets (next, returnUrl, redirect_to, callback) to allowlisted hosts or same-site relative paths.
 
 ## SSRF. Outbound requests and network boundaries
 
@@ -237,6 +241,7 @@ Sources: [R09](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Stor
 - [ ] **CRYPTO-06** [P1; C,T] Validate certificates; reject disabled certificate-verification shortcuts.
 - [ ] **CRYPTO-07** [P1; R] Verify actual deployed protocol, cipher, and certificate configuration.
 - [ ] **CRYPTO-08** [P1; C] Document key lifecycle, rotation, and recovery requirements.
+- [ ] **CRYPTO-09** [P1; C] Compare secrets, tokens, signatures, and API keys with constant-time functions.
 
 ## DATA. Database and sensitive data handling
 
@@ -317,6 +322,7 @@ Sources: [R15](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Chea
 - [ ] **API-06** [P1; T] Limit GraphQL depth, complexity, and costly queries where applicable.
 - [ ] **API-07** [P1; T] Apply authorization to nested resources and alternate API entry points.
 - [ ] **API-08** [P1; T] Handle upstream errors and invalid responses without granting access or corrupting data.
+- [ ] **API-09** [P1; C,T] Apply per-identity or per-source rate limits to public, unauthenticated, and costly endpoints.
 
 ## LOGIC. Business rules and functional correctness
 
@@ -561,6 +567,20 @@ Sources: [R14](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injecti
 - [ ] **AI-09** [P1; T] Bound AI request cost, tool loops, and repeated attempts.
 - [ ] **AI-10** [P1; C] Treat generated code and AI review findings as unverified until evidence supports them.
 - [ ] **AI-11** [P1; C,T] Test memory poisoning, retrieval abuse, and tool-argument manipulation using harmless local fixtures.
+
+## GEN. AI-generated code hazards
+
+Applies to: Code written or modified by AI coding agents.
+
+Method: Compare generated code with installed dependency source, project configuration, and earlier versions; look for weakened safeguards, fabricated interfaces, weakened tests, and duplicated helpers.
+
+Sources: [R42](https://cwe.mitre.org/data/definitions/1188.html) [R43](https://owasp.org/Top10/A05_2021-Security_Misconfiguration/) [R44](https://arxiv.org/abs/2406.10279) [R24](https://google.github.io/eng-practices/review/reviewer/looking-for.html)
+
+- [ ] **GEN-01** [P0; C] Do not disable, comment out, wildcard, or downgrade security controls to make code work (for example CORS * with credentials, TLS verification off, CSRF or nonce checks skipped, row-level security disabled, security lint rules suppressed).
+- [ ] **GEN-02** [P1; C] Confirm that every imported module, called API, configuration key, and environment variable the code relies on exists in installed dependency source or project configuration.
+- [ ] **GEN-03** [P1; C,T] Ensure test changes do not weaken assertions, delete negative cases, widen snapshots, or skip tests to make a change pass.
+- [ ] **GEN-04** [P2; C] Consolidate duplicate implementations of one concern (authentication helper, database client, validator, sanitizer), or confirm every copy enforces the same checks.
+- [ ] **GEN-05** [P1; C] Avoid deprecated or insecure library and platform APIs where a maintained replacement exists, and record the version facts used.
 
 ## RELEASE. Release decision and remaining risk
 

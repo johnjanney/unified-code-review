@@ -2316,6 +2316,94 @@
       "finding_ids": [],
       "reason": null,
       "reviewed_version": null
+    },
+    {
+      "id": "AUTHN-09",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "AUTHN-10",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "CRYPTO-09",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "BROWSER-10",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "SECRET-10",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "API-09",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "GEN-01",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "GEN-02",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "GEN-03",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "GEN-04",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "GEN-05",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
     }
   ]
 }

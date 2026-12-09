@@ -64,7 +64,7 @@ class TestResultRules(unittest.TestCase):
 
     def test_missing_and_unknown_ids(self):
         ledger = h.template()
-        ledger['results'].pop()
+        ledger['results'].pop(0)
         self.assertIn('result IDs do not match catalog', run(ledger))
         ledger = h.template()
         ledger['results'][0]['id'] = 'NOPE-01'
@@ -237,7 +237,7 @@ class TestCommandLine(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(self.cli(str(h.ROOT / 'assessment-template.json')).returncode, 0)
             bad = h.template()
-            bad['results'].pop()
+            bad['results'].pop(0)
             self.assertEqual(self.cli(self.write(d, json.dumps(bad))).returncode, 1)
             self.assertEqual(self.cli(self.write(d, '[]')).returncode, 2)
             self.assertEqual(self.cli(self.write(d, '{not json')).returncode, 2)

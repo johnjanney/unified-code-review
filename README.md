@@ -1,6 +1,6 @@
 # Unified agent-led code review
 
-Start with [FRAMEWORK.md](FRAMEWORK.md). This package unifies Aikido and the other 12 researched platforms into **287 controls across 35 categories**, with no added third-party assessment products required.
+Start with [FRAMEWORK.md](FRAMEWORK.md). This package unifies Aikido and the other 12 researched platforms into **298 controls across 36 categories**, with no added third-party assessment products required.
 
 - [Control catalog](CONTROLS.md) and [machine-readable controls](controls.json).
 - [All 178 Aikido task mappings](AIKIDO-CROSSWALK.md).

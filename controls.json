@@ -375,6 +375,19 @@
       "agent_method": "Trace prompt/data boundaries and every tool execution gate. Use harmless local tool substitutes."
     },
     {
+      "id": "GEN",
+      "title": "AI-generated code hazards",
+      "applicability": "Code written or modified by AI coding agents",
+      "source_ids": [
+        "R42",
+        "R43",
+        "R44",
+        "R24"
+      ],
+      "required_evidence": "Save file/line references, inspected scope, assumptions, and applicable local test results. Record missing evidence explicitly.",
+      "agent_method": "Compare generated code with installed dependency source, project configuration, and earlier versions; look for weakened safeguards, fabricated interfaces, weakened tests, and duplicated helpers."
+    },
+    {
       "id": "RELEASE",
       "title": "Release decision and remaining risk",
       "applicability": "All releases",
@@ -6772,6 +6785,242 @@
       "basis": "Added recommendation to preserve objectives documented in the Aikido research.",
       "vendor_equivalence": "NOT_CLAIMED",
       "coverage_limit": "Local tests do not replicate an autonomous live pentest or its coverage."
+    },
+    {
+      "id": "AUTHN-09",
+      "category": "AUTHN",
+      "priority": "P1",
+      "modes": [
+        "C",
+        "T"
+      ],
+      "requirement": "Throttle or lock out repeated login, signup, one-time-code, and account-recovery attempts per account and per source.",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "R01",
+        "R36"
+      ],
+      "agent_method": "List every credential, code, and recovery check, including custom endpoints outside the framework's login; confirm a server-side attempt limit; test repeated failures locally.",
+      "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
+      "basis": "Added in framework 2.1.0 for failure modes common in AI-generated code (PROJECT-UPDATE-BRIEF R-05); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "Local tests do not show throttling applied by proxies or platforms in production.",
+      "added_in": "2.1.0"
+    },
+    {
+      "id": "AUTHN-10",
+      "category": "AUTHN",
+      "priority": "P0",
+      "modes": [
+        "C"
+      ],
+      "requirement": "Make no authentication or authorization bypass reachable in production builds through environment checks, headers, query flags, cookies, hardcoded identities, or magic tokens.",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "R37",
+        "R38",
+        "R02"
+      ],
+      "agent_method": "Search for debug, bypass, test-mode, and environment conditions around identity and permission checks; trace each to confirm it cannot run in a production build.",
+      "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
+      "basis": "Added in framework 2.1.0 for failure modes common in AI-generated code (PROJECT-UPDATE-BRIEF R-05); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "Configuration loaded at runtime can enable paths that source review cannot rule out.",
+      "added_in": "2.1.0"
+    },
+    {
+      "id": "CRYPTO-09",
+      "category": "CRYPTO",
+      "priority": "P1",
+      "modes": [
+        "C"
+      ],
+      "requirement": "Compare secrets, tokens, signatures, and API keys with constant-time functions.",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "R35",
+        "R09"
+      ],
+      "agent_method": "Find comparisons involving secrets, signatures, and tokens; confirm a constant-time function such as hash_equals, crypto.timingSafeEqual, or hmac.compare_digest.",
+      "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
+      "basis": "Added in framework 2.1.0 for failure modes common in AI-generated code (PROJECT-UPDATE-BRIEF R-05); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "Source review identifies non-constant-time comparisons; it does not measure exploitability over a network.",
+      "added_in": "2.1.0"
+    },
+    {
+      "id": "BROWSER-10",
+      "category": "BROWSER",
+      "priority": "P1",
+      "modes": [
+        "C",
+        "T"
+      ],
+      "requirement": "Restrict redirect and return targets (next, returnUrl, redirect_to, callback) to allowlisted hosts or same-site relative paths.",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "R34"
+      ],
+      "agent_method": "Trace every redirect whose destination comes from a request; test external, protocol-relative, and encoded destinations locally.",
+      "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
+      "basis": "Added in framework 2.1.0 for failure modes common in AI-generated code (PROJECT-UPDATE-BRIEF R-05); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "Agent review is bounded by inspected scope, context, available inputs, and executed tests.",
+      "added_in": "2.1.0"
+    },
+    {
+      "id": "SECRET-10",
+      "category": "SECRET",
+      "priority": "P1",
+      "modes": [
+        "C",
+        "T"
+      ],
+      "requirement": "Keep source maps, .env files, version-control directories, backups, and seed or debug endpoints out of production build and release artifacts.",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "R39",
+        "R38"
+      ],
+      "agent_method": "Inspect build and packaging configuration and ignore rules; build or list the release artifact locally and check its contents.",
+      "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
+      "basis": "Added in framework 2.1.0 for failure modes common in AI-generated code (PROJECT-UPDATE-BRIEF R-05); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "A local build can differ from the deployed artifact; deployed web roots need external evidence.",
+      "added_in": "2.1.0"
+    },
+    {
+      "id": "API-09",
+      "category": "API",
+      "priority": "P1",
+      "modes": [
+        "C",
+        "T"
+      ],
+      "requirement": "Apply per-identity or per-source rate limits to public, unauthenticated, and costly endpoints.",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "R40",
+        "R45",
+        "R25"
+      ],
+      "agent_method": "List public and costly endpoints; confirm server-side limits and what they are keyed on; test enforcement locally.",
+      "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
+      "basis": "Added in framework 2.1.0 for failure modes common in AI-generated code (PROJECT-UPDATE-BRIEF R-05); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "Local tests do not show limits enforced by proxies, CDNs, or hosting platforms.",
+      "added_in": "2.1.0"
+    },
+    {
+      "id": "GEN-01",
+      "category": "GEN",
+      "priority": "P0",
+      "modes": [
+        "C"
+      ],
+      "requirement": "Do not disable, comment out, wildcard, or downgrade security controls to make code work (for example CORS * with credentials, TLS verification off, CSRF or nonce checks skipped, row-level security disabled, security lint rules suppressed).",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "R42",
+        "R43"
+      ],
+      "agent_method": "Search for disabled checks, permissive wildcards, verification flags turned off, and suppression comments; compare with framework defaults and earlier versions.",
+      "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
+      "basis": "Added in framework 2.1.0 for failure modes common in AI-generated code (PROJECT-UPDATE-BRIEF R-05); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "Agent review is bounded by inspected scope, context, available inputs, and executed tests.",
+      "added_in": "2.1.0"
+    },
+    {
+      "id": "GEN-02",
+      "category": "GEN",
+      "priority": "P1",
+      "modes": [
+        "C"
+      ],
+      "requirement": "Confirm that every imported module, called API, configuration key, and environment variable the code relies on exists in installed dependency source or project configuration.",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "R44",
+        "R24"
+      ],
+      "agent_method": "Resolve imports and calls against installed package source and lockfiles; check configuration keys and environment variables against their definitions; mark what could not be verified.",
+      "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
+      "basis": "Added in framework 2.1.0 for failure modes common in AI-generated code (PROJECT-UPDATE-BRIEF R-05); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "Without installed dependency source, existence can only be marked unverified.",
+      "added_in": "2.1.0"
+    },
+    {
+      "id": "GEN-03",
+      "category": "GEN",
+      "priority": "P1",
+      "modes": [
+        "C",
+        "T"
+      ],
+      "requirement": "Ensure test changes do not weaken assertions, delete negative cases, widen snapshots, or skip tests to make a change pass.",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "R24",
+        "R13"
+      ],
+      "agent_method": "Diff test files against the previous version; inspect removed assertions, new skips, and updated snapshots; rerun the affected tests.",
+      "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
+      "basis": "Added in framework 2.1.0 for failure modes common in AI-generated code (PROJECT-UPDATE-BRIEF R-05); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "Needs version history; a baseline review without history can only inspect the current tests.",
+      "added_in": "2.1.0"
+    },
+    {
+      "id": "GEN-04",
+      "category": "GEN",
+      "priority": "P2",
+      "modes": [
+        "C"
+      ],
+      "requirement": "Consolidate duplicate implementations of one concern (authentication helper, database client, validator, sanitizer), or confirm every copy enforces the same checks.",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "R24"
+      ],
+      "agent_method": "Search for parallel helpers with similar names or purposes; compare their checks and callers.",
+      "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
+      "basis": "Added in framework 2.1.0 for failure modes common in AI-generated code (PROJECT-UPDATE-BRIEF R-05); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "Agent review is bounded by inspected scope, context, available inputs, and executed tests.",
+      "added_in": "2.1.0"
+    },
+    {
+      "id": "GEN-05",
+      "category": "GEN",
+      "priority": "P1",
+      "modes": [
+        "C"
+      ],
+      "requirement": "Avoid deprecated or insecure library and platform APIs where a maintained replacement exists, and record the version facts used.",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "R41",
+        "R24"
+      ],
+      "agent_method": "Compare used APIs with installed library versions and their deprecation notes; record which version facts were available.",
+      "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
+      "basis": "Added in framework 2.1.0 for failure modes common in AI-generated code (PROJECT-UPDATE-BRIEF R-05); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "Without current upstream documentation, deprecation status may be incomplete.",
+      "added_in": "2.1.0"
     }
   ],
   "sources": {
@@ -7695,6 +7944,90 @@
       "checked_on": "2026-11-17",
       "type": "primary",
       "provenance": "Earlier sourced Aikido report; not revalidated during synthesis"
+    },
+    "R34": {
+      "id": "R34",
+      "title": "OWASP: Unvalidated redirects and forwards",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html",
+      "checked_on": "2026-12-08",
+      "type": "primary"
+    },
+    "R35": {
+      "id": "R35",
+      "title": "CWE-208: Observable Timing Discrepancy",
+      "url": "https://cwe.mitre.org/data/definitions/208.html",
+      "checked_on": "2026-12-08",
+      "type": "primary"
+    },
+    "R36": {
+      "id": "R36",
+      "title": "CWE-307: Improper Restriction of Excessive Authentication Attempts",
+      "url": "https://cwe.mitre.org/data/definitions/307.html",
+      "checked_on": "2026-12-08",
+      "type": "primary"
+    },
+    "R37": {
+      "id": "R37",
+      "title": "CWE-288: Authentication Bypass Using an Alternate Path or Channel",
+      "url": "https://cwe.mitre.org/data/definitions/288.html",
+      "checked_on": "2026-12-08",
+      "type": "primary"
+    },
+    "R38": {
+      "id": "R38",
+      "title": "CWE-489: Active Debug Code",
+      "url": "https://cwe.mitre.org/data/definitions/489.html",
+      "checked_on": "2026-12-08",
+      "type": "primary"
+    },
+    "R39": {
+      "id": "R39",
+      "title": "CWE-538: Insertion of Sensitive Information into Externally-Accessible File or Directory",
+      "url": "https://cwe.mitre.org/data/definitions/538.html",
+      "checked_on": "2026-12-08",
+      "type": "primary"
+    },
+    "R40": {
+      "id": "R40",
+      "title": "CWE-770: Allocation of Resources Without Limits or Throttling",
+      "url": "https://cwe.mitre.org/data/definitions/770.html",
+      "checked_on": "2026-12-08",
+      "type": "primary"
+    },
+    "R41": {
+      "id": "R41",
+      "title": "CWE-477: Use of Obsolete Function",
+      "url": "https://cwe.mitre.org/data/definitions/477.html",
+      "checked_on": "2026-12-08",
+      "type": "primary"
+    },
+    "R42": {
+      "id": "R42",
+      "title": "CWE-1188: Initialization of a Resource with an Insecure Default",
+      "url": "https://cwe.mitre.org/data/definitions/1188.html",
+      "checked_on": "2026-12-08",
+      "type": "primary"
+    },
+    "R43": {
+      "id": "R43",
+      "title": "OWASP Top 10 2021: A05 Security Misconfiguration",
+      "url": "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/",
+      "checked_on": "2026-12-08",
+      "type": "primary"
+    },
+    "R44": {
+      "id": "R44",
+      "title": "We Have a Package for You! A Comprehensive Analysis of Package Hallucinations by Code Generating LLMs (arXiv:2406.10279)",
+      "url": "https://arxiv.org/abs/2406.10279",
+      "checked_on": "2026-12-08",
+      "type": "primary"
+    },
+    "R45": {
+      "id": "R45",
+      "title": "OWASP API Security Top 10 2023: API4 Unrestricted Resource Consumption",
+      "url": "https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/",
+      "checked_on": "2026-12-08",
+      "type": "primary"
     }
   },
   "service_category_crosswalk": [

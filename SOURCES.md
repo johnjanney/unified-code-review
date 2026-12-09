@@ -128,3 +128,20 @@ The synthesis date is 18 November 2026. Original research dates are preserved be
 - **AK-R06** — [Aikido companion reference R06](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html). Research date: 2026-11-17.
 - **AK-R07** — [Aikido companion reference R07](https://cheatsheetseries.owasp.org/cheatsheets/CI_CD_Security_Cheat_Sheet.html). Research date: 2026-11-17.
 - **AK-R08** — [Aikido companion reference R08](https://asvs.owasp.org/). Research date: 2026-11-17.
+
+## Added in framework 2.1.0
+
+Sources for the controls added in 2.1.0. Each URL was checked on 2026-12-08.
+
+- **R34** — [OWASP: Unvalidated redirects and forwards](https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html). Checked: 2026-12-08.
+- **R35** — [CWE-208: Observable Timing Discrepancy](https://cwe.mitre.org/data/definitions/208.html). Checked: 2026-12-08.
+- **R36** — [CWE-307: Improper Restriction of Excessive Authentication Attempts](https://cwe.mitre.org/data/definitions/307.html). Checked: 2026-12-08.
+- **R37** — [CWE-288: Authentication Bypass Using an Alternate Path or Channel](https://cwe.mitre.org/data/definitions/288.html). Checked: 2026-12-08.
+- **R38** — [CWE-489: Active Debug Code](https://cwe.mitre.org/data/definitions/489.html). Checked: 2026-12-08.
+- **R39** — [CWE-538: Insertion of Sensitive Information into Externally-Accessible File or Directory](https://cwe.mitre.org/data/definitions/538.html). Checked: 2026-12-08.
+- **R40** — [CWE-770: Allocation of Resources Without Limits or Throttling](https://cwe.mitre.org/data/definitions/770.html). Checked: 2026-12-08.
+- **R41** — [CWE-477: Use of Obsolete Function](https://cwe.mitre.org/data/definitions/477.html). Checked: 2026-12-08.
+- **R42** — [CWE-1188: Initialization of a Resource with an Insecure Default](https://cwe.mitre.org/data/definitions/1188.html). Checked: 2026-12-08.
+- **R43** — [OWASP Top 10 2021: A05 Security Misconfiguration](https://owasp.org/Top10/A05_2021-Security_Misconfiguration/). Checked: 2026-12-08.
+- **R44** — [We Have a Package for You! A Comprehensive Analysis of Package Hallucinations by Code Generating LLMs (arXiv:2406.10279)](https://arxiv.org/abs/2406.10279). Checked: 2026-12-08.
+- **R45** — [OWASP API Security Top 10 2023: API4 Unrestricted Resource Consumption](https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/). Checked: 2026-12-08.

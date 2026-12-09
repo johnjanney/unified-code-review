@@ -21,18 +21,18 @@ Last updated: 2026-12-08 · Current version: v2.0.1 (annotated tag on `main`) ·
 
 ## In progress
 
-- Nothing in progress.
+- v2.1.0 scope accepted by the owner on 2026-12-08 ([D-024](DECISIONS.md#d-024)–[D-026](DECISIONS.md#d-026)); implementation not yet started (branch `feat/v2.1.0`).
 
 ## Next up (ordered): v2.1.0
 
-1. Vibe-code triage profile ([R-04](PROJECT-UPDATE-BRIEF.md#r-04--add-a-vibe-code-triage-profile-v210--f-01-f-02)), checked against WordPress failure modes ([D-018](DECISIONS.md#d-018)).
-2. New vibe-code controls ([R-05](PROJECT-UPDATE-BRIEF.md#r-05--new-controls-for-vibe-code-failure-modes-v210--f-03)).
+1. Vibe-code triage profile, WordPress-aware ([R-04](PROJECT-UPDATE-BRIEF.md#r-04--add-a-vibe-code-triage-profile-v210--f-01-f-02)), checked against WordPress failure modes ([D-018](DECISIONS.md#d-018)).
+2. New vibe-code controls with `added_in` version-aware validation ([D-026](DECISIONS.md#d-026)) ([R-05](PROJECT-UPDATE-BRIEF.md#r-05--new-controls-for-vibe-code-failure-modes-v210--f-03)).
 3. Hunt packs, first PHP + WordPress/WooCommerce, then JS/TS ([R-06](PROJECT-UPDATE-BRIEF.md#r-06--stack-hunt-packs-v210--f-03), [D-018](DECISIONS.md#d-018)).
-4. Report and finding templates ([R-07](PROJECT-UPDATE-BRIEF.md#r-07--report-finding-and-severity-model-v210-templates-v300-schema--f-08)), catalog query tool ([R-08](PROJECT-UPDATE-BRIEF.md#r-08--stop-telling-agents-to-read-controlsjson-v210--f-02)), ledger helper ([R-09](PROJECT-UPDATE-BRIEF.md#r-09--ledger-helper-v210--f-01)), wording fix ([R-09a](PROJECT-UPDATE-BRIEF.md#r-09a--wording-fix-v210--f-15)).
+4. Report and finding templates with the 5-level severity scale ([D-025](DECISIONS.md#d-025)) ([R-07](PROJECT-UPDATE-BRIEF.md#r-07--report-finding-and-severity-model-v210-templates-v300-schema--f-08)), catalog query tool ([R-08](PROJECT-UPDATE-BRIEF.md#r-08--stop-telling-agents-to-read-controlsjson-v210--f-02)), ledger helper ([R-09](PROJECT-UPDATE-BRIEF.md#r-09--ledger-helper-v210--f-01)), wording fix ([R-09a](PROJECT-UPDATE-BRIEF.md#r-09a--wording-fix-v210--f-15)).
 5. Safe-execution protocol ([R-11](PROJECT-UPDATE-BRIEF.md#r-11--safe-execution-protocol-for-untrusted-repositories-v210--f-05)) and reviewer prompt-injection defense ([R-12](PROJECT-UPDATE-BRIEF.md#r-12--defend-the-reviewer-against-prompt-injection-v210--f-03-f-04)).
 6. Validator checks deferred from v2.0.1: decision values (V3) and findings structure (V4) ([D-020](DECISIONS.md#d-020)).
 
-Each R-item still needs owner acceptance before work starts ([D-014](DECISIONS.md#d-014)).
+All of the above were accepted on 2026-12-08 ([D-024](DECISIONS.md#d-024)). Packs for Shopify, LLM APIs, Rust + Tauri, and Python follow in v2.2.0.
 
 ## Blocked
 

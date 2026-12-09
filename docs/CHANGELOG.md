@@ -5,6 +5,8 @@ All notable changes to this framework are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versioning: SemVer 2.0.0 (see [VERSIONING.md](VERSIONING.md))
 
 ## [Unreleased]
+### Changed
+- Recorded the owner's acceptance of the v2.1.0 scope (D-024), the 5-level finding severity scale (Q-07 → D-025), and version-aware ledger validation via `added_in` (D-026) (2026-12-08).
 
 ## [2.0.1] - 2026-12-08
 ### Added

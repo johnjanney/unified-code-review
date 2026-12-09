@@ -250,3 +250,41 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered: Merge commits — unnecessary for a solo repository. Signed tags — need key setup first.
 - Consequences: Linear history; tags `v2.0.0` and `v2.0.1` are annotated and unsigned.
 - Related: [VERSIONING.md](VERSIONING.md).
+
+<a id="d-024"></a>
+## D-024 — Scope of v2.1.0: owner accepts R-04–R-09a, R-11, R-12, and validator checks V3/V4
+- Date: 2026-12-08 · Status: Accepted
+- Decided by: Owner, during the v2.1.0 walkthrough; recommendations by Claude Code (Opus 5.5)
+- Context: Under [D-014](#d-014), each recommendation in the brief needs owner acceptance. The owner reviewed the v2.1.0 candidates in four groups.
+- Decision: v2.1.0 will contain:
+  - [R-04](PROJECT-UPDATE-BRIEF.md#r-04--add-a-vibe-code-triage-profile-v210--f-01-f-02), **adjusted for WordPress**: a core list of high-yield controls, plus the controls that each stack's hunt pack feeds (for WordPress: CSRF/nonces, capability checks, `$wpdb->prepare`, output escaping). Controls for stacks not in use become NOT_APPLICABLE. A completed profile reports the new decision value `LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE`, never the full-review value.
+  - [R-05](PROJECT-UPDATE-BRIEF.md#r-05--new-controls-for-vibe-code-failure-modes-v210--f-03): the new controls, plus a `vibe` tag on existing controls, using the version-aware validation in [D-026](#d-026).
+  - [R-06](PROJECT-UPDATE-BRIEF.md#r-06--stack-hunt-packs-v210--f-03): two hunt packs, PHP + WordPress/WooCommerce and JavaScript/TypeScript. The Shopify, LLM API, Rust + Tauri, and Python packs follow in v2.2.0 ([D-018](#d-018)).
+  - [R-07](PROJECT-UPDATE-BRIEF.md#r-07--report-finding-and-severity-model-v210-templates-v300-schema--f-08): report and finding templates using the severity scale in [D-025](#d-025). Validator checks V3 (decision values) and V4 (findings structure), deferred from v2.0.1 by [D-020](#d-020).
+  - [R-08](PROJECT-UPDATE-BRIEF.md#r-08--stop-telling-agents-to-read-controlsjson-v210--f-02) and [R-09a](PROJECT-UPDATE-BRIEF.md#r-09a--wording-fix-v210--f-15): point agents at CONTROLS.md or `catalog.py` instead of controls.json; replace "Not found in documents." with "Not established by available evidence."
+  - [R-09](PROJECT-UPDATE-BRIEF.md#r-09--ledger-helper-v210--f-01): `ledger.py`.
+  - [R-11](PROJECT-UPDATE-BRIEF.md#r-11--safe-execution-protocol-for-untrusted-repositories-v210--f-05): safe-execution protocol.
+  - [R-12](PROJECT-UPDATE-BRIEF.md#r-12--defend-the-reviewer-against-prompt-injection-v210--f-03-f-04): defense of the reviewer against prompt injection.
+- Alternatives considered (by the owner): the brief's original Supabase-oriented profile; a profile without new controls until v3.0.0; one hunt pack, or all six; templates without validator checks; deferring any group.
+- Consequences: Each item gets its own implementation entry (control IDs, file paths) in this log and in the CHANGELOG when built. V5 ("FAIL requires a linked finding") stays in v3.0.0. Before release, check every v2.1.0 change against VERSIONING.md: it must be MINOR, so v2.0.x ledgers must still validate.
+- Related: [R-04](PROJECT-UPDATE-BRIEF.md#r-04--add-a-vibe-code-triage-profile-v210--f-01-f-02), [R-05](PROJECT-UPDATE-BRIEF.md#r-05--new-controls-for-vibe-code-failure-modes-v210--f-03), [R-06](PROJECT-UPDATE-BRIEF.md#r-06--stack-hunt-packs-v210--f-03), [R-07](PROJECT-UPDATE-BRIEF.md#r-07--report-finding-and-severity-model-v210-templates-v300-schema--f-08), [R-08](PROJECT-UPDATE-BRIEF.md#r-08--stop-telling-agents-to-read-controlsjson-v210--f-02), [R-09](PROJECT-UPDATE-BRIEF.md#r-09--ledger-helper-v210--f-01), [R-09a](PROJECT-UPDATE-BRIEF.md#r-09a--wording-fix-v210--f-15), [R-11](PROJECT-UPDATE-BRIEF.md#r-11--safe-execution-protocol-for-untrusted-repositories-v210--f-05), [R-12](PROJECT-UPDATE-BRIEF.md#r-12--defend-the-reviewer-against-prompt-injection-v210--f-03-f-04), [D-020](#d-020).
+
+<a id="d-025"></a>
+## D-025 — Findings use a 5-level severity scale with written rationale
+- Date: 2026-12-08 · Status: Accepted
+- Decided by: Owner (answer to [Q-07](OPENQUESTIONS.md#q-07)), following the Claude Code (Opus 5.5) recommendation
+- Context: P0/P1/P2 rank controls, not findings. v2.0 has no severity model for findings ([F-08](PROJECT-UPDATE-BRIEF.md#32-medium)).
+- Decision: Every finding records a severity of Critical, High, Medium, Low, or Info, based on impact × exploitability (with preconditions considered), plus a one-line rationale. Confidence is recorded separately as Confirmed, Likely, or Possible.
+- Alternatives considered: CVSS — standard and comparable across tools, but it has many inputs that AI reviewers score inconsistently; overkill for solo review.
+- Consequences: The finding template, the V4 validator check, and the report template (findings grouped by severity) use this scale. A mapping to CVSS can be added later if needed. Defining when a severity level blocks the local decision is part of ledger schema v3 ([R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08), [D-017](#d-017)).
+- Related: [Q-07](OPENQUESTIONS.md#q-07), [R-07](PROJECT-UPDATE-BRIEF.md#r-07--report-finding-and-severity-model-v210-templates-v300-schema--f-08).
+
+<a id="d-026"></a>
+## D-026 — Version-aware ledger validation: new controls carry `added_in`
+- Date: 2026-12-08 · Status: Accepted
+- Decided by: Owner accepted Claude Code's (Opus 5.5) proposal during the v2.1.0 walkthrough
+- Context: Under ledger schema 2.x, the validator requires every catalog ID in every ledger. Adding any control would make every existing ledger invalid, which [VERSIONING.md](VERSIONING.md) classifies as MAJOR.
+- Decision: Every control added after 2.0.0 gets an `added_in` field (e.g. `"2.1.0"`). The validator reads the ledger's `framework_version` and doesn't require rows for controls whose `added_in` is newer. A ledger may still include those rows. Controls without `added_in` are 2.0.0 controls.
+- Alternatives considered: Defer new controls to v3.0.0, when ledgers list only their profile's controls — rejected, because it delays coverage of AI-specific failures, the project's top priority.
+- Consequences: Adding controls becomes a MINOR change under ledger schema 2.x as well; update VERSIONING.md §3 when this is implemented. Ledgers must state an accurate `framework_version`. A ledger without one is treated as 2.0.0, so it isn't required to include newer controls.
+- Related: [D-024](#d-024), [R-05](PROJECT-UPDATE-BRIEF.md#r-05--new-controls-for-vibe-code-failure-modes-v210--f-03), [VERSIONING.md](VERSIONING.md).

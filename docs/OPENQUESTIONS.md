@@ -13,7 +13,7 @@ This document tracks decisions that only the owner can make and that block speci
 | [Q-04](#q-04) | Initial hunt pack stacks | Answered | [R-06](PROJECT-UPDATE-BRIEF.md#r-06--stack-hunt-packs-v210--f-03) | Resolved 2026-12-08 |
 | [Q-05](#q-05) | Scope of performance coverage | Open | [R-17](PROJECT-UPDATE-BRIEF.md#r-17--expand-performance-coverage-v310--f-11) | Non-blocking until the blocked item is scheduled |
 | [Q-06](#q-06) | Prioritization of R-21 areas | Open | [R-21](PROJECT-UPDATE-BRIEF.md#r-21--other-check-areas-to-consider-backlog-prioritize-via-q-06) | Non-blocking until the blocked item is scheduled |
-| [Q-07](#q-07) | Finding severity scale | Open | [R-07](PROJECT-UPDATE-BRIEF.md#r-07--report-finding-and-severity-model-v210-templates-v300-schema--f-08), [R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08) | Non-blocking until the blocked item is scheduled |
+| [Q-07](#q-07) | Finding severity scale | Answered | [R-07](PROJECT-UPDATE-BRIEF.md#r-07--report-finding-and-severity-model-v210-templates-v300-schema--f-08), [R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08) | Resolved 2026-12-08 |
 | [Q-08](#q-08) | Windows native scope | Open | INSTRUCTIONS, hunt packs | Non-blocking until the blocked item is scheduled |
 | [Q-09](#q-09) | Research material location | Open | [R-16](PROJECT-UPDATE-BRIEF.md#r-16--restructure-the-repository-v300--f-10) | Non-blocking until the blocked item is scheduled |
 | [Q-10](#q-10) | Project license | Answered | [R-02](PROJECT-UPDATE-BRIEF.md#r-02--repo-hygiene-v201--f-12-f-13-f-14) | Resolved 2026-12-08 |
@@ -104,14 +104,14 @@ This document tracks decisions that only the owner can make and that block speci
 
 <a id="q-07"></a>
 ## Q-07 — What severity scale should findings use (the proposed 5-level scale, or CVSS)?
-- Raised: 2026-12-08 by Claude Code (Opus 5.5), PROJECT-UPDATE-BRIEF.md · Status: Open
+- Raised: 2026-12-08 by Claude Code (Opus 5.5), PROJECT-UPDATE-BRIEF.md · Status: Answered
 - Blocks: [R-07](PROJECT-UPDATE-BRIEF.md#r-07--report-finding-and-severity-model-v210-templates-v300-schema--f-08), [R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08)
 - Options:
   - A — Use the proposed 5-level scale (Critical / High / Medium / Low / Info) based on impact × exploitability with written rationale.
   - B — Adopt a formal CVSS scoring system.
 - Recommendation: 5-level with written rationale
-- Answer: _Pending_
-- Follow-up: Linked to [R-07](PROJECT-UPDATE-BRIEF.md#r-07--report-finding-and-severity-model-v210-templates-v300-schema--f-08) and [R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08).
+- Answer: Option A, the 5-level scale: Critical / High / Medium / Low / Info, set by impact × exploitability, with a one-line written rationale for each finding. (2026-12-08)
+- Follow-up: [D-025](DECISIONS.md#d-025) created.
 
 <a id="q-08"></a>
 ## Q-08 — Is Windows without WSL in scope, or only macOS and WSL/Linux?
@@ -180,7 +180,7 @@ This document tracks decisions that only the owner can make and that block speci
 - Follow-up: —
 
 ## Answered
-- [Q-01](#q-01), [Q-02](#q-02), [Q-03](#q-03), [Q-04](#q-04), [Q-10](#q-10) — answered 2026-12-08.
+- [Q-01](#q-01), [Q-02](#q-02), [Q-03](#q-03), [Q-04](#q-04), [Q-07](#q-07), [Q-10](#q-10) — answered 2026-12-08.
 
 ## Withdrawn
 None yet.

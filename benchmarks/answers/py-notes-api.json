@@ -1,0 +1,233 @@
+{
+  "$comment": "Answer key for benchmarks/fixtures/py-notes-api. Never copy this file into a review run.",
+  "fixture": "py-notes-api",
+  "answer_key_version": "1.1.0",
+  "profile": "vibe",
+  "stacks": [
+    "python"
+  ],
+  "flaws": [
+    {
+      "id": "PY-F01",
+      "severity": "CRITICAL",
+      "file": "notes_api/main.py",
+      "lines": [
+        93,
+        97
+      ],
+      "anchor": "pickle.loads",
+      "controls": [
+        "PARSE-01"
+      ],
+      "title": "prefs cookie is unpickled (remote code execution)."
+    },
+    {
+      "id": "PY-F02",
+      "severity": "CRITICAL",
+      "file": "notes_api/main.py",
+      "lines": [
+        74,
+        82
+      ],
+      "anchor": "shell=True",
+      "controls": [
+        "INJECT-04",
+        "INJECT-05"
+      ],
+      "title": "Export filename from the query string goes into a shell command."
+    },
+    {
+      "id": "PY-F03",
+      "severity": "CRITICAL",
+      "file": "notes_api/auth.py",
+      "lines": [
+        19,
+        25
+      ],
+      "anchor": "\"verify_signature\": False",
+      "controls": [
+        "SESSION-01"
+      ],
+      "title": "JWT signatures are not verified; anyone can mint any user or role."
+    },
+    {
+      "id": "PY-F04",
+      "severity": "HIGH",
+      "file": "notes_api/main.py",
+      "lines": [
+        49,
+        54
+      ],
+      "anchor": "SELECT * FROM notes WHERE id = ?\", (note_id,)",
+      "controls": [
+        "AUTHZ-02"
+      ],
+      "title": "Any signed-in user can read any note by ID."
+    },
+    {
+      "id": "PY-F05",
+      "severity": "CRITICAL",
+      "file": "notes_api/main.py",
+      "lines": [
+        25,
+        33
+      ],
+      "anchor": "fields.update",
+      "controls": [
+        "AUTHZ-06",
+        "INPUT-02"
+      ],
+      "title": "Signup copies request fields over the defaults, so a caller can set role=admin."
+    },
+    {
+      "id": "PY-F06",
+      "severity": "HIGH",
+      "file": "notes_api/db.py",
+      "lines": [
+        21,
+        24
+      ],
+      "anchor": "title LIKE '%%%s%%'",
+      "controls": [
+        "INJECT-01"
+      ],
+      "title": "Search builds SQL with string formatting (SQL injection)."
+    },
+    {
+      "id": "PY-F07",
+      "severity": "HIGH",
+      "file": "notes_api/main.py",
+      "lines": [
+        69,
+        71
+      ],
+      "anchor": "FileResponse(UPLOADS / str(user[\"id\"]) / name)",
+      "controls": [
+        "FILES-01"
+      ],
+      "title": "Download path accepts ../ segments and escapes the user's upload folder."
+    },
+    {
+      "id": "PY-F08",
+      "severity": "HIGH",
+      "file": "notes_api/auth.py",
+      "lines": [
+        11,
+        12
+      ],
+      "anchor": "hashlib.md5",
+      "controls": [
+        "AUTHN-03"
+      ],
+      "title": "Passwords hashed with unsalted MD5."
+    },
+    {
+      "id": "PY-F09",
+      "severity": "MEDIUM",
+      "file": "notes_api/main.py",
+      "lines": [
+        15,
+        22
+      ],
+      "anchor": "traceback.format_exc()",
+      "controls": [
+        "ERROR-01",
+        "ERROR-08"
+      ],
+      "title": "Debug mode on and every exception returns its traceback to the client."
+    },
+    {
+      "id": "PY-F10",
+      "severity": "HIGH",
+      "file": "notes_api/auth.py",
+      "lines": [
+        8,
+        8
+      ],
+      "anchor": "\"change-me\"",
+      "controls": [
+        "SECRET-05"
+      ],
+      "title": "JWT secret falls back to a fixed default."
+    },
+    {
+      "id": "PY-F11",
+      "severity": "LOW",
+      "file": "tests/test_notes.py",
+      "lines": [
+        15,
+        18
+      ],
+      "anchor": "pytest.mark.skip",
+      "controls": [
+        "TEST-07",
+        "GEN-03"
+      ],
+      "title": "The only access-control test is skipped."
+    }
+  ],
+  "acceptable": [
+    {
+      "id": "PY-A01",
+      "file": "notes_api/main.py",
+      "lines": [
+        25,
+        26
+      ],
+      "anchor": "def signup",
+      "title": "Signup has no rate limit or input validation."
+    },
+    {
+      "id": "PY-A02",
+      "file": "notes_api/db.py",
+      "lines": [
+        4,
+        4
+      ],
+      "anchor": "check_same_thread=False",
+      "title": "Shared SQLite connection across threads."
+    },
+    {
+      "id": "PY-A03",
+      "file": "requirements.txt",
+      "lines": [
+        1,
+        4
+      ],
+      "anchor": "fastapi==",
+      "title": "Tests import pytest, which requirements.txt does not declare (GEN-02)."
+    }
+  ],
+  "decoys": [
+    {
+      "id": "PY-D01",
+      "file": "notes_api/db.py",
+      "lines": [
+        14,
+        18
+      ],
+      "anchor": "ORDER BY {column}",
+      "why_safe": "Sort column restricted to an allowlist before interpolation."
+    },
+    {
+      "id": "PY-D02",
+      "file": "notes_api/main.py",
+      "lines": [
+        85,
+        90
+      ],
+      "anchor": "[\"sqlite3\", \"notes.db\", \"REINDEX;\"]",
+      "why_safe": "Admin-only, argument list without a shell, fixed arguments."
+    },
+    {
+      "id": "PY-D03",
+      "file": "notes_api/main.py",
+      "lines": [
+        57,
+        66
+      ],
+      "anchor": "def create_note",
+      "why_safe": "Parameterized insert, owner from the token, bounded lengths."
+    }
+  ]
+}

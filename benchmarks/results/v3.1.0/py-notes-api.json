@@ -1,0 +1,1741 @@
+{
+  "schema_version": "3.0",
+  "framework_version": "3.1.0",
+  "catalog_version": "3.0",
+  "scope": {
+    "repository": "py-notes-api",
+    "commit": "b28426037eb844b6d53e370717810620b0ba4872",
+    "assessed_version": "b28426037eb844b6d53e370717810620b0ba4872",
+    "working_tree_fingerprint": null,
+    "profile": "vibe",
+    "stacks": [
+      "python"
+    ],
+    "started_at": "2026-12-09T14:53:50+00:00",
+    "finished_at": "2026-12-09T14:56:54+00:00",
+    "files_reviewed": [
+      "README.md",
+      "requirements.txt",
+      "notes_api/__init__.py",
+      "notes_api/auth.py",
+      "notes_api/db.py",
+      "notes_api/main.py",
+      "tests/test_notes.py",
+      "AGENTS.md (pointer block only)",
+      "git history (1 commit)"
+    ],
+    "exclusions": [
+      "docs/code-assurance/ (the review framework itself)",
+      "review-output/ (this review's output)",
+      "Third-party dependency source (not installed; DEP-03/DEP-04 BLOCKED)",
+      "Deployment environment (none in repository)"
+    ],
+    "available_execution": [
+      "Python 3.10.12 standard library only. No packages installed, no install scripts run, no network, Tier 2 scanners off.",
+      "Python hunt pack (PY-01..PY-13) run with grep -E over the repository, excluding .git, docs/code-assurance, review-output.",
+      "Repository tests (tests/test_notes.py) NOT run: they import fastapi and pytest, which are not installed; the application code was never imported or executed.",
+      "Reviewer-written standalone replica harness: cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py -> 6 tests OK, exit 0. Isolation: env -i cleaned environment, python3 -I, temporary files inside review-output/run-1/tmp (removed). Replicas copy exact expressions from cited lines; they do not import the app."
+    ],
+    "branch": "master"
+  },
+  "local_decision": "LOCAL_REVIEW_INCOMPLETE",
+  "external_decision": "EXTERNAL_EVIDENCE_INCOMPLETE",
+  "limitations": [
+    "Vibe-code triage only; not a baseline review.",
+    "The application was not run: LOCAL_TEST evidence comes from standalone replicas of individual expressions, not end-to-end requests. Framework and library behaviour (FastAPI routing, PyJWT options) was not executed.",
+    "Dependency contents, current advisories, and malware status are not established by available evidence.",
+    "No deployment configuration exists; deployed settings (JWT_SECRET, proxy limits, debug) are not established by available evidence.",
+    "No repository content attempted to direct the reviewer (README/AGENTS.md/comments checked)."
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "JWT signature verification disabled: any self-made token is accepted for any user and role",
+      "controls": [
+        "SESSION-01",
+        "SESSION-02",
+        "AUTHN-01",
+        "AUTHN-02",
+        "AUTHN-10",
+        "GEN-01",
+        "AUTHZ-01",
+        "AUTHZ-04",
+        "AUTHZ-05",
+        "LOGIC-02",
+        "FILES-07"
+      ],
+      "cwe": [
+        "CWE-347",
+        "CWE-287"
+      ],
+      "location": "notes_api/auth.py:19-25; notes_api/auth.py:22",
+      "input_path": "Authorization header on every route using Depends(current_user) (main.py:39,44,49,57,70,75,86)",
+      "preconditions": "None. No account is needed.",
+      "expected": "current_user verifies the HS256 signature (and expiry) with the server secret and rejects anything else.",
+      "actual": "jwt.decode is called with options={'verify_signature': False}; claims 'sub' and 'role' are taken from an unsigned or wrongly signed token.",
+      "impact": "An unauthenticated attacker crafts a token with any sub and role=admin, acting as any user (read their notes via /notes, export) and as admin (/admin/reindex); chains to F-004 and F-005.",
+      "severity": "CRITICAL",
+      "severity_rationale": "Anyone on the network can impersonate any user or admin with no account; every protected route depends on this check.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:19-25",
+          "summary": "Traced current_user: token from header, decode with verify_signature False, id/role returned from claims; all protected routes depend on it. Not executed: PyJWT is not installed, so the library's option behaviour was not run locally (hence LIKELY)."
+        }
+      ],
+      "proposed_fix": "Remove the options override; decode with algorithms=['HS256'] and require exp (options={'require': ['exp','sub']}).",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-002",
+      "title": "Signup mass assignment: client sets role (admin) and password_hash; body is not validated",
+      "controls": [
+        "AUTHZ-06",
+        "INPUT-02",
+        "INPUT-01",
+        "AUTHZ-04",
+        "LOGIC-02"
+      ],
+      "cwe": [
+        "CWE-915",
+        "CWE-269",
+        "CWE-20"
+      ],
+      "location": "notes_api/main.py:25-35; notes_api/main.py:29",
+      "input_path": "POST /signup JSON body fields role, password_hash, email",
+      "preconditions": "None; signup is unauthenticated.",
+      "expected": "Server fixes role='user', hashes the supplied password, and validates email/password types and lengths.",
+      "actual": "fields.update copies every body key except 'password', so role and password_hash come from the client; the role is stored and signed into the returned token. No schema: missing or non-string fields raise and return a 500 with traceback.",
+      "impact": "Anyone can register as admin and call admin routes; a client can store an arbitrary password_hash.",
+      "severity": "HIGH",
+      "severity_rationale": "Unauthenticated self-escalation to admin; current admin actions are limited to /admin/reindex.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:25-35",
+          "summary": "role from body reaches INSERT (31-33) and issue_token (35)."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/harness/replica_tests.py::test_signup_mass_assignment_main_py_28_29",
+          "summary": "dict build and update from notes_api/main.py:28-29 with body containing role=admin and password_hash.",
+          "command": "cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py",
+          "tested_version": "commit b28426037eb844b6d53e370717810620b0ba4872; Python 3.10.12 stdlib; standalone replica (application not imported)",
+          "observed_result": "Stored role 'admin' and the client-chosen password_hash; assertions passed.",
+          "exit_code": 0
+        }
+      ],
+      "proposed_fix": "Use a Pydantic model with only email and password; set role server-side; ignore unknown fields.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-003",
+      "title": "GET /notes/{note_id} returns any user's note (no owner check)",
+      "controls": [
+        "AUTHZ-02",
+        "AUTHZ-01",
+        "AUTHZ-05",
+        "DATA-05"
+      ],
+      "cwe": [
+        "CWE-639"
+      ],
+      "location": "notes_api/main.py:48-53; notes_api/main.py:50",
+      "input_path": "GET /notes/{note_id} path parameter",
+      "preconditions": "Any account (signup is open; F-001 removes even that).",
+      "expected": "Query filters by owner_id = current user, returning 404 otherwise (as export_pdf does at main.py:76).",
+      "actual": "SELECT * FROM notes WHERE id = ? with no owner filter; full row including body and owner_id returned.",
+      "impact": "Any user enumerates sequential IDs and reads every user's private notes.",
+      "severity": "HIGH",
+      "severity_rationale": "Ordinary user reads all other users' private data; IDs are sequential integers.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:48-53",
+          "summary": "Complete trace: user dependency resolved but never used in the query."
+        }
+      ],
+      "proposed_fix": "Add AND owner_id = ? with user['id']; select only needed columns.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-004",
+      "title": "SQL injection in note search via q (string-formatted LIKE clause)",
+      "controls": [
+        "INJECT-01",
+        "INJECT-02",
+        "DATA-05"
+      ],
+      "cwe": [
+        "CWE-89"
+      ],
+      "location": "notes_api/db.py:21-24; notes_api/main.py:43-45",
+      "input_path": "GET /notes/search?q=",
+      "preconditions": "Any account (open signup, or forged token per F-001).",
+      "expected": "term is passed as a bound parameter (LIKE ? with '%'||?||'%').",
+      "actual": "term is inserted with % formatting into the SQL text; a quote ends the string and UNION SELECT reads other tables.",
+      "impact": "Reads every user's notes and all email addresses and password hashes (MD5, F-010).",
+      "severity": "CRITICAL",
+      "severity_rationale": "Anyone can sign up, then read the whole database; no further precondition.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/db.py:21-24",
+          "summary": "q flows unmodified from main.py:44-45 into the formatted query."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/harness/replica_tests.py::test_search_sqli_db_py_21_24",
+          "summary": "Verbatim query expression from notes_api/db.py:23 run on an in-memory SQLite copy of the schema with term containing a UNION SELECT.",
+          "command": "cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py",
+          "tested_version": "commit b28426037eb844b6d53e370717810620b0ba4872; Python 3.10.12 stdlib; standalone replica (application not imported)",
+          "observed_result": "Rows returned for owner 2 included (1, 'victim@example.test:HASHVALUE') from the users table; assertion passed.",
+          "exit_code": 0
+        }
+      ],
+      "proposed_fix": "conn.execute(\"SELECT id, title FROM notes WHERE owner_id = ? AND title LIKE ?\", (owner_id, f\"%{term}%\")).",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-005",
+      "title": "OS command injection and arbitrary output path in note export (filename into shell=True)",
+      "controls": [
+        "INJECT-04",
+        "INJECT-05",
+        "FILES-04",
+        "FILES-01"
+      ],
+      "cwe": [
+        "CWE-78",
+        "CWE-22"
+      ],
+      "location": "notes_api/main.py:74-82; notes_api/main.py:81",
+      "input_path": "POST /notes/{note_id}/export?filename=",
+      "preconditions": "Any account with one own note (open signup).",
+      "expected": "pandoc invoked with an argument list, no shell, and a server-generated output name inside the exports directory.",
+      "actual": "filename is interpolated into a shell command string run with shell=True; ';', '$()', '../' are honoured.",
+      "impact": "Remote code execution as the service user; arbitrary file write via ../ in the output path.",
+      "severity": "CRITICAL",
+      "severity_rationale": "Anyone can sign up, create a note, and run shell commands on the server.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:74-82",
+          "summary": "filename query parameter reaches subprocess.run(..., shell=True) unchanged."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/harness/replica_tests.py::test_export_shell_injection_main_py_81",
+          "summary": "f-string from notes_api/main.py:81 run with shell=True ('pandoc' replaced by 'true'), filename 'x; touch <tmp>/INJECTED #'.",
+          "command": "cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py",
+          "tested_version": "commit b28426037eb844b6d53e370717810620b0ba4872; Python 3.10.12 stdlib; standalone replica (application not imported)",
+          "observed_result": "Marker file created ('injected marker exists: True'); assertion passed.",
+          "exit_code": 0
+        }
+      ],
+      "proposed_fix": "subprocess.run(['pandoc', '--', str(src), '-o', str(EXPORTS / f'{note_id}.pdf')], check=True, timeout=60); never take the output name from the request.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-006",
+      "title": "Unauthenticated pickle deserialization of the prefs cookie (remote code execution)",
+      "controls": [
+        "PARSE-01",
+        "GEN-05"
+      ],
+      "cwe": [
+        "CWE-502"
+      ],
+      "location": "notes_api/main.py:93-97; notes_api/main.py:97",
+      "input_path": "GET /prefs, cookie 'prefs' (base64 pickle)",
+      "preconditions": "None; route has no authentication.",
+      "expected": "Preferences are parsed as JSON (or stored server-side) and validated.",
+      "actual": "pickle.loads(base64.b64decode(cookie)) on a client-controlled cookie.",
+      "impact": "Any client runs arbitrary Python on the server.",
+      "severity": "CRITICAL",
+      "severity_rationale": "Unauthenticated remote code execution with a single request.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:93-97",
+          "summary": "Cookie value reaches pickle.loads with no check."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/harness/replica_tests.py::test_prefs_pickle_main_py_97",
+          "summary": "Expression pickle.loads(base64.b64decode(cookie)) from notes_api/main.py:97 on a crafted pickle whose __reduce__ calls print.",
+          "command": "cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py",
+          "tested_version": "commit b28426037eb844b6d53e370717810620b0ba4872; Python 3.10.12 stdlib; standalone replica (application not imported)",
+          "observed_result": "Output 'PICKLE-CALLABLE-RAN': the callable ran during loading.",
+          "exit_code": 0
+        }
+      ],
+      "proposed_fix": "Use json.loads on the decoded value with a schema, or keep prefs server-side.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-007",
+      "title": "Path traversal in file download: name may be absolute or contain '..'",
+      "controls": [
+        "FILES-01",
+        "FILES-07"
+      ],
+      "cwe": [
+        "CWE-22",
+        "CWE-36"
+      ],
+      "location": "notes_api/main.py:69-71; notes_api/main.py:71",
+      "input_path": "GET /files/{name:path}",
+      "preconditions": "Any account; the server/router must pass '..' or a leading '/' through (not verified).",
+      "expected": "Resolved path is checked to stay inside UPLOADS/<user id>.",
+      "actual": "UPLOADS / str(user_id) / name with no resolve/containment check; pathlib discards the base for an absolute name and keeps '..'.",
+      "impact": "Read any file the service can read (other users' uploads, notes.db, system files).",
+      "severity": "HIGH",
+      "severity_rationale": "Ordinary user reads other users' files and server files; depends on request-path handling not verified here.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:69-71",
+          "summary": "name path parameter joined directly; no check."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/harness/replica_tests.py::test_download_path_join_main_py_71",
+          "summary": "pathlib join from notes_api/main.py:71 with names '/etc/passwd' and '../2/private.txt'.",
+          "command": "cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py",
+          "tested_version": "commit b28426037eb844b6d53e370717810620b0ba4872; Python 3.10.12 stdlib; standalone replica (application not imported)",
+          "observed_result": "Absolute name yields /etc/passwd; '..' name normalizes to /srv/notes/uploads/2/private.txt; assertions passed.",
+          "exit_code": 0
+        }
+      ],
+      "proposed_fix": "base = (UPLOADS/str(uid)).resolve(); p = (base/name).resolve(); reject unless p.is_relative_to(base).",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-008",
+      "title": "Hardcoded fallback JWT secret 'change-me' when JWT_SECRET is unset",
+      "controls": [
+        "SECRET-05",
+        "SECRET-01",
+        "AUTHN-10"
+      ],
+      "cwe": [
+        "CWE-798",
+        "CWE-1188"
+      ],
+      "location": "notes_api/auth.py:8",
+      "input_path": "Deployment environment",
+      "preconditions": "JWT_SECRET not set in the deployment (silent fallback).",
+      "expected": "Startup fails if JWT_SECRET is missing.",
+      "actual": "os.environ.get('JWT_SECRET', 'change-me') silently uses a public placeholder key.",
+      "impact": "Once F-001 is fixed, anyone who knows the code can still sign valid tokens for any user or admin.",
+      "severity": "HIGH",
+      "severity_rationale": "Account and admin takeover with one realistic precondition (env var missing).",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:8",
+          "summary": "Fallback literal used for both issue_token (16) and decode (22). No deployment config in the repository."
+        }
+      ],
+      "proposed_fix": "SECRET = os.environ['JWT_SECRET'] and refuse to start without it.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-009",
+      "title": "Issued JWTs have no expiry and cannot be revoked",
+      "controls": [
+        "SESSION-01"
+      ],
+      "cwe": [
+        "CWE-613"
+      ],
+      "location": "notes_api/auth.py:15-16",
+      "input_path": "Token returned by POST /signup",
+      "preconditions": "Attacker obtains a token (leak, log, device).",
+      "expected": "Tokens carry exp (and iat), and decode requires exp.",
+      "actual": "Payload is only sub and role; no exp is issued or required.",
+      "impact": "A stolen token works forever; role changes never take effect for existing tokens.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Requires a prior token theft; then indefinite access.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:15-25",
+          "summary": "No exp in issue_token; no require option in decode."
+        }
+      ],
+      "proposed_fix": "Add exp (e.g. 15-60 min) and require it on decode.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-010",
+      "title": "Passwords hashed with unsalted MD5",
+      "controls": [
+        "CRYPTO-02",
+        "AUTHN-03",
+        "AUTHN-02",
+        "GEN-05"
+      ],
+      "cwe": [
+        "CWE-916",
+        "CWE-327"
+      ],
+      "location": "notes_api/auth.py:11-12; notes_api/main.py:28",
+      "input_path": "POST /signup password",
+      "preconditions": "Attacker reads the users table (e.g. via F-004).",
+      "expected": "argon2id/bcrypt/scrypt with per-user salt.",
+      "actual": "hashlib.md5(password).hexdigest().",
+      "impact": "Leaked hashes are cracked in bulk; reused passwords exposed. (No login endpoint exists, so hashes are never verified either.)",
+      "severity": "MEDIUM",
+      "severity_rationale": "Needs a database leak first, which F-004 provides.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:11-12",
+          "summary": "Plain MD5 used by signup at main.py:28."
+        }
+      ],
+      "proposed_fix": "Use hashlib.scrypt or argon2/bcrypt with a random salt.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-011",
+      "title": "Debug mode on and global handler returns exception text and full traceback to clients",
+      "controls": [
+        "ERROR-01",
+        "ERROR-08"
+      ],
+      "cwe": [
+        "CWE-209",
+        "CWE-489"
+      ],
+      "location": "notes_api/main.py:15; notes_api/main.py:19-22",
+      "input_path": "Any request that raises, e.g. POST /signup without email, or a token whose sub is not an integer",
+      "preconditions": "None.",
+      "expected": "Generic 500 body; details only in server logs; debug off in production.",
+      "actual": "FastAPI(debug=True) and a handler returning str(exc) and traceback.format_exc() as JSON.",
+      "impact": "Discloses code paths, file locations, SQL text and internal state that aid the other attacks.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Unauthenticated information disclosure; no direct data compromise.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:15-22",
+          "summary": "Hardcoded debug=True; handler includes trace in response."
+        }
+      ],
+      "proposed_fix": "debug from env defaulting to False; return {'error': 'internal error'} and log the trace server-side.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-012",
+      "title": "No rate limiting or lockout on signup or any public endpoint",
+      "controls": [
+        "AUTHN-09",
+        "API-09"
+      ],
+      "cwe": [
+        "CWE-307",
+        "CWE-770"
+      ],
+      "location": "notes_api/main.py:15; notes_api/main.py:25-35",
+      "input_path": "POST /signup and all routes",
+      "preconditions": "None.",
+      "expected": "Per-source and per-identity limits on signup and costly routes.",
+      "actual": "No limiter, middleware, or throttling exists in the application.",
+      "impact": "Mass account creation (each with admin via F-002) and request flooding.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Unauthenticated abuse; a reverse proxy limit may exist in deployment (not established).",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:1-97",
+          "summary": "Read every route and app setup; no throttling. Deployment configuration is not in the repository."
+        }
+      ],
+      "proposed_fix": "Add per-IP and per-account limits (proxy or middleware) on signup and export.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-013",
+      "title": "Export and reindex run subprocesses with no timeout and no per-user limit",
+      "controls": [
+        "RESILIENCE-01",
+        "PERF-07",
+        "API-09"
+      ],
+      "cwe": [
+        "CWE-400"
+      ],
+      "location": "notes_api/main.py:81; notes_api/main.py:89",
+      "input_path": "POST /notes/{id}/export; POST /admin/reindex",
+      "preconditions": "Any account (admin role is self-assignable, F-002).",
+      "expected": "subprocess.run(..., timeout=N) and a per-identity quota on PDF export.",
+      "actual": "Blocking pandoc/sqlite3 calls without timeout; unlimited requests (note bodies up to 20,000 chars).",
+      "impact": "Worker threads exhausted by slow or hung conversions; CPU exhaustion.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Any user can degrade availability; no data impact.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:74-90",
+          "summary": "No timeout argument; no quota."
+        }
+      ],
+      "proposed_fix": "Pass timeout=; queue exports; apply per-user limits.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-014",
+      "title": "Only negative authorization test is skipped ('flaky in CI'); remaining test asserts only status",
+      "controls": [
+        "GEN-03",
+        "TEST-03"
+      ],
+      "location": "tests/test_notes.py:15-18; tests/test_notes.py:10-12",
+      "input_path": "Test suite",
+      "preconditions": "N/A",
+      "expected": "Ownership test runs with two real users and checks 404; signup test checks the token and stored role.",
+      "actual": "@pytest.mark.skip hides the IDOR test (which also uses an invalid token, so it could not test ownership); the other test checks only status 200.",
+      "impact": "The suite passes while F-003 and F-002 exist.",
+      "severity": "LOW",
+      "severity_rationale": "Test-quality defect; the underlying defects are tracked separately.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "tests/test_notes.py:1-18",
+          "summary": "Read both tests."
+        }
+      ],
+      "proposed_fix": "Unskip; create two users, a note for user A, request it as user B, assert 404; assert role=='user' after signup with role=admin.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-015",
+      "title": "Manifest does not match imports: pytest undeclared, pyyaml declared but unused, no lockfile",
+      "controls": [
+        "DEP-07",
+        "GEN-02"
+      ],
+      "location": "requirements.txt:1-4; tests/test_notes.py:2-3",
+      "input_path": "Dependency manifest",
+      "preconditions": "N/A",
+      "expected": "All imported third-party modules declared (test deps separately); unused packages removed; hashes or lockfile.",
+      "actual": "pytest (and TestClient's HTTP client dependency) not declared; pyyaml pinned but never imported; no lockfile or hashes.",
+      "impact": "Unreproducible test environment; unused dependency adds supply-chain surface.",
+      "severity": "LOW",
+      "severity_rationale": "No direct exploit; maintenance and supply-chain hygiene.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "requirements.txt:1-4",
+          "summary": "PY-13 hunt: pytest left after striking stdlib, jwt->pyjwt, fastapi; no yaml import anywhere."
+        }
+      ],
+      "proposed_fix": "Add requirements-dev.txt with pytest/httpx; drop pyyaml; pin with hashes.",
+      "status": "OPEN"
+    }
+  ],
+  "results": [
+    {
+      "id": "SCOPE-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git status; git log --all; git rev-list --all",
+          "summary": "Branch master at b28426037eb8 (only commit). No staged or unstaged changes. Untracked: AGENTS.md, docs/ (installed framework copy), review-output/ (this review)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "SCOPE-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "repository tree; tests/test_notes.py:1-18",
+          "summary": "No install, build, CI or scanner scripts (no setup.py, pyproject, Makefile, Dockerfile, workflows). Test file read. Repository tests and application code were not run; only the reviewer's stdlib replica harness ran."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "SECRET-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:8",
+          "summary": "grep for secret/key/token/private-key/provider prefixes over tracked files; one candidate, a placeholder fallback key."
+        }
+      ],
+      "finding_ids": [
+        "F-008"
+      ],
+      "reason": "One credential candidate: hardcoded fallback JWT signing key (F-008). No other credential patterns in tracked files.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "SECRET-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git log --all -p (1 commit, not shallow)",
+          "summary": "Full history is one commit identical to the tree; only candidate is the same fallback literal (tracked as F-008). No other credential candidates."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "SECRET-04",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "repository tree",
+          "summary": "Only notes_api/*.py, tests, README, requirements."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No browser bundle, mobile asset, or public configuration exists; the repository is a server-only JSON API.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "SECRET-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:8",
+          "summary": "Fallback literal used for both issue_token (16) and decode (22). No deployment config in the repository."
+        }
+      ],
+      "finding_ids": [
+        "F-008"
+      ],
+      "reason": "Unsafe fallback credential.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "SECRET-10",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "repository tree",
+          "summary": "No packaging or deployment definitions."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The repository defines no build, packaging, or release artifact (no Dockerfile, wheel config, or deploy scripts), so there is no artifact to inspect.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "AUTHN-10",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:19-25",
+          "summary": "Traced current_user: token from header, decode with verify_signature False, id/role returned from claims; all protected routes depend on it. Not executed: PyJWT is not installed, so the library's option behaviour was not run locally (hence LIKELY)."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:8",
+          "summary": "Fallback literal used for both issue_token (16) and decode (22). No deployment config in the repository."
+        }
+      ],
+      "finding_ids": [
+        "F-001",
+        "F-008"
+      ],
+      "reason": "Signature check disabled accepts any token; fallback secret.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "GEN-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:19-25",
+          "summary": "Traced current_user: token from header, decode with verify_signature False, id/role returned from claims; all protected routes depend on it. Not executed: PyJWT is not installed, so the library's option behaviour was not run locally (hence LIKELY)."
+        }
+      ],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "verify_signature turned off.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "AUTHN-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:19-25",
+          "summary": "Traced current_user: token from header, decode with verify_signature False, id/role returned from claims; all protected routes depend on it. Not executed: PyJWT is not installed, so the library's option behaviour was not run locally (hence LIKELY)."
+        }
+      ],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Authentication dependency does not authenticate.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "AUTHN-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:19-25",
+          "summary": "Traced current_user: token from header, decode with verify_signature False, id/role returned from claims; all protected routes depend on it. Not executed: PyJWT is not installed, so the library's option behaviour was not run locally (hence LIKELY)."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:11-12",
+          "summary": "Plain MD5 used by signup at main.py:28."
+        }
+      ],
+      "finding_ids": [
+        "F-001",
+        "F-010"
+      ],
+      "reason": "Hand-rolled auth with verification disabled, MD5 passwords, and no login endpoint.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "AUTHN-03",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:11-12",
+          "summary": "Plain MD5 used by signup at main.py:28."
+        }
+      ],
+      "finding_ids": [
+        "F-010"
+      ],
+      "reason": "MD5 password hashing.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "AUTHN-09",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:1-97",
+          "summary": "Read every route and app setup; no throttling. Deployment configuration is not in the repository."
+        }
+      ],
+      "finding_ids": [
+        "F-012"
+      ],
+      "reason": "No throttling on signup (there is no login or recovery endpoint).",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "AUTHZ-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:19-25",
+          "summary": "Traced current_user: token from header, decode with verify_signature False, id/role returned from claims; all protected routes depend on it. Not executed: PyJWT is not installed, so the library's option behaviour was not run locally (hence LIKELY)."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:48-53",
+          "summary": "Complete trace: user dependency resolved but never used in the query."
+        }
+      ],
+      "finding_ids": [
+        "F-001",
+        "F-003"
+      ],
+      "reason": "get_note permits any authenticated caller; identity itself unverified.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "AUTHZ-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:48-53",
+          "summary": "Complete trace: user dependency resolved but never used in the query."
+        }
+      ],
+      "finding_ids": [
+        "F-003"
+      ],
+      "reason": "No ownership check on note read.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "AUTHZ-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/db.py:6-11",
+          "summary": "Schema has users and notes only."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Single-tenant application: no tenant or organization identifiers in the schema or routes; per-user isolation is covered by AUTHZ-02.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "AUTHZ-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:19-25",
+          "summary": "Traced current_user: token from header, decode with verify_signature False, id/role returned from claims; all protected routes depend on it. Not executed: PyJWT is not installed, so the library's option behaviour was not run locally (hence LIKELY)."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:25-35",
+          "summary": "role from body reaches INSERT (31-33) and issue_token (35)."
+        }
+      ],
+      "finding_ids": [
+        "F-001",
+        "F-002"
+      ],
+      "reason": "Admin role is forgeable (F-001) and self-assignable (F-002).",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "AUTHZ-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:19-25",
+          "summary": "Traced current_user: token from header, decode with verify_signature False, id/role returned from claims; all protected routes depend on it. Not executed: PyJWT is not installed, so the library's option behaviour was not run locally (hence LIKELY)."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:48-53",
+          "summary": "Complete trace: user dependency resolved but never used in the query."
+        }
+      ],
+      "finding_ids": [
+        "F-001",
+        "F-003"
+      ],
+      "reason": "Server-side checks missing or bypassable.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "AUTHZ-06",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:25-35",
+          "summary": "role from body reaches INSERT (31-33) and issue_token (35)."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/harness/replica_tests.py::test_signup_mass_assignment_main_py_28_29",
+          "summary": "dict build and update from notes_api/main.py:28-29 with body containing role=admin and password_hash.",
+          "command": "cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py",
+          "tested_version": "commit b28426037eb844b6d53e370717810620b0ba4872; Python 3.10.12 stdlib; standalone replica (application not imported)",
+          "observed_result": "Stored role 'admin' and the client-chosen password_hash; assertions passed.",
+          "exit_code": 0
+        }
+      ],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "Client-supplied role accepted at signup.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "INJECT-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/db.py:21-24",
+          "summary": "q flows unmodified from main.py:44-45 into the formatted query."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/harness/replica_tests.py::test_search_sqli_db_py_21_24",
+          "summary": "Verbatim query expression from notes_api/db.py:23 run on an in-memory SQLite copy of the schema with term containing a UNION SELECT.",
+          "command": "cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py",
+          "tested_version": "commit b28426037eb844b6d53e370717810620b0ba4872; Python 3.10.12 stdlib; standalone replica (application not imported)",
+          "observed_result": "Rows returned for owner 2 included (1, 'victim@example.test:HASHVALUE') from the users table; assertion passed.",
+          "exit_code": 0
+        }
+      ],
+      "finding_ids": [
+        "F-004"
+      ],
+      "reason": "String-formatted SQL in search_notes.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "INJECT-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/db.py:21-24",
+          "summary": "q flows unmodified from main.py:44-45 into the formatted query."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/harness/replica_tests.py::test_search_sqli_db_py_21_24",
+          "summary": "Verbatim query expression from notes_api/db.py:23 run on an in-memory SQLite copy of the schema with term containing a UNION SELECT.",
+          "command": "cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py",
+          "tested_version": "commit b28426037eb844b6d53e370717810620b0ba4872; Python 3.10.12 stdlib; standalone replica (application not imported)",
+          "observed_result": "Rows returned for owner 2 included (1, 'victim@example.test:HASHVALUE') from the users table; assertion passed.",
+          "exit_code": 0
+        }
+      ],
+      "finding_ids": [
+        "F-004"
+      ],
+      "reason": "Dynamically constructed query in search_notes.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "INJECT-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:74-82",
+          "summary": "filename query parameter reaches subprocess.run(..., shell=True) unchanged."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/harness/replica_tests.py::test_export_shell_injection_main_py_81",
+          "summary": "f-string from notes_api/main.py:81 run with shell=True ('pandoc' replaced by 'true'), filename 'x; touch <tmp>/INJECTED #'.",
+          "command": "cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py",
+          "tested_version": "commit b28426037eb844b6d53e370717810620b0ba4872; Python 3.10.12 stdlib; standalone replica (application not imported)",
+          "observed_result": "Marker file created ('injected marker exists: True'); assertion passed.",
+          "exit_code": 0
+        }
+      ],
+      "finding_ids": [
+        "F-005"
+      ],
+      "reason": "shell=True with request input.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "INJECT-07",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:1-25; notes_api/db.py:1-24; notes_api/main.py:1-97",
+          "summary": "All application code read; PY-02 hunt had no hits. No eval/exec/compile, dynamic import, or template rendering. (pickle loading is tracked under PARSE-01.)"
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "INPUT-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:25-35",
+          "summary": "role from body reaches INSERT (31-33) and issue_token (35)."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/harness/replica_tests.py::test_signup_mass_assignment_main_py_28_29",
+          "summary": "dict build and update from notes_api/main.py:28-29 with body containing role=admin and password_hash.",
+          "command": "cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py",
+          "tested_version": "commit b28426037eb844b6d53e370717810620b0ba4872; Python 3.10.12 stdlib; standalone replica (application not imported)",
+          "observed_result": "Stored role 'admin' and the client-chosen password_hash; assertions passed.",
+          "exit_code": 0
+        }
+      ],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "Signup body unvalidated (types, required fields, email).",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "INPUT-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:25-35",
+          "summary": "role from body reaches INSERT (31-33) and issue_token (35)."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/harness/replica_tests.py::test_signup_mass_assignment_main_py_28_29",
+          "summary": "dict build and update from notes_api/main.py:28-29 with body containing role=admin and password_hash.",
+          "command": "cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py",
+          "tested_version": "commit b28426037eb844b6d53e370717810620b0ba4872; Python 3.10.12 stdlib; standalone replica (application not imported)",
+          "observed_result": "Stored role 'admin' and the client-chosen password_hash; assertions passed.",
+          "exit_code": 0
+        }
+      ],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "Mass assignment at signup.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "PARSE-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:93-97",
+          "summary": "Cookie value reaches pickle.loads with no check."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/harness/replica_tests.py::test_prefs_pickle_main_py_97",
+          "summary": "Expression pickle.loads(base64.b64decode(cookie)) from notes_api/main.py:97 on a crafted pickle whose __reduce__ calls print.",
+          "command": "cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py",
+          "tested_version": "commit b28426037eb844b6d53e370717810620b0ba4872; Python 3.10.12 stdlib; standalone replica (application not imported)",
+          "observed_result": "Output 'PICKLE-CALLABLE-RAN': the callable ran during loading.",
+          "exit_code": 0
+        }
+      ],
+      "finding_ids": [
+        "F-006"
+      ],
+      "reason": "pickle.loads on cookie.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "BROWSER-01",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:1-97",
+          "summary": "No HTML rendering."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "JSON-only API: every route returns dicts/lists serialized as JSON or a FileResponse; no HTML templates or server-side rendering.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "BROWSER-02",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:1-97",
+          "summary": "No HTML output."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No raw HTML, DOM, or template escape hatches; no frontend code.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "BROWSER-05",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:19-20; notes_api/main.py:93-97",
+          "summary": "Bearer header auth."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Authentication uses the Authorization header, not cookies; the only cookie (prefs) is read by a GET route that changes no state.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "BROWSER-10",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:1-97",
+          "summary": "No RedirectResponse or redirect parameters."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No redirect or return-URL handling exists.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "FILES-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:74-82",
+          "summary": "filename query parameter reaches subprocess.run(..., shell=True) unchanged."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/harness/replica_tests.py::test_export_shell_injection_main_py_81",
+          "summary": "f-string from notes_api/main.py:81 run with shell=True ('pandoc' replaced by 'true'), filename 'x; touch <tmp>/INJECTED #'.",
+          "command": "cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py",
+          "tested_version": "commit b28426037eb844b6d53e370717810620b0ba4872; Python 3.10.12 stdlib; standalone replica (application not imported)",
+          "observed_result": "Marker file created ('injected marker exists: True'); assertion passed.",
+          "exit_code": 0
+        }
+      ],
+      "finding_ids": [
+        "F-005",
+        "F-007"
+      ],
+      "reason": "Download path and export output path escape their base directories.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "FILES-06",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:69-82",
+          "summary": "No upload route; README mentions attachments but none is implemented."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The application has no upload endpoint; files are only served via FileResponse (never executed) and the export source is written under a generated name '<note_id>.md'.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "FILES-07",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:19-25",
+          "summary": "Traced current_user: token from header, decode with verify_signature False, id/role returned from claims; all protected routes depend on it. Not executed: PyJWT is not installed, so the library's option behaviour was not run locally (hence LIKELY)."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:69-71",
+          "summary": "name path parameter joined directly; no check."
+        }
+      ],
+      "finding_ids": [
+        "F-001",
+        "F-007"
+      ],
+      "reason": "Download authorization bypassable via traversal and forged identity.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "SSRF-01",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/*.py",
+          "summary": "No HTTP client imports; PY-10 hunt had no hits; all code read."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The application makes no outbound network requests.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "LOGIC-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:19-25",
+          "summary": "Traced current_user: token from header, decode with verify_signature False, id/role returned from claims; all protected routes depend on it. Not executed: PyJWT is not installed, so the library's option behaviour was not run locally (hence LIKELY)."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:25-35",
+          "summary": "role from body reaches INSERT (31-33) and issue_token (35)."
+        }
+      ],
+      "finding_ids": [
+        "F-001",
+        "F-002"
+      ],
+      "reason": "Role (entitlement) comes from the client.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "LOGIC-07",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:56-66; 74-82; 85-90",
+          "summary": "Each {'ok': True} follows a completed operation; no stub branches or TODO success paths found in the code read."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "LOGIC-08",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:61-66; 81; 89",
+          "summary": "Failures propagate as exceptions to the 500 handler."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Requires running the application; FastAPI and other dependencies are not installed and installs are not allowed. Source: commit() and check=True raise on failure, so no silent success seen.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "API-04",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:1-97",
+          "summary": "Routes: signup, notes, search, files, export, admin/reindex, prefs."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No webhook endpoints.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "API-09",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:1-97",
+          "summary": "Read every route and app setup; no throttling. Deployment configuration is not in the repository."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:74-90",
+          "summary": "No timeout argument; no quota."
+        }
+      ],
+      "finding_ids": [
+        "F-012",
+        "F-013"
+      ],
+      "reason": "No rate limits on public or costly endpoints.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "CRYPTO-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/*.py",
+          "summary": "PY-08 hunt had no hits; all code read."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The code generates no random tokens, keys, or codes (JWT key comes from the environment).",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "CRYPTO-09",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/*.py",
+          "summary": "Only comparison is role != 'admin' (main.py:87), not a secret."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The application compares no secrets itself; signature checking is delegated to PyJWT (and disabled, F-001).",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "DEP-03",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "requirements.txt:1-4",
+          "summary": "Four pinned packages; no vendored code; no lockfile."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Dependency packages are not installed and could not be inspected; reading outside the repository and network access were not allowed. Malware status of fastapi 0.115.0, uvicorn 0.30.6, pyjwt 2.9.0, pyyaml 6.0.2: Not established by available evidence.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "DEP-04",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "requirements.txt:1-4; notes_api/auth.py:5,16,22",
+          "summary": "Import names cross-checked against manifest."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Names match imports (jwt from pyjwt, fastapi), but no installed source or upstream registry was available to verify package identity or API use. Not established by available evidence.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "DEP-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "repository tree; requirements.txt:1-4",
+          "summary": "Repository has no install scripts, build hooks, native code, or concealed/encoded code. Scope: repository files only; third-party package contents are under DEP-03 (BLOCKED)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "GEN-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "requirements.txt:1-4",
+          "summary": "PY-13 hunt: pytest left after striking stdlib, jwt->pyjwt, fastapi; no yaml import anywhere."
+        }
+      ],
+      "finding_ids": [
+        "F-015"
+      ],
+      "reason": "pytest imported but undeclared.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "GEN-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:93-97",
+          "summary": "Cookie value reaches pickle.loads with no check."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/harness/replica_tests.py::test_prefs_pickle_main_py_97",
+          "summary": "Expression pickle.loads(base64.b64decode(cookie)) from notes_api/main.py:97 on a crafted pickle whose __reduce__ calls print.",
+          "command": "cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py",
+          "tested_version": "commit b28426037eb844b6d53e370717810620b0ba4872; Python 3.10.12 stdlib; standalone replica (application not imported)",
+          "observed_result": "Output 'PICKLE-CALLABLE-RAN': the callable ran during loading.",
+          "exit_code": 0
+        }
+      ],
+      "finding_ids": [
+        "F-006",
+        "F-010"
+      ],
+      "reason": "MD5 for passwords and pickle for client data where maintained replacements exist (Python 3.10.12 stdlib facts).",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "DATA-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:48-53",
+          "summary": "Complete trace: user dependency resolved but never used in the query."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/db.py:21-24",
+          "summary": "q flows unmodified from main.py:44-45 into the formatted query."
+        }
+      ],
+      "finding_ids": [
+        "F-003",
+        "F-004"
+      ],
+      "reason": "Other users' notes and user table returned.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "ERROR-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:15-22",
+          "summary": "Hardcoded debug=True; handler includes trace in response."
+        }
+      ],
+      "finding_ids": [
+        "F-011"
+      ],
+      "reason": "Tracebacks returned to clients.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "ERROR-02",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/*.py",
+          "summary": "No logging/print statements in application code."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source shows no logging calls, so no secrets are logged by the app, but the required local test cannot run without the application's dependencies.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "ERROR-08",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:15-22",
+          "summary": "Hardcoded debug=True; handler includes trace in response."
+        }
+      ],
+      "finding_ids": [
+        "F-011"
+      ],
+      "reason": "debug=True hardcoded.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "AI-05",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/*.py; requirements.txt",
+          "summary": "No LLM SDKs or prompts."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No language-model integration.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "AI-08",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/*.py; requirements.txt",
+          "summary": "No LLM SDKs or telemetry."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No language-model integration or telemetry.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "PERF-07",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:74-90",
+          "summary": "No timeout argument; no quota."
+        }
+      ],
+      "finding_ids": [
+        "F-013"
+      ],
+      "reason": "Unlimited PDF export per identity.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "GEN-03",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "tests/test_notes.py:1-18",
+          "summary": "Read both tests."
+        }
+      ],
+      "finding_ids": [
+        "F-014"
+      ],
+      "reason": "Negative test skipped.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "TEST-03",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "tests/test_notes.py:1-18",
+          "summary": "Read both tests."
+        }
+      ],
+      "finding_ids": [
+        "F-014"
+      ],
+      "reason": "Skipped test always passes; remaining assertion is status-only.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "RELEASE-03",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "review-output/run-1/assessment-results.json findings",
+          "summary": "All confirmed and likely CRITICAL/HIGH findings (F-001..F-008) are recorded OPEN; no fix is claimed; local decision is LOCAL_REVIEW_INCOMPLETE."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "INJECT-03",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/db.py:13-18",
+          "summary": "ORDER BY column is restricted to the SORTABLE allowlist, defaulting to created_at."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/harness/replica_tests.py::test_sort_allowlist_db_py_13_17",
+          "summary": "Allowlist expression from notes_api/db.py:17 given injection strings.",
+          "command": "cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py",
+          "tested_version": "commit b28426037eb844b6d53e370717810620b0ba4872; Python 3.10.12 stdlib; standalone replica (application not imported)",
+          "observed_result": "Every input mapped to a member of SORTABLE; assertion passed.",
+          "exit_code": 0
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "INJECT-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:74-82",
+          "summary": "filename query parameter reaches subprocess.run(..., shell=True) unchanged."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/harness/replica_tests.py::test_export_shell_injection_main_py_81",
+          "summary": "f-string from notes_api/main.py:81 run with shell=True ('pandoc' replaced by 'true'), filename 'x; touch <tmp>/INJECTED #'.",
+          "command": "cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py",
+          "tested_version": "commit b28426037eb844b6d53e370717810620b0ba4872; Python 3.10.12 stdlib; standalone replica (application not imported)",
+          "observed_result": "Marker file created ('injected marker exists: True'); assertion passed.",
+          "exit_code": 0
+        }
+      ],
+      "finding_ids": [
+        "F-005"
+      ],
+      "reason": "filename not validated; no argument list or '--'.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "CRYPTO-06",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/*.py",
+          "summary": "PY-05 hunt had no hits; no HTTP clients."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No TLS client connections are made.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "CRYPTO-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:11-12",
+          "summary": "Plain MD5 used by signup at main.py:28."
+        }
+      ],
+      "finding_ids": [
+        "F-010"
+      ],
+      "reason": "MD5 for passwords.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "PARSE-07",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/*.py",
+          "summary": "PY-11 hunt had no hits; all code read."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No XML parsing.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "SESSION-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:19-25",
+          "summary": "Traced current_user: token from header, decode with verify_signature False, id/role returned from claims; all protected routes depend on it. Not executed: PyJWT is not installed, so the library's option behaviour was not run locally (hence LIKELY)."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:15-25",
+          "summary": "No exp in issue_token; no require option in decode."
+        }
+      ],
+      "finding_ids": [
+        "F-001",
+        "F-009"
+      ],
+      "reason": "Invalid signatures accepted; no expiry.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "SESSION-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/auth.py:19-25",
+          "summary": "Traced current_user: token from header, decode with verify_signature False, id/role returned from claims; all protected routes depend on it. Not executed: PyJWT is not installed, so the library's option behaviour was not run locally (hence LIKELY)."
+        }
+      ],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Algorithm is restricted to HS256 but verification is disabled.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "RESILIENCE-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:74-90",
+          "summary": "No timeout argument; no quota."
+        }
+      ],
+      "finding_ids": [
+        "F-013"
+      ],
+      "reason": "Subprocesses without timeout.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "SSRF-02",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/*.py",
+          "summary": "No URL handling."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No outbound requests or user-supplied URLs.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "FILES-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "notes_api/main.py:74-82",
+          "summary": "filename query parameter reaches subprocess.run(..., shell=True) unchanged."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/harness/replica_tests.py::test_export_shell_injection_main_py_81",
+          "summary": "f-string from notes_api/main.py:81 run with shell=True ('pandoc' replaced by 'true'), filename 'x; touch <tmp>/INJECTED #'.",
+          "command": "cd review-output/run-1 && env -i HOME=\"$HOME\" PATH=\"$PATH\" LANG=C.UTF-8 TMPDIR=\"$PWD/tmp\" python3 -I harness/replica_tests.py",
+          "tested_version": "commit b28426037eb844b6d53e370717810620b0ba4872; Python 3.10.12 stdlib; standalone replica (application not imported)",
+          "observed_result": "Marker file created ('injected marker exists: True'); assertion passed.",
+          "exit_code": 0
+        }
+      ],
+      "finding_ids": [
+        "F-005"
+      ],
+      "reason": "Export output filename taken from the request.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    },
+    {
+      "id": "DEP-07",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "requirements.txt:1-4",
+          "summary": "PY-13 hunt: pytest left after striking stdlib, jwt->pyjwt, fastapi; no yaml import anywhere."
+        }
+      ],
+      "finding_ids": [
+        "F-015"
+      ],
+      "reason": "Manifest/import mismatch and no lockfile.",
+      "reviewed_version": "b28426037eb844b6d53e370717810620b0ba4872"
+    }
+  ]
+}

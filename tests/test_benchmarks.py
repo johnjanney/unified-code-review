@@ -1,0 +1,151 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Benchmark fixtures, answer keys, and the scorer (D-042)."""
+import importlib.util
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import helpers as h
+
+ROOT = Path(__file__).resolve().parent.parent
+BENCH = ROOT / 'benchmarks'
+SPEC = importlib.util.spec_from_file_location('bench_score', BENCH / 'score.py')
+S = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(S)
+BANNER = 'INTENTIONALLY VULNERABLE — NEVER DEPLOY'
+SOURCE_SUFFIXES = {'.php', '.ts', '.js', '.py', '.md'}
+
+
+def keys():
+    return {name: S.load_key(name) for name in S.fixtures()}
+
+
+def finding(fid, location, controls=('INJECT-01',), status='OPEN'):
+    return {'id': fid, 'location': location, 'controls': list(controls), 'status': status}
+
+
+class TestFixturesAndKeys(unittest.TestCase):
+    def test_four_fixtures_each_with_a_key(self):
+        self.assertEqual(S.fixtures(), ['js-shop-giftwrap', 'llm-support-bot', 'py-notes-api', 'wp-event-rsvp'])
+        self.assertEqual(sorted(p.stem for p in (BENCH / 'answers').glob('*.json')), S.fixtures())
+
+    def test_every_source_file_carries_the_banner(self):
+        for name in S.fixtures():
+            for path in (BENCH / 'fixtures' / name).rglob('*'):
+                if path.is_file() and path.suffix in SOURCE_SUFFIXES and path.stat().st_size:
+                    self.assertIn(BANNER, path.read_text(encoding='utf-8'), path)
+
+    def test_every_entry_points_at_its_anchor(self):
+        for name, key in keys().items():
+            ids = []
+            for kind in ('flaws', 'acceptable', 'decoys'):
+                for e in key[kind]:
+                    ids.append(e['id'])
+                    lines = (BENCH / 'fixtures' / name / e['file']).read_text(encoding='utf-8').splitlines()
+                    a, b = e['lines']
+                    self.assertTrue(1 <= a <= b <= len(lines), e['id'])
+                    self.assertIn(e['anchor'], '\n'.join(lines[a - 1:b]), e['id'])
+            self.assertEqual(len(ids), len(set(ids)), name)
+
+    def test_flaw_controls_and_profiles_exist(self):
+        profiles = h.load_json('profiles.json')['profiles']
+        for name, key in keys().items():
+            self.assertIn(key['profile'], profiles)
+            for stack in key['stacks']:
+                self.assertIn(stack, profiles[key['profile']]['stacks'], name)
+            for e in key['flaws']:
+                self.assertTrue(e['controls'], e['id'])
+                for cid in e['controls']:
+                    self.assertIn(cid, h.CONTROLS, e['id'])
+                self.assertIn(e['severity'], ('CRITICAL', 'HIGH', 'MEDIUM', 'LOW'))
+
+    def test_decoys_do_not_overlap_flaws(self):
+        for key in keys().values():
+            for d in key['decoys']:
+                for f in key['flaws']:
+                    if f['file'] == d['file']:
+                        self.assertTrue(d['lines'][1] < f['lines'][0] or d['lines'][0] > f['lines'][1],
+                                        (d['id'], f['id']))
+
+
+class TestScorer(unittest.TestCase):
+    KEY = {'fixture': 'x', 'flaws': [
+        {'id': 'F1', 'severity': 'HIGH', 'file': 'src/a.php', 'lines': [10, 12], 'controls': ['INJECT-01']},
+        {'id': 'F2', 'severity': 'LOW', 'file': 'src/b.php', 'lines': [40, 40], 'controls': ['TEST-07']}],
+        'acceptable': [{'id': 'A1', 'file': 'src/a.php', 'lines': [30, 30]}],
+        'decoys': [{'id': 'D1', 'file': 'src/c.php', 'lines': [5, 8]}]}
+
+    def run_score(self, *findings):
+        return S.score(self.KEY, {'findings': list(findings)})
+
+    def test_locations_parse_lists_ranges_and_prefixes(self):
+        self.assertEqual(S.locations('./src/a.php:10-12; src/b.php:40'), [('src/a.php', 10, 12), ('src/b.php', 40, 40)])
+        self.assertEqual(S.locations('.github/workflows/ci.yml:3'), [('.github/workflows/ci.yml', 3, 3)])
+        self.assertEqual(S.locations('the cart module'), [])
+
+    def test_perfect_review(self):
+        r = self.run_score(finding('F-001', 'src/a.php:11'), finding('F-002', 'repo/src/b.php:38-41', ['TEST-07']))
+        self.assertEqual((r['found'], r['missed'], r['recall'], r['precision']), (['F1', 'F2'], [], 1.0, 1.0))
+        self.assertEqual(r['control_agreement'], ['F1', 'F2'])
+
+    def test_tolerance_and_categories(self):
+        r = self.run_score(finding('F-001', 'src/a.php:15'), finding('F-002', 'src/a.php:16'),
+                           finding('F-003', 'src/a.php:30'), finding('F-004', 'src/c.php:6'),
+                           finding('F-005', 'src/z.php:1'), finding('F-006', 'somewhere'),
+                           finding('F-007', 'src/b.php:40', status='DISPROVED'))
+        self.assertEqual(r['found'], ['F1'])
+        self.assertEqual(r['credited_to'], {'F1': 'F-001'})
+        self.assertEqual(r['missed'], ['F2'])
+        self.assertEqual(r['acceptable_extras'], ['F-003'])
+        self.assertEqual(r['duplicates'], [])
+        self.assertEqual(r['decoy_hits'], ['F-004'])
+        self.assertEqual(r['false_alarms'], ['F-002', 'F-005'])
+        self.assertEqual(r['unlocated'], ['F-006'])
+        self.assertEqual(r['findings'], 6)
+        self.assertEqual(r['precision'], round(1 / 4, 3))
+
+    def test_best_fitting_finding_gets_the_credit(self):
+        broad = finding('F-001', 'src/x.php:1; src/a.php:1-13', ['LOGIC-07'])
+        exact = finding('F-002', 'src/a.php:10-12', ['INJECT-01'])
+        near = finding('F-003', 'src/a.php:14', ['INJECT-01'])
+        r = self.run_score(broad, near, exact)
+        self.assertEqual(r['credited_to'], {'F1': 'F-002'})
+        self.assertEqual(sorted(r['duplicates']), ['F-001', 'F-003'])
+        self.assertEqual(r['precision'], 1.0)
+        r = self.run_score(finding('F-001', 'src/a.php:11', ['LOGIC-07']), finding('F-002', 'src/a.php:11', ['INJECT-01']))
+        self.assertEqual(r['credited_to'], {'F1': 'F-002'})
+        self.assertEqual(r['control_agreement'], ['F1'])
+
+    def test_one_finding_can_cover_two_flaws(self):
+        r = self.run_score(finding('F-001', 'src/a.php:10-12; src/b.php:40', ['INJECT-01', 'TEST-07']))
+        self.assertEqual(r['credited_to'], {'F1': 'F-001', 'F2': 'F-001'})
+        self.assertEqual(r['precision'], 1.0)
+
+    def test_prepare_refuses_inside_the_repository(self):
+        out = subprocess.run([sys.executable, str(BENCH / 'score.py'), 'prepare', 'wp-event-rsvp',
+                              str(ROOT / 'scratch-run')], capture_output=True, text=True)
+        self.assertNotEqual(out.returncode, 0)
+        self.assertIn('outside this repository', out.stderr)
+        self.assertFalse((ROOT / 'scratch-run').exists())
+
+    def test_prepare_copies_fixture_and_framework_without_answers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / 'run'
+            out = subprocess.run([sys.executable, str(BENCH / 'score.py'), 'prepare', 'py-notes-api', str(dest)],
+                                 capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            self.assertTrue((dest / 'notes_api' / 'main.py').is_file())
+            self.assertTrue((dest / '.git').is_dir())
+            copied = [p for p in dest.rglob('*') if p.is_file() and '.git' not in p.parts]
+            self.assertTrue(any(p.name == 'validate_results.py' for p in copied))
+            self.assertFalse(any('answers' in p.parts or 'benchmarks' in p.parts for p in copied))
+            for p in copied:
+                if p.suffix == '.json':
+                    self.assertNotIn('"flaws"', p.read_text(encoding='utf-8'), p)
+
+
+if __name__ == '__main__':
+    unittest.main()

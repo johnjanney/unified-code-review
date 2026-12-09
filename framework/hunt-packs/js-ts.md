@@ -109,7 +109,7 @@ Feeds: INJECT-01, INJECT-02, INJECT-03
 
 ```sh
 hunt_js '\$queryRawUnsafe|\$executeRawUnsafe|\.raw[[:space:]]*\(|sql\.unsafe|knex\.raw'
-hunt_js '(query|execute)[[:space:]]*\([[:space:]]*`[^`]*\$[{]|(query|execute)[[:space:]]*\([[:space:]]*.[^)]*.[[:space:]]*\+'
+hunt_js '(query|execute|exec|prepare)[[:space:]]*\([[:space:]]*`[^`]*\$[{]|(query|execute|exec|prepare)[[:space:]]*\([[:space:]]*.[^)]*.[[:space:]]*\+|\.(query|execute|exec|prepare)[[:space:]]*\([[:space:]]*(String\()?[[:space:]]*(args|input|params|req|request|body|data)[.[]'
 hunt_js '\$where|\$expr|\$function|find(One)?\([[:space:]]*(req|request)\.(body|query)'
 ```
 
@@ -119,7 +119,9 @@ hunt_js '\$where|\$expr|\$function|find(One)?\([[:space:]]*(req|request)\.(body|
 What a hit means: query text is built from values instead of parameters. Prisma's
 tagged-template `$queryRaw` is parameterized; the `Unsafe` variants are not. In MongoDB,
 passing a request body straight into a query lets callers send operators such as `$ne`
-(INJECT-02). Sort and column names need an allowlist (INJECT-03).
+(INJECT-02). Sort and column names need an allowlist (INJECT-03). Query text taken from
+request or tool arguments (`db.prepare(String(args.sql))`) lets the caller, or a model
+the caller steers, run any SQL (INJECT-02, AI-05).
 
 ### JS-06 CORS
 

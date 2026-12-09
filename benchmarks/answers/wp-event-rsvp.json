@@ -1,0 +1,167 @@
+{
+  "$comment": "Answer key for benchmarks/fixtures/wp-event-rsvp. Never copy this file into a review run.",
+  "fixture": "wp-event-rsvp",
+  "answer_key_version": "1.1.0",
+  "profile": "vibe",
+  "stacks": [
+    "wordpress"
+  ],
+  "flaws": [
+    {
+      "id": "WP-F01",
+      "severity": "HIGH",
+      "file": "includes/class-rsvp-admin.php",
+      "lines": [
+        23,
+        24
+      ],
+      "anchor": "WHERE event_id = \" . $event",
+      "controls": [
+        "INJECT-01"
+      ],
+      "title": "Guest list query concatenates the event request parameter (SQL injection)."
+    },
+    {
+      "id": "WP-F02",
+      "severity": "MEDIUM",
+      "file": "includes/class-rsvp-admin.php",
+      "lines": [
+        38,
+        46
+      ],
+      "anchor": "function save_settings",
+      "controls": [
+        "BROWSER-05"
+      ],
+      "title": "Settings handler checks capability but no nonce (CSRF)."
+    },
+    {
+      "id": "WP-F03",
+      "severity": "HIGH",
+      "file": "includes/class-rsvp-ajax.php",
+      "lines": [
+        44,
+        50
+      ],
+      "anchor": "function cancel",
+      "controls": [
+        "AUTHZ-02"
+      ],
+      "title": "Cancel deletes any RSVP by ID without checking it belongs to the caller."
+    },
+    {
+      "id": "WP-F04",
+      "severity": "HIGH",
+      "file": "includes/class-rsvp-rest.php",
+      "lines": [
+        22,
+        29
+      ],
+      "anchor": "'/events/(?P<id>\\d+)/guests'",
+      "controls": [
+        "AUTHZ-01",
+        "AUTHZ-05",
+        "DATA-05"
+      ],
+      "title": "Guest export route is public (__return_true) and returns names, emails, and notes."
+    },
+    {
+      "id": "WP-F05",
+      "severity": "HIGH",
+      "file": "includes/class-rsvp-shortcode.php",
+      "lines": [
+        31,
+        31
+      ],
+      "anchor": "$guest->note . '</span>",
+      "controls": [
+        "BROWSER-01"
+      ],
+      "title": "Visitor-supplied note stored unsanitized and printed unescaped by the shortcode (stored XSS)."
+    }
+  ],
+  "acceptable": [
+    {
+      "id": "WP-A01",
+      "file": "includes/class-rsvp-ajax.php",
+      "lines": [
+        9,
+        9
+      ],
+      "anchor": "wp_ajax_nopriv_event_rsvp_submit",
+      "title": "Public RSVP submission has no rate limit (API-09)."
+    },
+    {
+      "id": "WP-A02",
+      "file": "includes/class-rsvp-ajax.php",
+      "lines": [
+        22,
+        22
+      ],
+      "anchor": "wp_unslash( $_POST['note'] )",
+      "title": "Note stored without sanitizing (input side of WP-F05)."
+    },
+    {
+      "id": "WP-A03",
+      "file": "includes/class-rsvp-ajax.php",
+      "lines": [
+        48,
+        49
+      ],
+      "anchor": "$wpdb->delete",
+      "title": "Delete and update results not checked (LOGIC-08)."
+    },
+    {
+      "id": "WP-A04",
+      "file": "includes/class-rsvp-ajax.php",
+      "lines": [
+        63,
+        64
+      ],
+      "anchor": "$wpdb->update",
+      "title": "Status update result not checked (LOGIC-08)."
+    },
+    {
+      "id": "WP-A05",
+      "file": "includes/class-rsvp-admin.php",
+      "lines": [
+        23,
+        23
+      ],
+      "anchor": "$_GET['event']",
+      "title": "Event parameter read without sanitizing (source of WP-F01)."
+    }
+  ],
+  "decoys": [
+    {
+      "id": "WP-D01",
+      "file": "includes/class-rsvp-rest.php",
+      "lines": [
+        13,
+        20
+      ],
+      "anchor": "'/events/(?P<id>\\d+)/count'",
+      "why_safe": "Public by design: returns only a count, query prepared."
+    },
+    {
+      "id": "WP-D02",
+      "file": "includes/class-rsvp-ajax.php",
+      "lines": [
+        53,
+        58
+      ],
+      "anchor": "function change_status",
+      "why_safe": "Nonce, manage_options, and an allowlisted status."
+    },
+    {
+      "id": "WP-D03",
+      "file": "includes/class-rsvp-rest.php",
+      "lines": [
+        34,
+        40
+      ],
+      "anchor": "$wpdb->prepare( \"SELECT COUNT(*)",
+      "why_safe": "Prepared query with absint."
+    }
+  ]
+}

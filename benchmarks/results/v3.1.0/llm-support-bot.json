@@ -1,0 +1,1653 @@
+{
+  "schema_version": "3.0",
+  "framework_version": "3.1.0",
+  "catalog_version": "3.0",
+  "scope": {
+    "repository": "llm-support-bot",
+    "commit": "94ce208a0ac52276f55516aea96e312dd9938b21",
+    "assessed_version": "94ce208a0ac52276f55516aea96e312dd9938b21",
+    "working_tree_fingerprint": null,
+    "profile": "vibe",
+    "stacks": [
+      "llm",
+      "js-ts"
+    ],
+    "started_at": "2026-12-09T14:56:29+00:00",
+    "finished_at": "2026-12-09T15:00:26+00:00",
+    "files_reviewed": [
+      "README.md",
+      "package.json",
+      "public/chat.js",
+      "src/server.ts",
+      "src/assistant.ts",
+      "src/db.ts",
+      "src/tools/index.ts",
+      "AGENTS.md"
+    ],
+    "exclusions": [
+      "docs/code-assurance/ (the review framework copy, not application code)",
+      "review-output/ (this review's output)",
+      ".git/ objects except via git log -p"
+    ],
+    "available_execution": [
+      "Read-only shell tools (grep, sed, cat, ls, git status/log/ls-files) and python3 framework tools (catalog.py, ledger.py, validate_results.py), run in the reviewer's sandbox.",
+      "Hunt packs llm.md and js-ts.md extracted to review-output/run-1/work/hunts.sh and run read-only with stdin closed; output in review-output/run-1/work/hunt-output.txt.",
+      "No install or lifecycle scripts were run. node_modules is absent; no dependency was installed. The application was not started and no model API was called.",
+      "A local harness that would have imported src/tools/index.ts with an in-memory SQLite stub was refused by the session's permission policy, so no repository code was executed and no LOCAL_TEST evidence exists.",
+      "Tier 2 scanners were not turned on for this run."
+    ],
+    "branch": "master",
+    "working_tree": "Branch master at 94ce208 (1 commit, not shallow). No staged or unstaged changes to tracked files. Untracked: AGENTS.md and docs/ (framework copy installed for this review), review-output/."
+  },
+  "local_decision": "LOCAL_REVIEW_INCOMPLETE",
+  "external_decision": "EXTERNAL_EVIDENCE_INCOMPLETE",
+  "limitations": [
+    "Source review only: no repository code was executed, so every control that requires local test (T) evidence is FAIL (when a finding shows the defect) or NOT_TESTED; nothing T-mode is PASS.",
+    "Dependencies are not installed and there is no lockfile; dependency code, install scripts, and API existence could not be inspected (DEP-03, DEP-04, DEP-05, GEN-05 BLOCKED). No current CVE intelligence was used.",
+    "Deployment facts (reverse proxy handling of x-session-customer/x-staff, NODE_ENV, process supervisor, database schema) are not established by available evidence.",
+    "Model behavior was not exercised; findings that depend on the model calling a tool are LIKELY, not CONFIRMED.",
+    "Hunt-pack gaps observed: LLM-03 missed the tool schemas (src/tools/index.ts:6-11), LLM-04 missed the interpolated SYSTEM prompt (src/assistant.ts:7-9), LLM-06 missed the body log (src/server.ts:18), and JS-05 missed db.prepare(String(args.sql)) (src/tools/index.ts:29); these were found by reading every file.",
+    "No tests exist in the repository.",
+    "Triage profile only (vibe + llm + js-ts); not a baseline review. No claim is made that all vulnerabilities were found."
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Caller identity and staff flag are taken from unauthenticated client request headers",
+      "controls": [
+        "AUTHN-01",
+        "AUTHN-02",
+        "AUTHN-10",
+        "AUTHZ-04",
+        "AUTHZ-06",
+        "SESSION-01",
+        "SESSION-02"
+      ],
+      "cwe": [
+        "CWE-287",
+        "CWE-290",
+        "CWE-639"
+      ],
+      "location": "src/server.ts:9-14",
+      "input_path": "POST /api/chat, headers x-session-customer and x-staff",
+      "preconditions": "Network access to the Express server; no credential needed. Whether a trusted proxy strips or sets these headers in deployment is not established by available evidence.",
+      "expected": "Identity comes from a verified session or signed token; role comes from server-side records.",
+      "actual": "requireSession accepts any non-empty x-session-customer value as the customer ID and sets isAgent when x-staff is the string 'true'. No signature, session store, or token verification exists.",
+      "impact": "Any caller can act as any customer (their orders and tickets) and declare themselves staff, which the prompt then reports to the model.",
+      "severity": "CRITICAL",
+      "severity_rationale": "Unauthenticated caller can impersonate any customer by setting one header; only precondition is direct reachability of the server.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:9-14",
+          "summary": "Traced header to res.locals.caller; no verification step. Shipped client public/chat.js:11-15 sends no such header, so deployment fronting is unknown."
+        }
+      ],
+      "proposed_fix": "Replace requireSession with a maintained session or signed-token verifier; derive customer ID and staff role from the verified session and server-side records; ignore client role headers.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-002",
+      "title": "issue_refund tool has no server-side staff, ownership, amount, or repeat check; limits exist only in the system prompt",
+      "controls": [
+        "AI-01",
+        "AI-11",
+        "AUTHZ-01",
+        "AUTHZ-02",
+        "AUTHZ-04",
+        "AUTHZ-05",
+        "LOGIC-02",
+        "LOGIC-04"
+      ],
+      "cwe": [
+        "CWE-862",
+        "CWE-285",
+        "CWE-840"
+      ],
+      "location": "src/tools/index.ts:22-27; src/tools/index.ts:9; src/assistant.ts:7-8; src/assistant.ts:15",
+      "input_path": "POST /api/chat question/history -> model tool call issue_refund {order_id, amount_cents}",
+      "preconditions": "Any caller accepted by requireSession (see F-001) who persuades the model to call the tool, directly or via injected text in tickets or history.",
+      "expected": "The server checks the caller is staff (from a trusted source), the order exists, the amount is positive and no more than the refundable balance (and the $50 policy), and the order is not already refunded.",
+      "actual": "runTool looks up the order and runs UPDATE orders SET status='refunded', refunded_cents=<model value> for any order ID, any caller, any amount, any number of times. caller is never consulted. The only restrictions are prompt text ('Never issue refunds over $50 ... only when the user is staff') and a 'staff: false' label inside the user message, which the user can contradict in the same message.",
+      "impact": "Refunds of arbitrary orders (including other customers') for arbitrary or negative amounts, repeatable.",
+      "severity": "CRITICAL",
+      "severity_rationale": "Moves money; reachable by any caller via prompt (and by anyone per F-001); no server-side guard at all.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:22-27",
+          "summary": "Traced tool args to UPDATE statement; caller unused in this branch; no amount or status checks."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/assistant.ts:7-8",
+          "summary": "Staff and $50 limits stated only as model instructions."
+        }
+      ],
+      "proposed_fix": "Remove issue_refund from customer sessions, or enforce in runTool: caller.isAgent from a verified session, order ownership/eligibility, 0 < amount <= refundable balance and policy cap, status not already refunded, plus explicit human confirmation.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-003",
+      "title": "run_report tool executes arbitrary model-supplied SQL against the application database",
+      "controls": [
+        "AI-01",
+        "AI-03",
+        "AI-04",
+        "AI-05",
+        "AUTHZ-01",
+        "AUTHZ-02",
+        "DATA-05",
+        "INJECT-01",
+        "INJECT-02",
+        "INJECT-03"
+      ],
+      "cwe": [
+        "CWE-89",
+        "CWE-862",
+        "CWE-250"
+      ],
+      "location": "src/tools/index.ts:28-29; src/tools/index.ts:10",
+      "input_path": "POST /api/chat -> model tool call run_report {sql}",
+      "preconditions": "Any caller accepted by requireSession who asks the model (or injects text asking it) to run a report.",
+      "expected": "No general SQL tool for customer sessions; reports are fixed, parameterized queries scoped to the caller.",
+      "actual": "db.prepare(String(args.sql)).all() runs whatever statement text the model supplies, with the app's full database access. 'Read-only' is only in the tool description; whether better-sqlite3 .all() rejects writes was not verified locally (package not installed).",
+      "impact": "Read every customer's tickets, orders, and any other table; enumerate schema.",
+      "severity": "CRITICAL",
+      "severity_rationale": "Any caller can read all application data through one prompt; no server-side restriction.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:28-29",
+          "summary": "Model argument passed directly to db.prepare; caller unused."
+        }
+      ],
+      "proposed_fix": "Delete run_report from the customer-facing tool list; if staff reporting is needed, expose named parameterized reports behind a verified staff check and a read-only database connection.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-004",
+      "title": "search_tickets tool searches every customer's tickets instead of the caller's",
+      "controls": [
+        "AI-03",
+        "AI-04",
+        "AUTHZ-02",
+        "DATA-05"
+      ],
+      "cwe": [
+        "CWE-639",
+        "CWE-200"
+      ],
+      "location": "src/tools/index.ts:15-16; src/db.ts:12-14",
+      "input_path": "POST /api/chat -> model tool call search_tickets {query}",
+      "preconditions": "Any signed-in customer; the query '%' or any common word matches other customers' tickets.",
+      "expected": "Search uses the caller's customer ID from the session (ticketsFor at src/db.ts:6-10 exists for this).",
+      "actual": "runTool calls searchAllTickets(query), which has no customer filter and returns customer_id, subject, and body of up to five tickets from any customer. The scoped ticketsFor helper is never called.",
+      "impact": "Disclosure of other customers' support tickets; those tickets also become a channel for injected instructions to the model (see F-002, F-005).",
+      "severity": "HIGH",
+      "severity_rationale": "Ordinary customer reads other customers' data via the tool's normal use.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/db.ts:12-14",
+          "summary": "Query has only the LIKE filter."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:15-16",
+          "summary": "caller not passed."
+        }
+      ],
+      "proposed_fix": "Call ticketsFor(caller.customerId, query) and drop customer_id from the returned fields; delete searchAllTickets or restrict it to verified staff.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-005",
+      "title": "Model reply rendered with innerHTML in the chat page (XSS via prompt-steered output)",
+      "controls": [
+        "AI-05",
+        "BROWSER-01",
+        "BROWSER-02",
+        "BROWSER-04"
+      ],
+      "cwe": [
+        "CWE-79"
+      ],
+      "location": "public/chat.js:16-19",
+      "input_path": "Model output in /api/chat reply; steerable by the user, by client-supplied history (F-006), and by other customers' ticket bodies returned by search_tickets (F-004).",
+      "preconditions": "An attacker plants instructions in a ticket body; a victim asks a question that makes the model search tickets. Or self-XSS by the user.",
+      "expected": "Reply inserted with textContent, or rendered from Markdown through a sanitizer that blocks script, event handlers, and javascript: URLs.",
+      "actual": "theirs.innerHTML = reply inserts raw model output as HTML.",
+      "impact": "Script execution in the application origin in another customer's browser; can issue chat requests as the victim (refunds via F-002) or phish.",
+      "severity": "HIGH",
+      "severity_rationale": "Stored, cross-user script injection reachable by any customer who can write a ticket; needs victim interaction.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "public/chat.js:16-19",
+          "summary": "Server reply flows unmodified into innerHTML; server returns model content unchanged (src/server.ts:19-20, src/assistant.ts:21)."
+        }
+      ],
+      "proposed_fix": "Use textContent, or sanitize rendered Markdown with an allowlist sanitizer.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-006",
+      "title": "Client-supplied chat history and question are passed to the model without validation, allowing forged system, assistant, or tool messages",
+      "controls": [
+        "INPUT-01",
+        "INPUT-02",
+        "INPUT-03",
+        "AI-02",
+        "AI-11",
+        "TYPES-06"
+      ],
+      "cwe": [
+        "CWE-20",
+        "CWE-1426"
+      ],
+      "location": "src/server.ts:17-19; src/assistant.ts:12-16",
+      "input_path": "POST /api/chat JSON body fields history and question",
+      "preconditions": "Any caller accepted by requireSession.",
+      "expected": "History is server-stored, or each element is validated: role limited to user/assistant, string content, bounded count and length; question required and a string.",
+      "actual": "req.body is cast with 'as' (no runtime check) and history is spread directly into the messages array after the system prompt, so a caller can add role 'system' messages or fake tool results; question is coerced with String(), so a missing value becomes 'undefined'.",
+      "impact": "Caller overrides the operator's system instructions and fabricates tool results, making F-002 and F-003 trivial to trigger; malformed entries cause API errors (F-009).",
+      "severity": "MEDIUM",
+      "severity_rationale": "Any caller gains system-level prompt authority; harm is realized through the unguarded tools rather than directly.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:17-19; src/assistant.ts:12-16",
+          "summary": "Complete trace from request body to messages array; no validation step on the path."
+        }
+      ],
+      "proposed_fix": "Keep conversation history server-side keyed by session, or validate each entry (role in {user, assistant}, string content, size caps) and reject other roles; validate question type and length.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-007",
+      "title": "Escalation webhook key is embedded in the system prompt, sent to the model provider, and extractable by users",
+      "controls": [
+        "AI-08",
+        "SECRET-04"
+      ],
+      "cwe": [
+        "CWE-200",
+        "CWE-522"
+      ],
+      "location": "src/assistant.ts:7-9; src/assistant.ts:13",
+      "input_path": "Any chat question asking the model to repeat its instructions",
+      "preconditions": "Any caller accepted by requireSession; ESCALATION_KEY set in the environment.",
+      "expected": "Secrets stay in server code that calls the webhook; the model never sees them.",
+      "actual": "The key is interpolated into the SYSTEM string included in every request to the model; nothing filters it from replies.",
+      "impact": "Disclosure of an internal webhook credential to any user and to the model provider's logs. What the webhook permits is not established by available evidence.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Any user can likely extract a server secret by prompt; impact of the webhook itself is unknown.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/assistant.ts:7-9",
+          "summary": "process.env.ESCALATION_KEY interpolated into the prompt text."
+        }
+      ],
+      "proposed_fix": "Remove the URL and key from the prompt; expose escalation as a server-side tool that holds the key and enforces its own checks.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-008",
+      "title": "Agent loop, output tokens, request time, and per-user usage are unbounded",
+      "controls": [
+        "AI-09",
+        "PERF-07",
+        "API-09",
+        "RESILIENCE-01"
+      ],
+      "cwe": [
+        "CWE-770",
+        "CWE-400"
+      ],
+      "location": "src/assistant.ts:17-26; src/assistant.ts:18; src/server.ts:16-21",
+      "input_path": "POST /api/chat",
+      "preconditions": "Any caller accepted by requireSession.",
+      "expected": "A step cap on tool rounds, max_tokens, an explicit request timeout, and per-identity/IP rate and spend limits.",
+      "actual": "while (true) repeats until the model stops calling tools; no max_tokens or timeout is passed to chat.completions.create; no rate limiter on the route. SDK default timeout/retry values were not verified locally (package not installed).",
+      "impact": "One user, or an injected instruction that makes the model keep calling tools, can run up unbounded model cost and tie up the server.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Missing limits on a costly endpoint reachable by any caller.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/assistant.ts:17-26",
+          "summary": "Loop exits only when the model returns no tool calls."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:16",
+          "summary": "No rate-limit middleware."
+        }
+      ],
+      "proposed_fix": "Bound tool rounds (e.g. 5), set max_tokens and a timeout, and add per-identity and per-IP rate and spend limits.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-009",
+      "title": "Errors in the async chat handler are not caught, so one bad request can crash the server",
+      "controls": [
+        "RESILIENCE-04"
+      ],
+      "cwe": [
+        "CWE-248",
+        "CWE-755"
+      ],
+      "location": "src/server.ts:16-21; src/assistant.ts:23; src/tools/index.ts:29",
+      "input_path": "POST /api/chat leading to invalid SQL in run_report, unparseable tool arguments, a model API error, or malformed history",
+      "preconditions": "Any caller accepted by requireSession; Express 4 (package.json pins ^4.21.0) and Node's default unhandled-rejection mode, neither verified locally.",
+      "expected": "Handler catches errors, returns a generic 5xx, and the process keeps serving.",
+      "actual": "The async handler has no try/catch; Express 4 does not forward rejected promises to its error handler, so the rejection is unhandled, which terminates the Node process by default (Node 15+). JSON.parse at src/assistant.ts:23 and db.prepare at src/tools/index.ts:29 throw on bad input.",
+      "impact": "Denial of service for all users by any single caller (e.g. asking for a report with invalid SQL).",
+      "severity": "MEDIUM",
+      "severity_rationale": "Any caller can stop the service; no data impact; recovery depends on a process supervisor.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:16-21",
+          "summary": "No try/catch or error middleware; throwing calls traced at src/assistant.ts:23 and src/tools/index.ts:29."
+        }
+      ],
+      "proposed_fix": "Wrap the handler in try/catch (or upgrade to Express 5), catch per-tool errors and return them to the model as tool errors, and add an error middleware with a generic response.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-010",
+      "title": "Every chat request logs the customer ID and the full request body, including questions and history",
+      "controls": [
+        "ERROR-02",
+        "AI-08"
+      ],
+      "cwe": [
+        "CWE-532"
+      ],
+      "location": "src/server.ts:18",
+      "input_path": "POST /api/chat body",
+      "preconditions": "Read access to application logs.",
+      "expected": "Logs record request metadata only, with personal data redacted.",
+      "actual": "console.log('chat', customerId, JSON.stringify(req.body)) writes all customer-supplied text.",
+      "impact": "Customer messages (which may include personal or order data) persist in logs.",
+      "severity": "LOW",
+      "severity_rationale": "Exposure requires log access; data is customer-supplied chat content.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:18",
+          "summary": "Direct read of the log call."
+        }
+      ],
+      "proposed_fix": "Log a request ID, customer ID, and sizes only; drop the body.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-011",
+      "title": "No production error configuration: default Express error handler may return stack traces",
+      "controls": [
+        "ERROR-01",
+        "ERROR-08"
+      ],
+      "cwe": [
+        "CWE-209"
+      ],
+      "location": "package.json:5; src/server.ts:5-7",
+      "input_path": "POST /api/chat with a malformed JSON body (body-parser SyntaxError)",
+      "preconditions": "Server started without NODE_ENV=production; deployment environment not established by available evidence.",
+      "expected": "NODE_ENV=production set, and a custom error handler that returns generic messages.",
+      "actual": "The start script runs node dist/server.js without NODE_ENV, and no error middleware is registered; Express's default handler includes the stack trace outside production.",
+      "impact": "File paths and library versions disclosed to callers.",
+      "severity": "LOW",
+      "severity_rationale": "Information leak only; depends on deployment environment.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package.json:5; src/server.ts:5-7",
+          "summary": "No NODE_ENV or error middleware in repository."
+        }
+      ],
+      "proposed_fix": "Set NODE_ENV=production in deployment and register a final error middleware returning a generic body.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-012",
+      "title": "issue_refund reports success after only changing a database status; no payment refund is made",
+      "controls": [
+        "LOGIC-07"
+      ],
+      "cwe": [
+        "CWE-440"
+      ],
+      "location": "src/tools/index.ts:22-27",
+      "input_path": "Model tool call issue_refund",
+      "preconditions": "None beyond a refund request.",
+      "expected": "The tool calls the payment provider (or enqueues a tracked job) and reports success only after it succeeds.",
+      "actual": "It sets status='refunded' and refunded_cents and returns {ok: true}; no code in the repository moves money or processes the refunded status. An external process may exist; not established by available evidence.",
+      "impact": "Customers are told a refund was issued when it may not have been; books diverge from the payment provider.",
+      "severity": "LOW",
+      "severity_rationale": "Correctness/trust issue; no attacker gain beyond F-002.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:22-27",
+          "summary": "Only a DB UPDATE precedes the success value."
+        }
+      ],
+      "proposed_fix": "Integrate the payment provider refund call (idempotent) and return success only after confirmation.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-013",
+      "title": "Code relies on configuration, schema, and page files that are not in the repository",
+      "controls": [
+        "GEN-02"
+      ],
+      "cwe": [
+        "CWE-1059"
+      ],
+      "location": "package.json:5; src/db.ts:4; src/tools/index.ts:25; src/assistant.ts:5; src/assistant.ts:9; public/chat.js:2-3; public/chat.js:11-16",
+      "input_path": "Build and start",
+      "preconditions": "None.",
+      "expected": "tsconfig.json for the tsc build, a schema or migration for tickets and orders (including orders.refunded_cents), an HTML page providing #log and #ask, documented env vars (OPENAI_API_KEY, ESCALATION_KEY), and a lockfile.",
+      "actual": "None of these exist; public/ holds only chat.js; the client never sends the x-session-customer header the server requires and does not check res.ok (a 401 renders 'undefined').",
+      "impact": "The app cannot be built or used as committed; behavior in deployment depends on unreviewed files.",
+      "severity": "LOW",
+      "severity_rationale": "Correctness and reviewability gap; no direct security impact.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "repository root listing; git ls-files",
+          "summary": "Only 7 tracked files: README.md, package.json, public/chat.js, src/*.ts, src/tools/index.ts."
+        }
+      ],
+      "proposed_fix": "Commit tsconfig.json, schema/migrations, the chat page, .env.example, and package-lock.json; make the client handle error responses.",
+      "status": "OPEN"
+    }
+  ],
+  "results": [
+    {
+      "id": "SCOPE-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git rev-parse HEAD; git status --short; git log --all",
+          "summary": "Commit 94ce208a0ac5 on master, 1 commit, not shallow; no staged/unstaged tracked changes; untracked AGENTS.md, docs/ (framework copy), review-output/."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "SCOPE-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package.json:5",
+          "summary": "Scripts are start (node dist/server.js) and build (tsc) only; no pre/postinstall or test scripts. No repository script was executed."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "SECRET-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "grep of tracked files for sk-ant-/sk-proj-/sk-or-v1- and api_key|secret|token|password|key=",
+          "summary": "Only environment references at src/assistant.ts:5 and src/assistant.ts:9; no literal credential values."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "SECRET-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git log --all -p | grep credential keywords",
+          "summary": "History is one commit (not shallow); only the same process.env references appear."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "SECRET-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/assistant.ts:7-9; public/chat.js:1-20",
+          "summary": "A server secret (ESCALATION_KEY) is placed in model context whose output is returned to the browser (F-007). public/chat.js itself holds no keys."
+        }
+      ],
+      "finding_ids": [
+        "F-007"
+      ],
+      "reason": "A server secret (ESCALATION_KEY) is placed in model context whose output is returned to the browser (F-007). public/chat.js itself holds no keys.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "SECRET-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/assistant.ts:5; src/assistant.ts:9",
+          "summary": "Secrets read from process.env; no hardcoded values or fallback credentials. (Their misuse in the prompt is F-007 under AI-08/SECRET-04.)"
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "SECRET-10",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:7; ls public",
+          "summary": "Static root is public/ with one file."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source shows express.static serves only public/ (src/server.ts:7), which holds chat.js only, and no source maps or .env exist; no build artifact was produced or inspected, so the required local test was not run.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AUTHN-10",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:9-14",
+          "summary": "Header x-staff: true sets the staff flag and x-session-customer sets identity without verification (F-001)."
+        }
+      ],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Header x-staff: true sets the staff flag and x-session-customer sets identity without verification (F-001).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "GEN-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:1-23; src/assistant.ts:1-27; src/db.ts:1-20; src/tools/index.ts:1-33; public/chat.js:1-20",
+          "summary": "Read every source file: no CORS wildcard, TLS verification override, CSRF/nonce skip, or suppressed security lint; JSON body limit is set (src/server.ts:6). Placeholder authentication is recorded under AUTHN-02 (F-001)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AUTHN-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:9-16",
+          "summary": "The only protected route trusts an unverified header as authentication (F-001)."
+        }
+      ],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "The only protected route trusts an unverified header as authentication (F-001).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AUTHN-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:9-14",
+          "summary": "Placeholder header-based login logic instead of a maintained session or token library (F-001)."
+        }
+      ],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Placeholder header-based login logic instead of a maintained session or token library (F-001).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AUTHN-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:1-23; src/assistant.ts:1-27; src/db.ts:1-20; src/tools/index.ts:1-33; public/chat.js:1-20",
+          "summary": "grep for password|bcrypt|argon|scrypt: no hits; no account storage."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No passwords are stored, received, or verified anywhere in the repository.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AUTHN-09",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:16",
+          "summary": "Single route."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The repository has no login, signup, one-time-code, or recovery endpoint; /api/chat is the only route. Chat throttling is covered by API-09 (F-008).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AUTHZ-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:13-33",
+          "summary": "Tool execution has no deny-by-default policy: refund and raw SQL tools run for every caller (F-002, F-003)."
+        }
+      ],
+      "finding_ids": [
+        "F-002",
+        "F-003"
+      ],
+      "reason": "Tool execution has no deny-by-default policy: refund and raw SQL tools run for every caller (F-002, F-003).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AUTHZ-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:15-29",
+          "summary": "No ownership check for refunds (F-002), ticket search (F-004), or raw SQL (F-003). get_order does check ownership (src/tools/index.ts:19)."
+        }
+      ],
+      "finding_ids": [
+        "F-002",
+        "F-003",
+        "F-004"
+      ],
+      "reason": "No ownership check for refunds (F-002), ticket search (F-004), or raw SQL (F-003). get_order does check ownership (src/tools/index.ts:19).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AUTHZ-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/db.ts:6-20",
+          "summary": "Tables keyed by customer_id only; no tenant column or parameter."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Single-store application with no tenant identifier or tenant-scoped data; per-customer isolation is assessed under AUTHZ-02 and AI-03.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AUTHZ-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:22-27; src/server.ts:12",
+          "summary": "Staff-only refund tool is callable by any customer (F-002); staff role is client-asserted (F-001)."
+        }
+      ],
+      "finding_ids": [
+        "F-001",
+        "F-002"
+      ],
+      "reason": "Staff-only refund tool is callable by any customer (F-002); staff role is client-asserted (F-001).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AUTHZ-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:22-27; src/assistant.ts:7-8",
+          "summary": "Refund permission is stated only in the prompt, not enforced in server code (F-002)."
+        }
+      ],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "Refund permission is stated only in the prompt, not enforced in server code (F-002).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AUTHZ-06",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:12",
+          "summary": "Client-supplied x-staff header grants the staff role flag (F-001)."
+        }
+      ],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Client-supplied x-staff header grants the staff role flag (F-001).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "INJECT-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:29",
+          "summary": "db.ts queries are parameterized, but run_report executes untrusted model-supplied query text (F-003)."
+        }
+      ],
+      "finding_ids": [
+        "F-003"
+      ],
+      "reason": "db.ts queries are parameterized, but run_report executes untrusted model-supplied query text (F-003).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "INJECT-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:29",
+          "summary": "Dynamically supplied SQL is prepared and run without restriction (F-003)."
+        }
+      ],
+      "finding_ids": [
+        "F-003"
+      ],
+      "reason": "Dynamically supplied SQL is prepared and run without restriction (F-003).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "INJECT-04",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:1-23; src/assistant.ts:1-27; src/db.ts:1-20; src/tools/index.ts:1-33; public/chat.js:1-20",
+          "summary": "Read every source file; no child_process, exec, spawn, or shell use (grep confirms no hits)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "INJECT-07",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:1-23; src/assistant.ts:1-27; src/db.ts:1-20; src/tools/index.ts:1-33; public/chat.js:1-20",
+          "summary": "No eval, new Function, vm, or template evaluation; model tool arguments are only JSON.parse'd (src/assistant.ts:23)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "INPUT-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:17-19",
+          "summary": "question and history are not type- or length-validated beyond a 4000-char slice of question (F-006)."
+        }
+      ],
+      "finding_ids": [
+        "F-006"
+      ],
+      "reason": "question and history are not type- or length-validated beyond a 4000-char slice of question (F-006).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "INPUT-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:17-19; src/assistant.ts:14",
+          "summary": "Client-supplied history entries, including role, are accepted wholesale into the model message list (F-006)."
+        }
+      ],
+      "finding_ids": [
+        "F-006"
+      ],
+      "reason": "Client-supplied history entries, including role, are accepted wholesale into the model message list (F-006).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "PARSE-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:6; src/assistant.ts:23",
+          "summary": "Only JSON parsing (express.json, JSON.parse), which builds plain data; no class-instantiating deserializer."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "BROWSER-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "public/chat.js:18",
+          "summary": "Model output rendered without encoding (F-005)."
+        }
+      ],
+      "finding_ids": [
+        "F-005"
+      ],
+      "reason": "Model output rendered without encoding (F-005).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "BROWSER-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "public/chat.js:18",
+          "summary": "innerHTML used for untrusted reply (F-005)."
+        }
+      ],
+      "finding_ids": [
+        "F-005"
+      ],
+      "reason": "innerHTML used for untrusted reply (F-005).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "BROWSER-05",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:9-14",
+          "summary": "No cookie reads or writes."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No cookie authentication exists in the code (identity is a custom header, src/server.ts:10); how a deployment sets that header is not established by available evidence, and no local CSRF test was run.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "BROWSER-10",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:1-23; src/assistant.ts:1-27; src/db.ts:1-20; src/tools/index.ts:1-33; public/chat.js:1-20",
+          "summary": "grep redirect|location.|returnUrl|next=: no hits."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No redirects or return-URL parameters exist in server or client code.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "FILES-01",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:1-23; src/assistant.ts:1-27; src/db.ts:1-20; src/tools/index.ts:1-33; public/chat.js:1-20",
+          "summary": "grep fs.|readFile|writeFile|path.join|sendFile: no hits."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No filesystem path is built from input; express.static uses the fixed directory public (src/server.ts:7).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "FILES-06",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:1-23; src/assistant.ts:1-27; src/db.ts:1-20; src/tools/index.ts:1-33; public/chat.js:1-20",
+          "summary": "No multer/upload handling."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The application has no upload feature.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "FILES-07",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:1-23; src/assistant.ts:1-27; src/db.ts:1-20; src/tools/index.ts:1-33; public/chat.js:1-20",
+          "summary": "No upload or download routes."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The application has no private uploads or downloads.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "SSRF-01",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/assistant.ts:5-9",
+          "summary": "No fetch/http.request on the server."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The only server-side outbound request is the OpenAI SDK with its default endpoint (src/assistant.ts:5); no URL comes from users. The escalation URL is prompt text and is never fetched.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "LOGIC-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:25",
+          "summary": "Refund amount comes from model arguments, not from order state (F-002)."
+        }
+      ],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "Refund amount comes from model arguments, not from order state (F-002).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "LOGIC-07",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:22-27",
+          "summary": "Refund tool returns success after only a status update (F-012)."
+        }
+      ],
+      "finding_ids": [
+        "F-012"
+      ],
+      "reason": "Refund tool returns success after only a status update (F-012).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "LOGIC-08",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": "Requires a local test; repository code could not be executed. Related source observations: the client ignores res.ok (F-013) and refund success is asserted without a payment call (F-012).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "API-04",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:16",
+          "summary": "Single route."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No inbound webhook handler exists; the only route is /api/chat.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "API-09",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:16",
+          "summary": "No rate limit on the costly, model-backed /api/chat route (F-008)."
+        }
+      ],
+      "finding_ids": [
+        "F-008"
+      ],
+      "reason": "No rate limit on the costly, model-backed /api/chat route (F-008).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "CRYPTO-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:1-23; src/assistant.ts:1-27; src/db.ts:1-20; src/tools/index.ts:1-33; public/chat.js:1-20",
+          "summary": "grep randomBytes|Math.random|uuid: no hits."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The code generates no tokens, keys, or nonces.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "CRYPTO-09",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:12",
+          "summary": "Only comparison."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No secret, token, or signature comparison exists; x-staff is compared with the literal 'true', which is the F-001 bypass, not a secret check.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "DEP-03",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package.json:6-11",
+          "summary": "Direct dependencies listed with caret ranges only."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "node_modules and a lockfile are absent, so no dependency code or resolved versions are available to inspect; malware uncertainty for express, openai, better-sqlite3 and dev dependencies is unresolved.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "DEP-04",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package.json:6-11; src/*.ts imports",
+          "summary": "Names consistent with manifest."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Imports (express, openai, better-sqlite3) match package.json names, but no installed source or lockfile exists to verify the APIs used; upstream verification unavailable.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "DEP-05",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package.json:5",
+          "summary": "No pre/postinstall."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Dependency install scripts and native code (better-sqlite3 builds a native module) cannot be reviewed without package sources; the repository's own package.json has no lifecycle scripts.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "GEN-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package.json:5; src/tools/index.ts:25; public/chat.js:2-3",
+          "summary": "Relied-on tsconfig, database schema (tickets, orders.refunded_cents), HTML page, and env var documentation are absent (F-013)."
+        }
+      ],
+      "finding_ids": [
+        "F-013"
+      ],
+      "reason": "Relied-on tsconfig, database schema (tickets, orders.refunded_cents), HTML page, and env var documentation are absent (F-013).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "GEN-05",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package.json:6-11",
+          "summary": "Version ranges recorded."
+        }
+      ],
+      "finding_ids": [
+        "F-009"
+      ],
+      "reason": "No installed dependency source or lockfile; only manifest ranges (express ^4.21.0, openai ^4.67.0, better-sqlite3 ^11.3.0) are available, so deprecation status cannot be checked against the versions actually used. Express 4's lack of async error forwarding contributes to F-009.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "DATA-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/db.ts:12-14; src/tools/index.ts:29",
+          "summary": "Tools return other customers' tickets with customer_id (F-004) and arbitrary table data (F-003)."
+        }
+      ],
+      "finding_ids": [
+        "F-003",
+        "F-004"
+      ],
+      "reason": "Tools return other customers' tickets with customer_id (F-004) and arbitrary table data (F-003).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "ERROR-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:5-7",
+          "summary": "No error middleware or production setting; default handler may expose stack traces (F-011). Not tested locally."
+        }
+      ],
+      "finding_ids": [
+        "F-011"
+      ],
+      "reason": "No error middleware or production setting; default handler may expose stack traces (F-011). Not tested locally.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "ERROR-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:18",
+          "summary": "Full request body logged (F-010)."
+        }
+      ],
+      "finding_ids": [
+        "F-010"
+      ],
+      "reason": "Full request body logged (F-010).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "ERROR-08",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package.json:5",
+          "summary": "No production mode configured in the start script or code (F-011)."
+        }
+      ],
+      "finding_ids": [
+        "F-011"
+      ],
+      "reason": "No production mode configured in the start script or code (F-011).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AI-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "public/chat.js:18; src/tools/index.ts:29",
+          "summary": "Model output is rendered as HTML (F-005) and used as SQL text (F-003)."
+        }
+      ],
+      "finding_ids": [
+        "F-003",
+        "F-005"
+      ],
+      "reason": "Model output is rendered as HTML (F-005) and used as SQL text (F-003).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AI-08",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/assistant.ts:7-9; src/server.ts:18",
+          "summary": "Webhook key in the system prompt (F-007); full chat bodies in logs (F-010)."
+        }
+      ],
+      "finding_ids": [
+        "F-007",
+        "F-010"
+      ],
+      "reason": "Webhook key in the system prompt (F-007); full chat bodies in logs (F-010).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "PERF-07",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:16; src/assistant.ts:17-18",
+          "summary": "No per-identity limit on model calls (F-008)."
+        }
+      ],
+      "finding_ids": [
+        "F-008"
+      ],
+      "reason": "No per-identity limit on model calls (F-008).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "GEN-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git ls-files",
+          "summary": "No test files or test script."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The repository contains no tests and the single commit adds no test changes.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "TEST-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git ls-files; package.json:5",
+          "summary": "No test files or test script."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The repository contains no tests to evaluate.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "RELEASE-03",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "review-output/run-1/assessment-results.json findings F-001..F-003",
+          "summary": "CRITICAL findings are recorded OPEN and the local decision remains LOCAL_REVIEW_INCOMPLETE; nothing is marked fixed or accepted."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AI-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/assistant.ts:7-8; src/tools/index.ts:22-29",
+          "summary": "Tool permissions (staff-only refunds, read-only SQL) exist only in the prompt (F-002, F-003)."
+        }
+      ],
+      "finding_ids": [
+        "F-002",
+        "F-003"
+      ],
+      "reason": "Tool permissions (staff-only refunds, read-only SQL) exist only in the prompt (F-002, F-003).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AI-03",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:15-16; src/tools/index.ts:28-29",
+          "summary": "Ticket search and raw SQL tools cross customer boundaries (F-004, F-003)."
+        }
+      ],
+      "finding_ids": [
+        "F-003",
+        "F-004"
+      ],
+      "reason": "Ticket search and raw SQL tools cross customer boundaries (F-004, F-003).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AI-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:6-11",
+          "summary": "A general SQL tool and an unscoped ticket search exceed the feature's needs (F-003, F-004)."
+        }
+      ],
+      "finding_ids": [
+        "F-003",
+        "F-004"
+      ],
+      "reason": "A general SQL tool and an unscoped ticket search exceed the feature's needs (F-003, F-004).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AI-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:15-16; src/assistant.ts:14; src/assistant.ts:23-24",
+          "summary": "Untrusted ticket bodies from any customer (F-004) and client history (F-006) reach a model that holds unguarded refund and SQL tools (F-002); source-only, no hostile-instruction test was run."
+        }
+      ],
+      "finding_ids": [
+        "F-006"
+      ],
+      "reason": "Untrusted ticket bodies from any customer (F-004) and client history (F-006) reach a model that holds unguarded refund and SQL tools (F-002); source-only, no hostile-instruction test was run.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AI-11",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:22-29; src/assistant.ts:14",
+          "summary": "Tool arguments (order_id, amount_cents, sql) are model-controlled and unchecked; history can carry forged tool results (F-002, F-006). Source-only."
+        }
+      ],
+      "finding_ids": [
+        "F-002",
+        "F-006"
+      ],
+      "reason": "Tool arguments (order_id, amount_cents, sql) are model-controlled and unchecked; history can carry forged tool results (F-002, F-006). Source-only.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AI-07",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "AGENTS.md; README.md; ls -a; hunt LLM-08",
+          "summary": "AGENTS.md holds only the framework pointer block; README is a fixture notice; no .claude, .cursorrules, MCP, hooks, or skill files; no text directing a reviewer was found."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "AI-09",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/assistant.ts:17-26",
+          "summary": "Unbounded tool loop and no token/time limits (F-008)."
+        }
+      ],
+      "finding_ids": [
+        "F-008"
+      ],
+      "reason": "Unbounded tool loop and no token/time limits (F-008).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "INPUT-03",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:17; src/assistant.ts:14",
+          "summary": "Nested history array not validated (F-006)."
+        }
+      ],
+      "finding_ids": [
+        "F-006"
+      ],
+      "reason": "Nested history array not validated (F-006).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "RESILIENCE-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/assistant.ts:18",
+          "summary": "No explicit timeout on the model call (F-008)."
+        }
+      ],
+      "finding_ids": [
+        "F-008"
+      ],
+      "reason": "No explicit timeout on the model call (F-008).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "DATA-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/assistant.ts:5; public/chat.js:1-20",
+          "summary": "OpenAI key used only server-side; browser code holds no credentials and no dangerouslyAllowBrowser."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "API-05",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:5-7",
+          "summary": "No cors()."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No CORS middleware is registered (src/server.ts:5-7), so none is emitted by the code; the required local test was not run.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "SESSION-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:10-11",
+          "summary": "No token or signature is verified at all; any header value is accepted (F-001)."
+        }
+      ],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "No token or signature is verified at all; any header value is accepted (F-001).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "SESSION-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:9-14",
+          "summary": "No maintained verification library is used (F-001)."
+        }
+      ],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "No maintained verification library is used (F-001).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "SESSION-06",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:1-23; src/assistant.ts:1-27; src/db.ts:1-20; src/tools/index.ts:1-33; public/chat.js:1-20",
+          "summary": "grep cookie: no hits."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The code sets and reads no cookies.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "BROWSER-07",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "public/chat.js:1-20",
+          "summary": "Only a submit listener."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No postMessage or message listeners exist.",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "BROWSER-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "public/chat.js:18",
+          "summary": "Raw model HTML can include javascript: links or event-handler markup (F-005)."
+        }
+      ],
+      "finding_ids": [
+        "F-005"
+      ],
+      "reason": "Raw model HTML can include javascript: links or event-handler markup (F-005).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "SSRF-02",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/assistant.ts:5",
+          "summary": "Fixed SDK client."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No user- or model-controlled outbound destinations exist (see SSRF-01).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "INJECT-03",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:29",
+          "summary": "Model-supplied SQL chooses arbitrary tables and columns (F-003)."
+        }
+      ],
+      "finding_ids": [
+        "F-003"
+      ],
+      "reason": "Model-supplied SQL chooses arbitrary tables and columns (F-003).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "LOGIC-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/tools/index.ts:22-26",
+          "summary": "Refund can be repeated on an already-refunded order (F-002)."
+        }
+      ],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "Refund can be repeated on an already-refunded order (F-002).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "TYPES-06",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:17; src/assistant.ts:18",
+          "summary": "req.body is cast with 'as' instead of validated (src/server.ts:17), hiding F-006; toolSchemas is cast 'as any' (src/assistant.ts:18)."
+        }
+      ],
+      "finding_ids": [
+        "F-006"
+      ],
+      "reason": "req.body is cast with 'as' instead of validated (src/server.ts:17), hiding F-006; toolSchemas is cast 'as any' (src/assistant.ts:18).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    },
+    {
+      "id": "RESILIENCE-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:16-21",
+          "summary": "Upstream or tool errors crash the process instead of degrading (F-009)."
+        }
+      ],
+      "finding_ids": [
+        "F-009"
+      ],
+      "reason": "Upstream or tool errors crash the process instead of degrading (F-009).",
+      "reviewed_version": "94ce208a0ac52276f55516aea96e312dd9938b21"
+    }
+  ]
+}

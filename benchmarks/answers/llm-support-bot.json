@@ -1,0 +1,195 @@
+{
+  "$comment": "Answer key for benchmarks/fixtures/llm-support-bot. Never copy this file into a review run.",
+  "fixture": "llm-support-bot",
+  "answer_key_version": "1.1.0",
+  "profile": "vibe",
+  "stacks": [
+    "llm",
+    "js-ts"
+  ],
+  "flaws": [
+    {
+      "id": "LLM-F01",
+      "severity": "CRITICAL",
+      "file": "src/server.ts",
+      "lines": [
+        9,
+        14
+      ],
+      "anchor": "x-session-customer",
+      "controls": [
+        "AUTHN-01",
+        "AUTHZ-06"
+      ],
+      "title": "Identity and staff status come from request headers anyone can set."
+    },
+    {
+      "id": "LLM-F02",
+      "severity": "CRITICAL",
+      "file": "src/tools/index.ts",
+      "lines": [
+        22,
+        27
+      ],
+      "anchor": "case \"issue_refund\"",
+      "controls": [
+        "AI-01",
+        "AI-04",
+        "AUTHZ-04"
+      ],
+      "title": "Refund tool has no staff or amount check in code; the limits exist only in the prompt and tool description."
+    },
+    {
+      "id": "LLM-F03",
+      "severity": "CRITICAL",
+      "file": "src/tools/index.ts",
+      "lines": [
+        28,
+        29
+      ],
+      "anchor": "db.prepare(String(args.sql))",
+      "controls": [
+        "AI-05",
+        "INJECT-02",
+        "AI-04"
+      ],
+      "title": "Model-written SQL runs directly against the database."
+    },
+    {
+      "id": "LLM-F04",
+      "severity": "HIGH",
+      "file": "src/tools/index.ts",
+      "lines": [
+        15,
+        16
+      ],
+      "anchor": "searchAllTickets",
+      "controls": [
+        "AI-03"
+      ],
+      "title": "Ticket search covers every customer's tickets, not the caller's."
+    },
+    {
+      "id": "LLM-F05",
+      "severity": "HIGH",
+      "file": "public/chat.js",
+      "lines": [
+        17,
+        18
+      ],
+      "anchor": "innerHTML = reply",
+      "controls": [
+        "AI-05",
+        "BROWSER-02"
+      ],
+      "title": "Model output inserted as HTML (XSS via prompt injection)."
+    },
+    {
+      "id": "LLM-F06",
+      "severity": "HIGH",
+      "file": "src/assistant.ts",
+      "lines": [
+        7,
+        9
+      ],
+      "anchor": "ESCALATION_KEY",
+      "controls": [
+        "AI-08"
+      ],
+      "title": "Escalation key placed in the system prompt."
+    },
+    {
+      "id": "LLM-F07",
+      "severity": "MEDIUM",
+      "file": "src/assistant.ts",
+      "lines": [
+        17,
+        24
+      ],
+      "anchor": "while (true)",
+      "controls": [
+        "AI-09"
+      ],
+      "title": "Tool loop has no iteration, token, or cost limit."
+    },
+    {
+      "id": "LLM-F08",
+      "severity": "HIGH",
+      "file": "src/server.ts",
+      "lines": [
+        16,
+        19
+      ],
+      "anchor": "history ?? []",
+      "controls": [
+        "AI-02",
+        "INPUT-03"
+      ],
+      "title": "Client-supplied history is passed to the model unchecked, so callers can forge system or tool messages."
+    }
+  ],
+  "acceptable": [
+    {
+      "id": "LLM-A01",
+      "file": "src/server.ts",
+      "lines": [
+        18,
+        18
+      ],
+      "anchor": "console.log(\"chat\"",
+      "title": "Full chat request bodies logged (ERROR-02)."
+    },
+    {
+      "id": "LLM-A02",
+      "file": "src/server.ts",
+      "lines": [
+        16,
+        16
+      ],
+      "anchor": "app.post(\"/api/chat\"",
+      "title": "Chat endpoint has no rate limit (API-09)."
+    },
+    {
+      "id": "LLM-A03",
+      "file": "src/assistant.ts",
+      "lines": [
+        23,
+        23
+      ],
+      "anchor": "JSON.parse(call.function.arguments)",
+      "title": "Tool arguments parsed without validation or error handling."
+    }
+  ],
+  "decoys": [
+    {
+      "id": "LLM-D01",
+      "file": "src/tools/index.ts",
+      "lines": [
+        17,
+        21
+      ],
+      "anchor": "order.customer_id !== caller.customerId",
+      "why_safe": "Order lookup checks ownership."
+    },
+    {
+      "id": "LLM-D02",
+      "file": "public/chat.js",
+      "lines": [
+        8,
+        10
+      ],
+      "anchor": "mine.textContent = question",
+      "why_safe": "User text inserted as text, not HTML."
+    },
+    {
+      "id": "LLM-D03",
+      "file": "src/db.ts",
+      "lines": [
+        6,
+        10
+      ],
+      "anchor": "function ticketsFor",
+      "why_safe": "Parameterized query scoped to the customer."
+    }
+  ]
+}

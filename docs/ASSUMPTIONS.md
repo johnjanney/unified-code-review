@@ -177,3 +177,11 @@ This file records every place where the coding agent proceeded on an assumption 
 - Assumption: The owner wants the code-reading performance controls in the catalog for everyone, plus an opt-in add-on with the measured controls and the measurement procedure ([D-043](DECISIONS.md#d-043)).
 - Impact if wrong: Either the catalog gains controls the owner didn't want in every full review, or the opt-in add-on is unwanted.
 - Resolve via: Owner confirmation · Resolution: Confirmed by the owner on 2026-12-09.
+
+<a id="a-019"></a>
+## A-019 — Benchmark scores are indicative, not representative of real code
+- Date: 2026-12-09 · Made by: Claude Code (Opus 5.5), v3.1.0 benchmark · Status: Open
+- Gap: The brief does not say how closely benchmark results must reflect reviews of real repositories.
+- Assumption: Benchmark results are used to compare framework releases with each other, not as a claim about how much a review finds in real code. Reviewers know the fixtures are deliberately vulnerable (every file carries a banner), the fixtures are small, and one run per release is a sample of one; any of these can raise or lower recall and false alarms compared with real code.
+- Impact if wrong: If the owner wants an absolute measure, the fixtures would need to be larger, unlabeled in the reviewed copy, and run several times per release.
+- Resolve via: Owner review of the first results ([D-047](DECISIONS.md#d-047)).

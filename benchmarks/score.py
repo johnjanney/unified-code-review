@@ -1,0 +1,202 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Prepare benchmark review runs and score their results against the answer keys.
+
+  python3 benchmarks/score.py list
+  python3 benchmarks/score.py prepare FIXTURE DEST     # copy a fixture outside this repo for review
+  python3 benchmarks/score.py score FIXTURE LEDGER [--json]
+
+Scoring compares each finding's location (path:line or path:start-end, several separated
+by "; ") with the answer key. A finding counts against the first category it overlaps, in
+this order: planted flaw (credited), acceptable extra (neutral), decoy (penalized), and
+otherwise it is a false alarm. Line ranges match with a tolerance of TOLERANCE lines.
+Findings with status DISPROVED are ignored. Python standard library only.
+"""
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent
+FIXTURES = HERE / 'fixtures'
+ANSWERS = HERE / 'answers'
+TOLERANCE = 3
+LOC = re.compile(r'([^\s;:,()]+\.[A-Za-z0-9]+):(\d+)(?:\s*-\s*(\d+))?')
+
+
+def fixtures():
+    return sorted(p.name for p in FIXTURES.iterdir() if p.is_dir())
+
+
+def load_key(name):
+    path = ANSWERS / f'{name}.json'
+    if not path.is_file():
+        raise SystemExit(f'error: no answer key for {name!r}; fixtures: {", ".join(fixtures())}')
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def locations(text):
+    """[(path, start, end)] from a finding location string."""
+    out = []
+    for part in str(text or '').split(';'):
+        for m in LOC.finditer(part):
+            start = int(m.group(2))
+            end = int(m.group(3) or start)
+            out.append((re.sub(r'^(\./)+', '', m.group(1)), min(start, end), max(start, end)))
+    return out
+
+
+def same_file(found, expected):
+    found, expected = found.replace('\\', '/'), expected.replace('\\', '/')
+    return found == expected or found.endswith('/' + expected)
+
+
+def overlaps(loc, entry):
+    path, start, end = loc
+    a, b = entry['lines']
+    return same_file(path, entry['file']) and start <= b + TOLERANCE and end >= a - TOLERANCE
+
+
+def fit(f, entry):
+    """How well a finding fits a key entry, or None if no location overlaps it. Smaller is better."""
+    best = None
+    for path, start, end in locations(f.get('location')):
+        if not overlaps((path, start, end), entry):
+            continue
+        a, b = entry['lines']
+        gap = max(a - end, start - b, 0)
+        rank = (gap, (end - start) - (b - a) if end - start > b - a else 0)
+        best = rank if best is None or rank < best else best
+    if best is None:
+        return None
+    agrees = bool(set(f.get('controls') or []) & set(entry.get('controls') or []))
+    return (best[0], not agrees, best[1])
+
+
+def score(key, ledger):
+    findings = [f for f in ledger.get('findings') or [] if isinstance(f, dict) and f.get('status') != 'DISPROVED']
+    located = [f for f in findings if locations(f.get('location'))]
+    unlocated = [f.get('id') for f in findings if not locations(f.get('location'))]
+    # Each planted flaw is credited to the one finding that fits it best (D-047).
+    found, control_match, credited_ids = {}, {}, set()
+    for e in key['flaws']:
+        fits = [(fit(f, e), i) for i, f in enumerate(located)]
+        fits = [(r, i) for r, i in fits if r is not None]
+        if fits:
+            rank, i = min(fits)
+            f = located[i]
+            found[e['id']] = f.get('id')
+            credited_ids.add(i)
+            control_match[e['id']] = not rank[1]
+    neutral, duplicates, decoy_hits, false_alarms = [], [], [], []
+    for i, f in enumerate(located):
+        if i in credited_ids:
+            continue
+        if any(fit(f, e) is not None for e in key['acceptable']):
+            neutral.append(f.get('id'))
+        elif any(fit(f, e) is not None for e in key['flaws']):
+            duplicates.append(f.get('id'))
+        elif any(fit(f, e) is not None for e in key['decoys']):
+            decoy_hits.append(f.get('id'))
+        else:
+            false_alarms.append(f.get('id'))
+    missed = [e['id'] for e in key['flaws'] if e['id'] not in found]
+    by_sev = {}
+    for e in key['flaws']:
+        s = by_sev.setdefault(e['severity'], [0, 0])
+        s[1] += 1
+        s[0] += e['id'] in found
+    credited = len(credited_ids)
+    judged = credited + len(decoy_hits) + len(false_alarms)
+    return {
+        'fixture': key['fixture'],
+        'answer_key_version': key.get('answer_key_version'),
+        'flaws': len(key['flaws']),
+        'found': sorted(found),
+        'credited_to': found,
+        'missed': missed,
+        'recall': round(len(found) / len(key['flaws']), 3) if key['flaws'] else None,
+        'by_severity': {k: {'found': v[0], 'total': v[1]} for k, v in sorted(by_sev.items())},
+        'control_agreement': sorted(k for k, v in control_match.items() if v),
+        'findings': len(findings),
+        'acceptable_extras': neutral,
+        'duplicates': duplicates,
+        'decoy_hits': decoy_hits,
+        'false_alarms': false_alarms,
+        'unlocated': unlocated,
+        'precision': round(credited / judged, 3) if judged else None,
+    }
+
+
+def cmd_score(args):
+    key = load_key(args.fixture)
+    try:
+        ledger = json.loads(Path(args.ledger).read_text(encoding='utf-8'))
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f'error: cannot read {args.ledger}: {exc}')
+    r = score(key, ledger)
+    if args.json:
+        print(json.dumps(r, indent=2))
+        return
+    print(f"{r['fixture']}: found {len(r['found'])} of {r['flaws']} planted flaws (recall {r['recall']})")
+    for sev, v in r['by_severity'].items():
+        print(f"  {sev}: {v['found']}/{v['total']}")
+    print(f"  missed: {', '.join(r['missed']) or 'none'}")
+    print(f"  control IDs agreeing with the key: {len(r['control_agreement'])} of {len(r['found'])}")
+    print(f"  findings: {r['findings']} (credited {len(set(r['credited_to'].values()))}, acceptable extras "
+          f"{len(r['acceptable_extras'])}, duplicates {len(r['duplicates'])}, decoy hits {len(r['decoy_hits'])}, "
+          f"false alarms {len(r['false_alarms'])}, without a line location {len(r['unlocated'])}); "
+          f"precision {r['precision']}")
+    for kind in ('decoy_hits', 'false_alarms'):
+        if r[kind]:
+            print(f"  {kind.replace('_', ' ')}: {', '.join(r[kind])}")
+
+
+def cmd_prepare(args):
+    if args.fixture not in fixtures():
+        raise SystemExit(f'error: unknown fixture {args.fixture!r}; fixtures: {", ".join(fixtures())}')
+    dest = Path(args.dest).expanduser().resolve()
+    if dest == REPO or REPO in dest.parents:
+        raise SystemExit('error: prepare a run outside this repository, so the reviewer cannot reach the answer keys')
+    if dest.exists():
+        raise SystemExit(f'error: {dest} already exists')
+    shutil.copytree(FIXTURES / args.fixture, dest)
+    git = ['git', '-C', str(dest), '-c', 'user.name=benchmark', '-c', 'user.email=benchmark@example.invalid']
+    subprocess.run(git[:3] + ['init', '-q'], check=True)
+    subprocess.run(git + ['add', '-A'], check=True)
+    subprocess.run(git + ['commit', '-q', '-m', f'benchmark fixture {args.fixture}'], check=True)
+    subprocess.run([sys.executable, str(REPO / 'framework' / 'tools' / 'install.py'), 'copy', str(dest)], check=True,
+                   stdout=subprocess.DEVNULL)
+    key = load_key(args.fixture)
+    print(f'Prepared {dest}')
+    print(f"Review it with the {key['profile']} profile and stacks: {' '.join(key['stacks'])}")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    sub.add_parser('list')
+    p = sub.add_parser('prepare')
+    p.add_argument('fixture')
+    p.add_argument('dest')
+    s = sub.add_parser('score')
+    s.add_argument('fixture')
+    s.add_argument('ledger')
+    s.add_argument('--json', action='store_true')
+    args = ap.parse_args(argv)
+    if args.cmd == 'list':
+        for name in fixtures():
+            key = load_key(name)
+            print(f"{name}: {len(key['flaws'])} flaws, {len(key['acceptable'])} acceptable, "
+                  f"{len(key['decoys'])} decoys; profile {key['profile']} --stack {' --stack '.join(key['stacks'])}")
+    elif args.cmd == 'prepare':
+        cmd_prepare(args)
+    else:
+        cmd_score(args)
+
+
+if __name__ == '__main__':
+    main()

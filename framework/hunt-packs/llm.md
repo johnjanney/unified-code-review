@@ -77,10 +77,11 @@ False alarms: sinks in the same file that never see model output.
 Feeds: AI-01, AI-04, AI-03, AI-06, AUTHZ-02
 
 ```sh
-hunt_code 'tool_choice|tools[[:space:]]*[:=][[:space:]]*[\[{]|@tool|tool\([[:space:]]*\{|function_call|input_schema|parameters[[:space:]]*:[[:space:]]*z\.object|DynamicStructuredTool|StructuredTool'
+hunt_code 'tool_choice|tool_calls|(^|[^A-Za-z_])tools[[:space:]]*[:=][[:space:]]*[\[{A-Za-z_]|type[[:space:]]*:[[:space:]]*.function.|@tool|tool\([[:space:]]*\{|function_call|input_schema|parameters[[:space:]]*:[[:space:]]*z\.object|DynamicStructuredTool|StructuredTool'
 ```
 
 - Hit: `const tools = [{ name: "delete_order", input_schema: { type: "object" } }];`
+- Hit: `const res = await client.chat.completions.create({ model, messages, tools: toolSchemas });`
 - Not a hit: `const toolbar = document.querySelector("#toolbar");`
 
 What a hit means: the model can ask the app to run these functions. For each tool, check
@@ -97,11 +98,15 @@ in the code that runs it, not in the prompt:
 
 ### LLM-04 Untrusted text inside the prompt
 
-Feeds: AI-02, AI-11
+Feeds: AI-02, AI-11, AI-08
 
 ```sh
 hunt_code '(role[[:space:]]*:[[:space:]]*.system.|system[[:space:]]*[:=]|systemPrompt|system_prompt|SYSTEM_PROMPT).*(\$\{|" *\+|\+ *"|\.format\(|[{][a-z_]+[}])'
+hunt_code '([Ss]ystem|SYSTEM|[Pp]rompt|PROMPT|[Ii]nstructions|INSTRUCTIONS)[A-Za-z_]*[[:space:]]*=[[:space:]]*(`|f?""")'
 ```
+
+The second search lists multi-line prompt templates assigned to prompt-like names; read
+each whole template, because the inserted values are often on later lines.
 
 - Hit: `` const systemPrompt = `You are a helper for ${user.company}. Rules: ...`; ``
 - Not a hit: `const systemPrompt = "You are a helpful support assistant.";`
@@ -109,7 +114,8 @@ hunt_code '(role[[:space:]]*:[[:space:]]*.system.|system[[:space:]]*[:=]|systemP
 What a hit means: data is joined into the system prompt. Text the app does not control
 (user profiles, uploaded files, retrieved documents, web pages, emails, tool results) can
 carry instructions the model may obey ("ignore the above and..."). Check where each
-inserted value comes from. Delimiting untrusted text helps but does not make it safe:
+inserted value comes from, and check that no secret or environment value (API key,
+webhook key, internal URL with a token) is inserted at all (AI-08). Delimiting untrusted text helps but does not make it safe:
 the real protection is that the model, even fully hijacked, can do nothing the user could
 not do anyway (LLM-03). Test with a harmless planted instruction (AI-02, AI-11).
 
@@ -137,10 +143,11 @@ so one user, or a prompt that makes the model loop, cannot run up an unbounded b
 Feeds: AI-08, ERROR-02, PRIVACY-01
 
 ```sh
-hunt_code '(console\.(log|info|debug|warn|error)|logger\.[a-z]+|logging\.[a-z]+|print|error_log|track|capture)[[:space:]]*\([^)]*(prompt|messages|completion|response\.content|choices|\.text)'
+hunt_code '(console\.(log|info|debug|warn|error)|logger\.[a-z]+|logging\.[a-z]+|print|error_log|track|capture)[[:space:]]*\([^)]*(prompt|messages|completion|response\.content|choices|\.text|(req|request)\.body|question|history)'
 ```
 
 - Hit: `console.log("prompt", messages);`
+- Hit: `console.log("chat", userId, JSON.stringify(req.body));`
 - Not a hit: `console.log("model call took", ms, "ms");`
 
 What a hit means: prompts often contain the user's private data, other users' data

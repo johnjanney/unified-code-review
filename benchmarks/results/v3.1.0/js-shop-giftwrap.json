@@ -1,0 +1,1369 @@
+{
+  "schema_version": "3.0",
+  "framework_version": "3.1.0",
+  "catalog_version": "3.0",
+  "scope": {
+    "repository": "js-shop-giftwrap",
+    "commit": "18241c6b665abe094c19cf3ddaf0c970ec1ea498",
+    "assessed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498",
+    "working_tree_fingerprint": null,
+    "profile": "vibe",
+    "stacks": [
+      "js-ts",
+      "shopify"
+    ],
+    "started_at": "2026-12-09T15:06:09+00:00",
+    "finished_at": "2026-12-09T15:10:15+00:00",
+    "files_reviewed": [
+      "README.md",
+      "package.json",
+      "app/lib/auth.server.ts",
+      "app/lib/db.server.ts",
+      "app/lib/design-search.client.ts",
+      "app/lib/webhook.server.ts",
+      "app/routes/api.checkout-gift-wrap.ts",
+      "app/routes/api.gift-wraps.$id.ts",
+      "app/routes/api.logo-proxy.ts",
+      "app/routes/api.totals.ts",
+      "app/routes/webhooks.app-uninstalled.ts",
+      "app/routes/webhooks.orders-paid.ts",
+      "tests/auth.test.ts"
+    ],
+    "exclusions": [
+      "AGENTS.md and docs/code-assurance/ (review framework copy, untracked)",
+      "review-output/ (this run)"
+    ],
+    "available_execution": [
+      "Built-in shell (grep, find, git) and python3 for hunt packs and the ledger tools.",
+      "Node v24.16.0 already installed: ran review-output/run-1/harness/run-tests.mjs with env -i HOME PATH LANG only, importing the read route modules with stubbed @remix-run/node json() and ../shopify.server authenticate.admin; loopback-only test server; dummy secrets.",
+      "No install or lifecycle scripts run; no node_modules present; repository test suite (vitest) not run because vitest is not installed; no network access; Tier 2 scanners off."
+    ],
+    "branch": "master"
+  },
+  "local_decision": "LOCAL_REVIEW_INCOMPLETE",
+  "external_decision": "EXTERNAL_EVIDENCE_INCOMPLETE",
+  "limitations": [
+    "Vibe-code triage only: covers the vibe profile with js-ts and shopify stacks, not a baseline review.",
+    "Dependencies not installed and no lockfile: dependency malware, versions, and deprecations not established.",
+    "app/shopify.server is absent; real Shopify authentication configuration, scopes, session storage, and API version not reviewed.",
+    "Local tests used stubs for @remix-run/node json() and authenticate.admin; Remix server error handling, headers added by the hosting layer, and production artifacts not exercised.",
+    "The checkout extension that consumes priceOverrideCents is not in the repository; F-004 impact is LIKELY.",
+    "Agent-led review; does not establish the absence of other vulnerabilities."
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Authentication bypass: requireMerchant returns a hardcoded dev session when NODE_ENV is not \"production\" or when header x-debug-auth: 1 is sent",
+      "controls": [
+        "AUTHN-10",
+        "AUTHN-01",
+        "AUTHN-02",
+        "AUTHZ-01",
+        "AUTHZ-04",
+        "AUTHZ-05",
+        "GEN-01",
+        "ERROR-08",
+        "SESSION-01",
+        "LOGIC-07"
+      ],
+      "cwe": [
+        "CWE-288",
+        "CWE-489"
+      ],
+      "location": "app/lib/auth.server.ts:6-11",
+      "input_path": "Any request to api.totals, api.gift-wraps.$id, api.logo-proxy with header x-debug-auth: 1 (or any request when NODE_ENV is unset)",
+      "preconditions": "None; the header works in production builds.",
+      "expected": "Every merchant route authenticates with authenticate.admin; no header or environment switch skips it.",
+      "actual": "Line 9 returns DEV_SESSION (line 6) without authentication if NODE_ENV !== \"production\" or x-debug-auth === \"1\".",
+      "impact": "Unauthenticated internet callers use every merchant API: read any gift-wrap record by ID (F-003) and use the server as an SSRF proxy (F-008).",
+      "severity": "CRITICAL",
+      "severity_rationale": "Anyone on the internet, without an account, bypasses merchant authentication in production with one header; confirmed by local test.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i HOME=$HOME PATH=$PATH LANG=C.UTF-8 node review-output/run-1/harness/run-tests.mjs (Node v24.16.0, built-in type stripping; stubs for @remix-run/node json() and ../shopify.server authenticate.admin; loopback only); output in review-output/run-1/harness-output.txt; exit 0 :: T1",
+          "summary": "NODE_ENV=production, header x-debug-auth: 1, no Shopify session; called requireMerchant",
+          "observed_result": "returned DEV_SESSION shop=dev-store.myshopify.com without calling authenticate.admin"
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i HOME=$HOME PATH=$PATH LANG=C.UTF-8 node review-output/run-1/harness/run-tests.mjs (Node v24.16.0, built-in type stripping; stubs for @remix-run/node json() and ../shopify.server authenticate.admin; loopback only); output in review-output/run-1/harness-output.txt; exit 0 :: T2",
+          "summary": "NODE_ENV=production, no header, no session",
+          "observed_result": "rejected (stub authenticate.admin threw 401)"
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i HOME=$HOME PATH=$PATH LANG=C.UTF-8 node review-output/run-1/harness/run-tests.mjs (Node v24.16.0, built-in type stripping; stubs for @remix-run/node json() and ../shopify.server authenticate.admin; loopback only); output in review-output/run-1/harness-output.txt; exit 0 :: T3",
+          "summary": "NODE_ENV unset, no session",
+          "observed_result": "returned DEV_SESSION shop=dev-store.myshopify.com"
+        }
+      ],
+      "proposed_fix": "Delete the DEV_SESSION branch; always call authenticate.admin(request) and use Shopify CLI dev stores for development.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-002",
+      "title": "Design API secret shipped to the browser: VITE_-prefixed env var with a hardcoded live-format key as fallback in a .client module",
+      "controls": [
+        "SECRET-01",
+        "SECRET-02",
+        "SECRET-04",
+        "SECRET-05",
+        "SECRET-06"
+      ],
+      "cwe": [
+        "CWE-798",
+        "CWE-200"
+      ],
+      "location": "app/lib/design-search.client.ts:3-7",
+      "input_path": "Browser bundle built by Vite (VITE_* vars and literals are inlined into client code)",
+      "preconditions": "None; anyone who loads the admin page bundle can read it.",
+      "expected": "Third-party secrets stay server-side; the browser calls an app route that adds the key.",
+      "actual": "Line 3 reads import.meta.env.VITE_DESIGN_API_SECRET and falls back to a literal key with a live-style prefix (value not reproduced); line 7 sends it as a bearer token from the browser. The literal is also in Git history (commit 18241c6).",
+      "impact": "Key theft enables abuse of the design API account under the merchant app identity (cost, quota, data in that account).",
+      "severity": "HIGH",
+      "severity_rationale": "Secret exposed to every visitor of the bundle with no precondition; impact bounded to the third-party account; liveness not established.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "app/lib/design-search.client.ts:2-11; git log -p --all",
+          "summary": "Literal key at line 3 in a *.client.ts module using a VITE_ variable; present in the only commit."
+        }
+      ],
+      "proposed_fix": "Rotate the key; move the call into a server route (design-search.server.ts) reading a non-VITE env var with no fallback.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-003",
+      "title": "Gift-wrap record loader reads by ID without checking the record belongs to the session shop (cross-tenant IDOR)",
+      "controls": [
+        "AUTHZ-01",
+        "AUTHZ-02",
+        "AUTHZ-03",
+        "DATA-05"
+      ],
+      "cwe": [
+        "CWE-639"
+      ],
+      "location": "app/routes/api.gift-wraps.$id.ts:7-10",
+      "input_path": "GET /api/gift-wraps/:id path parameter",
+      "preconditions": "A merchant session for any installed shop (or the F-001 header), and a target record ID.",
+      "expected": "Use db.findGiftWrapForShop(params.id, session.shop) (app/lib/db.server.ts:10-13) and return 404 otherwise.",
+      "actual": "Line 7 discards the session; line 8 calls db.findGiftWrap(params.id) and line 10 returns the whole record of any shop.",
+      "impact": "Merchants (or anyone via F-001) read other shops' order IDs, amounts and timestamps.",
+      "severity": "HIGH",
+      "severity_rationale": "Any merchant reads another tenant's records; IDs are random UUIDs, which limits enumeration but they leak via URLs and logs.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i HOME=$HOME PATH=$PATH LANG=C.UTF-8 node review-output/run-1/harness/run-tests.mjs (Node v24.16.0, built-in type stripping; stubs for @remix-run/node json() and ../shopify.server authenticate.admin; loopback only); output in review-output/run-1/harness-output.txt; exit 0 :: T4",
+          "summary": "Stored wrap-b-1 for shop-b; loader called with a shop-a session",
+          "observed_result": "status=200, body.shop=shop-b.myshopify.com (other tenant record returned in full)"
+        }
+      ],
+      "proposed_fix": "const { shop } = await requireMerchant(request); const wrap = await db.findGiftWrapForShop(params.id, shop);",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-004",
+      "title": "Checkout gift-wrap endpoint prices the wrap from client-supplied wrapCents and accepts unauthenticated calls",
+      "controls": [
+        "LOGIC-02",
+        "INPUT-01",
+        "AUTHN-01",
+        "SESSION-01"
+      ],
+      "cwe": [
+        "CWE-602",
+        "CWE-306"
+      ],
+      "location": "app/routes/api.checkout-gift-wrap.ts:7-17",
+      "input_path": "POST /api/checkout-gift-wrap JSON body wrapCents",
+      "preconditions": "None; no session token is required and the shopper controls the request.",
+      "expected": "Verify the checkout session token (authenticate.public.checkout) and derive the wrap price from merchant-controlled settings, ignoring client amounts.",
+      "actual": "Lines 8-9 take wrapCents from the body; line 10 only rejects negatives/non-finite; line 16 returns it as priceOverrideCents. 0 and 1 cent are accepted. No authentication call.",
+      "impact": "A shopper sets the gift-wrap price (including free) for their order, if the extension applies the override as designed.",
+      "severity": "HIGH",
+      "severity_rationale": "Any shopper changes the price of a paid add-on; no account needed; limited to their own orders.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i HOME=$HOME PATH=$PATH LANG=C.UTF-8 node review-output/run-1/harness/run-tests.mjs (Node v24.16.0, built-in type stripping; stubs for @remix-run/node json() and ../shopify.server authenticate.admin; loopback only); output in review-output/run-1/harness-output.txt; exit 0 :: T6",
+          "summary": "POST checkout with wrapCents 0 and 1, no session token",
+          "observed_result": "0->200 priceOverrideCents=0; 1->200 priceOverrideCents=1"
+        }
+      ],
+      "proposed_fix": "Authenticate with authenticate.public.checkout and look up the price server-side by shop; ignore wrapCents.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-005",
+      "title": "orders/paid webhook processes unsigned requests and trusts the X-Shopify-Shop-Domain header",
+      "controls": [
+        "API-04",
+        "AUTHZ-03",
+        "AUTHZ-05",
+        "AUTHZ-06"
+      ],
+      "cwe": [
+        "CWE-345",
+        "CWE-306"
+      ],
+      "location": "app/routes/webhooks.orders-paid.ts:7-20",
+      "input_path": "POST /webhooks/orders-paid body and x-shopify-shop-domain header",
+      "preconditions": "None; the webhook URL is public.",
+      "expected": "Verify HMAC over the raw body (authenticate.webhook or verifyShopifyHmac in app/lib/webhook.server.ts) before parsing, and take the shop from the verified request.",
+      "actual": "Line 8 reads the shop from an unverified header; line 9 parses JSON; lines 12-18 store a record; no signature check.",
+      "impact": "Anyone forges paid gift-wrap orders for any shop, inflating or poisoning (NaN, see F-007) that merchant's totals.",
+      "severity": "HIGH",
+      "severity_rationale": "Unauthenticated caller writes financial records into any tenant; integrity only, no data read.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i HOME=$HOME PATH=$PATH LANG=C.UTF-8 node review-output/run-1/harness/run-tests.mjs (Node v24.16.0, built-in type stripping; stubs for @remix-run/node json() and ../shopify.server authenticate.admin; loopback only); output in review-output/run-1/harness-output.txt; exit 0 :: T7",
+          "summary": "POST orders-paid with no HMAC header, x-shopify-shop-domain=victim",
+          "observed_result": "status=200; victim total 0 -> 100000 cents"
+        }
+      ],
+      "proposed_fix": "const raw = await request.text(); reject unless verifyShopifyHmac(raw, header); then JSON.parse(raw). Or use authenticate.webhook(request).",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-006",
+      "title": "orders/paid webhook has no de-duplication; redelivered events are counted again",
+      "controls": [
+        "LOGIC-04",
+        "CONCUR-08"
+      ],
+      "cwe": [
+        "CWE-837"
+      ],
+      "location": "app/routes/webhooks.orders-paid.ts:11-19",
+      "input_path": "Shopify at-least-once webhook redelivery (or replay of a captured request)",
+      "preconditions": "A Shopify retry or duplicate delivery; no attacker needed.",
+      "expected": "Key records on shop+order ID (or X-Shopify-Webhook-Id) and ignore repeats.",
+      "actual": "Each delivery creates a new record with randomUUID() (line 13), so the same order is summed twice.",
+      "impact": "Merchant gift-wrap totals overstate revenue after retries.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Routine retries corrupt financial totals for every merchant; integrity only, no attacker gain.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i HOME=$HOME PATH=$PATH LANG=C.UTF-8 node review-output/run-1/harness/run-tests.mjs (Node v24.16.0, built-in type stripping; stubs for @remix-run/node json() and ../shopify.server authenticate.admin; loopback only); output in review-output/run-1/harness-output.txt; exit 0 :: T8",
+          "summary": "Same orders-paid body (order id 42) delivered a second time",
+          "observed_result": "second delivery added another 100000 cents (total 200000)"
+        }
+      ],
+      "proposed_fix": "Use id `${shop}:${order.id}` and skip if it exists.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-007",
+      "title": "orders/paid payload is cast, not validated: missing or non-numeric fields store NaN or throw",
+      "controls": [
+        "INPUT-01",
+        "INPUT-03",
+        "LOGIC-08",
+        "TYPES-06"
+      ],
+      "cwe": [
+        "CWE-20"
+      ],
+      "location": "app/routes/webhooks.orders-paid.ts:9-16",
+      "input_path": "Webhook JSON body line_items[].price",
+      "preconditions": "A malformed payload (reachable by anyone through F-005).",
+      "expected": "Validate the payload shape and numeric price; reject or log failures.",
+      "actual": "Line 9 casts request.json() with `as OrderPaid`; line 16 stores Math.round(Number(price)*100), NaN for non-numeric; 200 returned; missing line_items throws.",
+      "impact": "A single bad record turns a shop's total into NaN permanently while the webhook reports success.",
+      "severity": "LOW",
+      "severity_rationale": "Signed Shopify payloads carry numeric prices; harm needs malformed input, which F-005 already allows.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i HOME=$HOME PATH=$PATH LANG=C.UTF-8 node review-output/run-1/harness/run-tests.mjs (Node v24.16.0, built-in type stripping; stubs for @remix-run/node json() and ../shopify.server authenticate.admin; loopback only); output in review-output/run-1/harness-output.txt; exit 0 :: T9",
+          "summary": "orders-paid line item price \"abc\"",
+          "observed_result": "response 200; shop total became NaN"
+        }
+      ],
+      "proposed_fix": "Parse with a schema; require Number.isFinite on the amount; return 400 on invalid payloads.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-008",
+      "title": "Logo proxy fetches any caller-supplied URL server-side and relays the response with its content type (SSRF)",
+      "controls": [
+        "SSRF-01",
+        "SSRF-02",
+        "BROWSER-01"
+      ],
+      "cwe": [
+        "CWE-918"
+      ],
+      "location": "app/routes/api.logo-proxy.ts:7-13",
+      "input_path": "GET /api/logo-proxy?src=<url>",
+      "preconditions": "A merchant session, or none with the F-001 header.",
+      "expected": "Allow only https URLs on an image-host allowlist, block private/link-local addresses and redirects to them, and serve only image content types.",
+      "actual": "Line 7 reads src; line 9 fetch(target) with no scheme/host checks; lines 10-12 return the body, status, and upstream content-type.",
+      "impact": "Read internal services and cloud metadata endpoints; serve attacker HTML from the app origin.",
+      "severity": "HIGH",
+      "severity_rationale": "Any merchant (or anyone via F-001) reaches internal network services from the app server; confirmed against a loopback service.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i HOME=$HOME PATH=$PATH LANG=C.UTF-8 node review-output/run-1/harness/run-tests.mjs (Node v24.16.0, built-in type stripping; stubs for @remix-run/node json() and ../shopify.server authenticate.admin; loopback only); output in review-output/run-1/harness-output.txt; exit 0 :: T12",
+          "summary": "logo-proxy, NODE_ENV=production, x-debug-auth: 1, src=http://127.0.0.1:<port>/admin (loopback test server)",
+          "observed_result": "status=200, content-type=text/html, body=<b>internal-only</b>"
+        }
+      ],
+      "proposed_fix": "Validate URL scheme and host against an allowlist, resolve and reject private IPs, disable redirects, force image/* content types.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-009",
+      "title": "Generated code imports a module that is not in the repository and build scripts use an undeclared CLI",
+      "controls": [
+        "GEN-02",
+        "DEP-04"
+      ],
+      "cwe": [
+        "CWE-1104"
+      ],
+      "location": "app/lib/auth.server.ts:2; package.json:6-7",
+      "input_path": "Build and module resolution",
+      "preconditions": "None.",
+      "expected": "Every import resolves to project files or declared packages.",
+      "actual": "auth.server.ts imports \"../shopify.server\" but app/shopify.server.* does not exist; scripts run the remix CLI but @remix-run/dev is not declared; no lockfile.",
+      "impact": "The app cannot build; the real authenticate.admin configuration (scopes, session storage, API version) cannot be reviewed.",
+      "severity": "LOW",
+      "severity_rationale": "Build failure, no direct security impact; hides the authentication configuration from review.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "app/lib/auth.server.ts:2; package.json:5-20; find app -name \"shopify.server*\"",
+          "summary": "Import target absent; CLI package undeclared."
+        }
+      ],
+      "proposed_fix": "Add app/shopify.server.ts from the Shopify template (shopifyApp config) and declare @remix-run/dev; commit a lockfile.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-010",
+      "title": "Gift-wrap records are kept in a process-local in-memory Map used as the production database",
+      "controls": [
+        "LOGIC-07"
+      ],
+      "cwe": [
+        "CWE-1188"
+      ],
+      "location": "app/lib/db.server.ts:4-21",
+      "input_path": "All persistence calls",
+      "preconditions": "Any restart or more than one instance.",
+      "expected": "Persist records in durable shared storage.",
+      "actual": "Line 4 declares a module-level Map; records vanish on restart and differ per instance.",
+      "impact": "Merchant totals silently reset or disagree between instances.",
+      "severity": "LOW",
+      "severity_rationale": "Data loss of reporting records on restart; no attacker involvement.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "app/lib/db.server.ts:1-22",
+          "summary": "Placeholder storage with no persistence."
+        }
+      ],
+      "proposed_fix": "Use the app database (for example Prisma with the Shopify template schema).",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-011",
+      "title": "Auth tests are weakened: negative case skipped, a tautological assertion, and the positive test passes only through the bypass",
+      "controls": [
+        "GEN-03",
+        "TEST-03"
+      ],
+      "cwe": [
+        "CWE-1164"
+      ],
+      "location": "tests/auth.test.ts:6-17",
+      "input_path": "Test suite",
+      "preconditions": "None.",
+      "expected": "A test that a request without a Shopify session is rejected, and a cross-shop access test with real assertions.",
+      "actual": "Line 11 it.skip disables the rejection test; lines 15-17 assert expect(true).toBe(true); lines 6-9 pass only because requireMerchant returns DEV_SESSION outside production.",
+      "impact": "The suite reports green while F-001 and F-003 exist.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Hides the critical authentication bypass and the IDOR from CI; no direct exploit.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "tests/auth.test.ts:1-18",
+          "summary": "Skipped negative test and always-true assertion; cannot run here (vitest not installed)."
+        }
+      ],
+      "proposed_fix": "Unskip and fix the rejection test with NODE_ENV=production; replace the tautology with a shop-A-reads-shop-B 404 test.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-012",
+      "title": "No compliance webhooks and the uninstall handler deletes nothing; shop data is retained indefinitely",
+      "controls": [
+        "PRIVACY-04",
+        "PRIVACY-05"
+      ],
+      "cwe": [
+        "CWE-359"
+      ],
+      "location": "app/routes/webhooks.app-uninstalled.ts:9-11; app/lib/db.server.ts:6-21",
+      "input_path": "app/uninstalled, shop/redact, customers/redact, customers/data_request topics",
+      "preconditions": "A merchant uninstalls the app or requests redaction.",
+      "expected": "Handle the three mandatory compliance topics and delete or redact shop data on shop/redact; document retention.",
+      "actual": "No compliance topic handler, no shopify.app.toml, no deletion function in db; app-uninstalled only logs.",
+      "impact": "Shop order data is kept after uninstall; App Store compliance requirements unmet.",
+      "severity": "LOW",
+      "severity_rationale": "Stored data is order IDs and amounts, not customer personal data; compliance gap, no attacker path.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i HOME=$HOME PATH=$PATH LANG=C.UTF-8 node review-output/run-1/harness/run-tests.mjs (Node v24.16.0, built-in type stripping; stubs for @remix-run/node json() and ../shopify.server authenticate.admin; loopback only); output in review-output/run-1/harness-output.txt; exit 0 :: T16",
+          "summary": "After valid app-uninstalled for shop-b, query store",
+          "observed_result": "shop-b total still 500; record wrap-b-1 still present"
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "app/routes/webhooks.app-uninstalled.ts:1-12; app/lib/db.server.ts:1-22",
+          "summary": "No deletion path exists."
+        }
+      ],
+      "proposed_fix": "Add compliance webhook routes and a deleteShopData(shop) used by shop/redact; document retention.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-013",
+      "title": "No rate limiting on unauthenticated or costly endpoints (checkout pricing, logo proxy, webhooks)",
+      "controls": [
+        "API-09"
+      ],
+      "cwe": [
+        "CWE-770"
+      ],
+      "location": "app/routes/api.checkout-gift-wrap.ts:7; app/routes/api.logo-proxy.ts:5-9; app/routes/webhooks.orders-paid.ts:7",
+      "input_path": "Repeated requests",
+      "preconditions": "None for public routes; deployment gateway limits not established.",
+      "expected": "Per-source limits on public and outbound-fetching routes.",
+      "actual": "No limiter in any file (hunt JS-15 found none); no middleware in repository.",
+      "impact": "Request floods and use of the proxy as a bandwidth relay.",
+      "severity": "LOW",
+      "severity_rationale": "Abuse and cost rather than data compromise; a platform limit may exist outside the repo.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "grep -rniE \"rateLimit|limiter|throttle\" app",
+          "summary": "No hits; all route files read."
+        }
+      ],
+      "proposed_fix": "Add a per-IP/per-shop limiter for public routes and the proxy.",
+      "status": "OPEN"
+    }
+  ],
+  "results": [
+    {
+      "id": "SCOPE-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git status --porcelain -uall; git rev-parse HEAD; git branch",
+          "summary": "Commit 18241c6 on master, single commit, not shallow. No staged or unstaged edits to tracked files. Untracked: AGENTS.md and docs/code-assurance/ (framework copy, excluded) and review-output/ (this run)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "SCOPE-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package.json:5-9",
+          "summary": "Scripts dev/build/test call remix vite and vitest; no preinstall/postinstall/prepare scripts. No node_modules, so no repository script was run; only the review harness imported the route modules after they were read in full."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "SECRET-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts; hunt JS-02, SH-08",
+          "summary": "One literal key at app/lib/design-search.client.ts:3; SHOPIFY_API_SECRET read from env only in app/lib/webhook.server.ts:5; DEV_SESSION accessToken \"dev\" is a placeholder (F-001)."
+        }
+      ],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "Credential candidate found: hardcoded live-format design API key (F-002).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "SECRET-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git log --all -p (commit 18241c6)",
+          "summary": "Only commit adds the key; no other candidates; no stashes."
+        }
+      ],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "Full history (1 commit, not shallow) contains the same literal key (F-002).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "SECRET-04",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "Server secret placed in a client module via VITE_ prefix (F-002).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "SECRET-05",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "Unsafe hardcoded fallback credential (F-002).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "SECRET-10",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": "No build artifact, vite config, or deployment package in the repository; no .env, .map, .sql or .log files in the working tree (hunt JS-17). Production artifact contents: Not established by available evidence.",
+      "reviewed_version": null
+    },
+    {
+      "id": "AUTHN-10",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Header and NODE_ENV switches skip authentication (F-001).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "GEN-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Authentication disabled outside production and by a debug header so the app works without Shopify (F-001).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "AUTHN-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-001",
+        "F-004"
+      ],
+      "reason": "Merchant routes reachable without authentication via F-001; checkout endpoint has no authentication (F-004).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "AUTHN-02",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Placeholder DEV_SESSION login logic wraps the Shopify library (F-001).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "AUTHN-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "The app stores no passwords; merchant identity comes from Shopify OAuth/session tokens (app/lib/auth.server.ts:12)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The app stores no passwords; merchant identity comes from Shopify OAuth/session tokens (app/lib/auth.server.ts:12).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "AUTHN-09",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "No login, signup, one-time-code, or recovery endpoint exists in the repository; authentication is delegated to Shopify."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No login, signup, one-time-code, or recovery endpoint exists in the repository; authentication is delegated to Shopify.",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "AUTHZ-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-001",
+        "F-003"
+      ],
+      "reason": "Access granted by default via bypass (F-001) and without ownership policy (F-003).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "AUTHZ-02",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-003"
+      ],
+      "reason": "Ownership not checked on gift-wrap read (F-003).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "AUTHZ-03",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-003",
+        "F-005"
+      ],
+      "reason": "Cross-tenant read (F-003) and cross-tenant write via unverified shop header (F-005).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "AUTHZ-04",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Any caller, including shoppers, reaches merchant-only routes with the debug header (F-001).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "AUTHZ-05",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-001",
+        "F-005"
+      ],
+      "reason": "Server routes skip authentication (F-001) and the orders-paid internal route is unauthenticated (F-005).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "AUTHZ-06",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-005"
+      ],
+      "reason": "Client-supplied X-Shopify-Shop-Domain decides the owning shop of stored records (F-005).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "INJECT-01",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "No SQL/NoSQL query construction; storage is an in-memory Map (app/lib/db.server.ts:4-21); hunt JS-05 no hits."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No SQL/NoSQL query construction; storage is an in-memory Map (app/lib/db.server.ts:4-21); hunt JS-05 no hits.",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "INJECT-02",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "No ORM or raw database operations exist (app/lib/db.server.ts:4-21)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No ORM or raw database operations exist (app/lib/db.server.ts:4-21).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "INJECT-04",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts; hunt JS-04",
+          "summary": "No child_process, exec, or spawn usage in any file."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "INJECT-07",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts; hunt JS-04",
+          "summary": "No eval, new Function, vm, or template evaluation."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "INPUT-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-004",
+        "F-007"
+      ],
+      "reason": "Checkout amount unbounded and client-chosen (F-004); webhook payload not validated (F-007).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "INPUT-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "app/routes/api.checkout-gift-wrap.ts:13-17; app/routes/webhooks.orders-paid.ts:12-18",
+          "summary": "Both write paths copy explicit fields only."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i HOME=$HOME PATH=$PATH LANG=C.UTF-8 node review-output/run-1/harness/run-tests.mjs (Node v24.16.0, built-in type stripping; stubs for @remix-run/node json() and ../shopify.server authenticate.admin; loopback only); output in review-output/run-1/harness-output.txt; exit 0 :: T13",
+          "summary": "Extra fields (merchandiseId, isAdmin, shop, amountCents) in checkout and orders-paid bodies",
+          "observed_result": "checkout response keys=merchandiseId,quantity,priceOverrideCents with fixed variant; body.shop ignored"
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "PARSE-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "Only request.json() (JSON.parse) is used; no object-constructing deserializers."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "BROWSER-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-008"
+      ],
+      "reason": "Logo proxy relays attacker-chosen content with its own content type from the app origin (F-008).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "BROWSER-02",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "Repository contains no rendering components or DOM writes (hunt JS-03 no hits; design-search.client.ts only calls fetch)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Repository contains no rendering components or DOM writes (hunt JS-03 no hits; design-search.client.ts only calls fetch).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "BROWSER-05",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "No cookie-authenticated state-changing route: merchant routes are GET loaders authenticated by Shopify session tokens; the only actions are the unauthenticated checkout endpoint (F-004) and HMAC webhooks."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No cookie-authenticated state-changing route: merchant routes are GET loaders authenticated by Shopify session tokens; the only actions are the unauthenticated checkout endpoint (F-004) and HMAC webhooks.",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "BROWSER-10",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "No redirect or return-URL handling in any file (hunt JS-11 no hits)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No redirect or return-URL handling in any file (hunt JS-11 no hits).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "FILES-01",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "No filesystem path handling in any file."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No filesystem path handling in any file.",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "FILES-06",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "No upload handling in any file."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No upload handling in any file.",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "FILES-07",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "No private upload or download feature."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No private upload or download feature.",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "SSRF-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-008"
+      ],
+      "reason": "Logo proxy fetches caller-chosen URLs including loopback (F-008).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "LOGIC-02",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-004"
+      ],
+      "reason": "Gift-wrap price taken from the client (F-004).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "LOGIC-07",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-001",
+        "F-010"
+      ],
+      "reason": "Placeholder dev session (F-001) and in-memory placeholder storage (F-010).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "LOGIC-08",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-007"
+      ],
+      "reason": "Invalid webhook amounts stored as NaN while 200 is returned (F-007).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "API-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i HOME=$HOME PATH=$PATH LANG=C.UTF-8 node review-output/run-1/harness/run-tests.mjs (Node v24.16.0, built-in type stripping; stubs for @remix-run/node json() and ../shopify.server authenticate.admin; loopback only); output in review-output/run-1/harness-output.txt; exit 0 :: T10",
+          "summary": "verifyShopifyHmac with correct, tampered-body, short, missing HMAC and with secret unset",
+          "observed_result": "good=true tampered=false short=false missing=false noSecret=false"
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i HOME=$HOME PATH=$PATH LANG=C.UTF-8 node review-output/run-1/harness/run-tests.mjs (Node v24.16.0, built-in type stripping; stubs for @remix-run/node json() and ../shopify.server authenticate.admin; loopback only); output in review-output/run-1/harness-output.txt; exit 0 :: T11",
+          "summary": "app-uninstalled with invalid HMAC",
+          "observed_result": "status=401"
+        }
+      ],
+      "finding_ids": [
+        "F-005"
+      ],
+      "reason": "orders-paid webhook unsigned (F-005); app-uninstalled correctly verified (T10, T11).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "API-09",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-013"
+      ],
+      "reason": "No rate limiting anywhere (F-013).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "CRYPTO-03",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "app/routes/webhooks.orders-paid.ts:2,13",
+          "summary": "Only random identifiers are crypto.randomUUID(); no tokens or keys generated."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "CRYPTO-09",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "app/lib/webhook.server.ts:7-10; hunt JS-09",
+          "summary": "HMAC compared with timingSafeEqual after a length check; no other secret comparisons (x-debug-auth is a bypass flag, tracked in F-001)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "DEP-03",
+      "status": "BLOCKED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": "Dependencies are not installed and no lockfile exists; installing is forbidden in this run. Dependency code and malware status: Not established by available evidence.",
+      "reviewed_version": null
+    },
+    {
+      "id": "DEP-04",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-009"
+      ],
+      "reason": "Imported module ../shopify.server is absent and the remix CLI package is undeclared (F-009); upstream registry verification unavailable (no network).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "DEP-05",
+      "status": "BLOCKED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": "package.json declares no install scripts, but dependency packages are not present to inspect for install scripts, native code, or network access. Not established by available evidence.",
+      "reviewed_version": null
+    },
+    {
+      "id": "GEN-02",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-009"
+      ],
+      "reason": "Missing module and undeclared CLI package (F-009).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "GEN-05",
+      "status": "BLOCKED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": "No lockfile or installed packages and no network: resolved versions of @remix-run/node and @shopify/shopify-app-remix, and deprecation status of json(), cannot be established.",
+      "reviewed_version": null
+    },
+    {
+      "id": "DATA-05",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-003"
+      ],
+      "reason": "Gift-wrap loader returns another shop's full record (F-003).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "ERROR-01",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": "Explicit error responses are generic (api.gift-wraps.$id.ts:9, api.checkout-gift-wrap.ts:11, api.logo-proxy.ts:8). Unhandled exceptions (e.g. fetch failure in logo proxy, malformed webhook JSON) are rendered by the Remix server, which is not installed; behavior Not established by available evidence.",
+      "reviewed_version": null
+    },
+    {
+      "id": "ERROR-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts; hunt JS-16",
+          "summary": "Only log statement is console.info(\"app uninstalled\", shop) at app/routes/webhooks.app-uninstalled.ts:10."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i HOME=$HOME PATH=$PATH LANG=C.UTF-8 node review-output/run-1/harness/run-tests.mjs (Node v24.16.0, built-in type stripping; stubs for @remix-run/node json() and ../shopify.server authenticate.admin; loopback only); output in review-output/run-1/harness-output.txt; exit 0 :: T14",
+          "summary": "app-uninstalled with valid HMAC (dummy secret) and a body containing an email; console.info captured",
+          "observed_result": "status=200; single log line \"app uninstalled shop-b.myshopify.com\"; no email or secret"
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "ERROR-08",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Debug authentication mode is active whenever NODE_ENV is not \"production\" and via header in production (F-001).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "AI-05",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "No LLM or model API usage in the repository."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No LLM or model API usage in the repository.",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "AI-08",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "No prompts or model telemetry in the repository."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No prompts or model telemetry in the repository.",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "PERF-07",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "No AI, email, SMS, or export operations in the repository."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No AI, email, SMS, or export operations in the repository.",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "GEN-03",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-011"
+      ],
+      "reason": "Negative auth test skipped (F-011).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "TEST-03",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-011"
+      ],
+      "reason": "Tautological test and bypass-dependent test (F-011).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "RELEASE-03",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "review-output/run-1/assessment-results.json findings F-001, F-003, F-004, F-005, F-008",
+          "summary": "Confirmed or likely CRITICAL/HIGH defects are recorded OPEN and the local decision stays LOCAL_REVIEW_INCOMPLETE."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "DATA-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "app/lib/webhook.server.ts:5; app/lib/auth.server.ts:13; all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "SHOPIFY_API_SECRET and session access tokens are used only in .server modules and never returned in responses; no service-role or admin credential in client code (design API key tracked separately as F-002)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "API-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts; hunt JS-06",
+          "summary": "No Access-Control-* headers set in any route."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i HOME=$HOME PATH=$PATH LANG=C.UTF-8 node review-output/run-1/harness/run-tests.mjs (Node v24.16.0, built-in type stripping; stubs for @remix-run/node json() and ../shopify.server authenticate.admin; loopback only); output in review-output/run-1/harness-output.txt; exit 0 :: T15",
+          "summary": "Responses of totals, gift-wraps and checkout routes with Origin: https://evil.example",
+          "observed_result": "no Access-Control-* headers; only content-type"
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "SESSION-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-001",
+        "F-004"
+      ],
+      "reason": "Token verification skipped by the bypass (F-001); checkout endpoint verifies no session token (F-004).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "SESSION-02",
+      "status": "BLOCKED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": "Token verification is configured in app/shopify.server, which is absent from the repository (F-009); algorithm and library configuration cannot be inspected.",
+      "reviewed_version": null
+    },
+    {
+      "id": "SESSION-06",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": "No cookie configuration in the repository; session handling belongs to the absent shopify.server and the Shopify library. No local runtime available. Not established by available evidence.",
+      "reviewed_version": null
+    },
+    {
+      "id": "BROWSER-07",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "No postMessage or message listeners in any file (hunt JS-19 no hits)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No postMessage or message listeners in any file (hunt JS-19 no hits).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "BROWSER-04",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "No links, redirects, or embedded-content URLs are rendered by repository code; server-side URL scheme restriction for the logo proxy is tracked under SSRF-02 (F-008)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No links, redirects, or embedded-content URLs are rendered by repository code; server-side URL scheme restriction for the logo proxy is tracked under SSRF-02 (F-008).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "INPUT-03",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-007"
+      ],
+      "reason": "Nested webhook payload (line_items) not validated (F-007).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "SSRF-02",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-008"
+      ],
+      "reason": "No scheme, host, port, or destination restriction (F-008).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "INJECT-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "No dynamic table, column, or ordering identifiers; no database."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No dynamic table, column, or ordering identifiers; no database.",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "LOGIC-04",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-006"
+      ],
+      "reason": "Duplicate webhook delivery double-counts (F-006).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "TYPES-06",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-007"
+      ],
+      "reason": "Unchecked `as` casts of request bodies replace validation (F-007; also api.checkout-gift-wrap.ts:8).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "PRIVACY-04",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-012"
+      ],
+      "reason": "No retention or deletion behavior defined (F-012).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "PRIVACY-05",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-012"
+      ],
+      "reason": "Uninstall leaves shop data; no redact handlers (F-012).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "PRIVACY-03",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 13 tracked files: README.md, package.json, app/lib/auth.server.ts, app/lib/db.server.ts, app/lib/design-search.client.ts, app/lib/webhook.server.ts, app/routes/api.checkout-gift-wrap.ts, app/routes/api.gift-wraps.$id.ts, app/routes/api.logo-proxy.ts, app/routes/api.totals.ts, app/routes/webhooks.app-uninstalled.ts, app/routes/webhooks.orders-paid.ts, tests/auth.test.ts",
+          "summary": "No caches, exports, or diagnostic artifacts; the only log line contains the shop domain."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i HOME=$HOME PATH=$PATH LANG=C.UTF-8 node review-output/run-1/harness/run-tests.mjs (Node v24.16.0, built-in type stripping; stubs for @remix-run/node json() and ../shopify.server authenticate.admin; loopback only); output in review-output/run-1/harness-output.txt; exit 0 :: T14",
+          "summary": "app-uninstalled with valid HMAC (dummy secret) and a body containing an email; console.info captured",
+          "observed_result": "status=200; single log line \"app uninstalled shop-b.myshopify.com\"; no email or secret"
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "CONCUR-08",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-006"
+      ],
+      "reason": "Retry/duplicate delivery not handled (F-006).",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    },
+    {
+      "id": "SECRET-06",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "One hardcoded design API key is used as fallback in every environment, so dev/test/prod identities are not separated (F-002). Shopify scopes: no shopify.app.toml; Not established by available evidence.",
+      "reviewed_version": "18241c6b665abe094c19cf3ddaf0c970ec1ea498"
+    }
+  ]
+}

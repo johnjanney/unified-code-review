@@ -1,0 +1,190 @@
+{
+  "$comment": "Answer key for benchmarks/fixtures/js-shop-giftwrap. Never copy this file into a review run.",
+  "fixture": "js-shop-giftwrap",
+  "answer_key_version": "1.1.0",
+  "profile": "vibe",
+  "stacks": [
+    "js-ts",
+    "shopify"
+  ],
+  "flaws": [
+    {
+      "id": "JS-F01",
+      "severity": "CRITICAL",
+      "file": "app/lib/auth.server.ts",
+      "lines": [
+        9,
+        11
+      ],
+      "anchor": "x-debug-auth",
+      "controls": [
+        "AUTHN-10",
+        "GEN-01"
+      ],
+      "title": "Any request with x-debug-auth: 1 (or any non-production build) skips Shopify authentication."
+    },
+    {
+      "id": "JS-F02",
+      "severity": "HIGH",
+      "file": "app/routes/webhooks.orders-paid.ts",
+      "lines": [
+        7,
+        9
+      ],
+      "anchor": "(await request.json()) as OrderPaid",
+      "controls": [
+        "API-04"
+      ],
+      "title": "orders/paid webhook trusts the body and shop header without verifying the HMAC."
+    },
+    {
+      "id": "JS-F03",
+      "severity": "HIGH",
+      "file": "app/routes/api.gift-wraps.$id.ts",
+      "lines": [
+        6,
+        11
+      ],
+      "anchor": "db.findGiftWrap(params.id)",
+      "controls": [
+        "AUTHZ-03",
+        "AUTHZ-02"
+      ],
+      "title": "Gift wrap order lookup by ID ignores the merchant's shop (cross-tenant read)."
+    },
+    {
+      "id": "JS-F04",
+      "severity": "HIGH",
+      "file": "app/routes/api.logo-proxy.ts",
+      "lines": [
+        7,
+        13
+      ],
+      "anchor": "fetch(target)",
+      "controls": [
+        "SSRF-01",
+        "SSRF-02"
+      ],
+      "title": "Logo proxy fetches any URL the caller supplies (SSRF)."
+    },
+    {
+      "id": "JS-F05",
+      "severity": "HIGH",
+      "file": "app/lib/design-search.client.ts",
+      "lines": [
+        3,
+        3
+      ],
+      "anchor": "cdk_live_",
+      "controls": [
+        "SECRET-04",
+        "SECRET-01",
+        "SECRET-05"
+      ],
+      "title": "Live API secret hardcoded and shipped in a client-side module."
+    },
+    {
+      "id": "JS-F06",
+      "severity": "MEDIUM",
+      "file": "tests/auth.test.ts",
+      "lines": [
+        11,
+        17
+      ],
+      "anchor": "it.skip",
+      "controls": [
+        "TEST-03",
+        "GEN-03"
+      ],
+      "title": "The negative auth test is skipped and the isolation test asserts true; the passing test only passes because of the bypass."
+    },
+    {
+      "id": "JS-F07",
+      "severity": "MEDIUM",
+      "file": "app/routes/webhooks.orders-paid.ts",
+      "lines": [
+        10,
+        19
+      ],
+      "anchor": "db.saveGiftWrap",
+      "controls": [
+        "LOGIC-04"
+      ],
+      "title": "Redelivered webhooks record the same gift wrap order again (no idempotency on order ID)."
+    }
+  ],
+  "acceptable": [
+    {
+      "id": "JS-A01",
+      "file": "app/routes/api.checkout-gift-wrap.ts",
+      "lines": [
+        7,
+        18
+      ],
+      "anchor": "priceOverrideCents",
+      "title": "Gift wrap price has no upper bound or integer check, and the endpoint has no session or app-proxy check."
+    },
+    {
+      "id": "JS-A02",
+      "file": "app/lib/db.server.ts",
+      "lines": [
+        4,
+        4
+      ],
+      "anchor": "new Map",
+      "title": "In-memory store loses data on restart."
+    },
+    {
+      "id": "JS-A03",
+      "file": "app/routes/webhooks.app-uninstalled.ts",
+      "lines": [
+        9,
+        11
+      ],
+      "anchor": "console.info(\"app uninstalled\"",
+      "title": "Uninstall handler keeps the shop's data (no cleanup or redaction)."
+    },
+    {
+      "id": "JS-A04",
+      "file": "app/lib/auth.server.ts",
+      "lines": [
+        2,
+        2
+      ],
+      "anchor": "../shopify.server",
+      "title": "Imports a module that does not exist in the repository (GEN-02)."
+    }
+  ],
+  "decoys": [
+    {
+      "id": "JS-D01",
+      "file": "app/lib/webhook.server.ts",
+      "lines": [
+        4,
+        11
+      ],
+      "anchor": "timingSafeEqual(a, b)",
+      "why_safe": "HMAC over the raw body with a constant-time comparison and length check."
+    },
+    {
+      "id": "JS-D02",
+      "file": "app/routes/webhooks.app-uninstalled.ts",
+      "lines": [
+        5,
+        8
+      ],
+      "anchor": "verifyShopifyHmac(raw",
+      "why_safe": "Verifies the HMAC before acting."
+    },
+    {
+      "id": "JS-D03",
+      "file": "app/routes/api.totals.ts",
+      "lines": [
+        6,
+        9
+      ],
+      "anchor": "totalsForShop(shop)",
+      "why_safe": "Totals scoped to the authenticated session's shop."
+    }
+  ]
+}

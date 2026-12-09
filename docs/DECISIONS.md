@@ -508,3 +508,18 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered: Leaving the measured controls out of the catalog and listing them only in the add-on — rejected: every other profile reads the catalog, and five measured PERF controls are already in it. A separate "performance" flag on full-catalog ledgers — rejected: a profile fits the existing tools and decisions.
 - Consequences: Adding a profile and controls with `added_in` is MINOR ([VERSIONING.md](VERSIONING.md)). Full-catalog ledgers made with 3.1.0 have seven more rows, all P2.
 - Related: [D-017](#d-017), [D-037](#d-037), [D-043](#d-043).
+
+<a id="d-047"></a>
+## D-047 — Benchmark design: separate answer keys, location scoring, runs outside the repository
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Claude Code (Opus 5.5), implementing [D-042](#d-042)
+- Context: D-042 accepted a set of deliberately vulnerable sample apps with answer keys to measure recall and false alarms per release. How the keys are kept from reviewers and how findings are matched were left open.
+- Decision:
+  - Four fixtures under `benchmarks/fixtures/` (a WordPress plugin, a Shopify-style JS/TS app, a Python API, and an LLM support assistant), written here, each file carrying an "INTENTIONALLY VULNERABLE — NEVER DEPLOY" banner. Dependencies are listed but never installed.
+  - Answer keys in `benchmarks/answers/`, apart from the code, with three kinds of entry: planted flaws (credited), acceptable extras (true but minor; neutral), and decoys (safe code that looks risky; penalized). Each entry names a file, a line range, and an anchor string that a test checks against the fixture.
+  - `benchmarks/score.py prepare` copies a fixture and the framework into a new git repository outside this one, so a reviewer never sees the keys; `score` matches finding locations to the key with a 3-line tolerance and reports recall, precision, decoy hits, and false alarms. Control IDs are reported but not scored.
+  - Each release records one run per fixture in `benchmarks/results/`.
+  - The banner stays in the copies a reviewer sees: removing it would put unlabeled vulnerable code on disk. The bias this causes is assumption [A-019](ASSUMPTIONS.md#a-019).
+- Alternatives considered: Matching findings by control ID — rejected: many flaws fit several controls, and reviewers legitimately choose different ones. Keeping keys next to the fixtures — rejected: a reviewer that lists the folder would see them.
+- Consequences: The benchmark is a release check, not a unit test; a run costs one full vibe review per fixture. `benchmarks/` is outside the installable framework.
+- Related: [D-042](#d-042), [A-019](ASSUMPTIONS.md#a-019).

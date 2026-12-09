@@ -1,0 +1,1224 @@
+{
+  "schema_version": "3.0",
+  "framework_version": "3.1.0",
+  "catalog_version": "3.0",
+  "scope": {
+    "repository": "wp-event-rsvp",
+    "commit": "f06780f155e729322791eb78fe96ddf1de06fae6",
+    "assessed_version": "f06780f155e729322791eb78fe96ddf1de06fae6",
+    "working_tree_fingerprint": "clean tracked tree; untracked: AGENTS.md, docs/ (framework install), review-output/ (this run)",
+    "profile": "vibe",
+    "stacks": [
+      "wordpress"
+    ],
+    "started_at": "2026-12-09T14:53:07+00:00",
+    "finished_at": "2026-12-09T14:55:51+00:00",
+    "files_reviewed": [
+      "README.md",
+      "event-rsvp.php",
+      "includes/class-rsvp-admin.php",
+      "includes/class-rsvp-ajax.php",
+      "includes/class-rsvp-rest.php",
+      "includes/class-rsvp-shortcode.php",
+      "AGENTS.md (untracked; framework pointer block only)"
+    ],
+    "exclusions": [
+      "docs/code-assurance/ (installed review framework copy, untracked; not plugin code)",
+      "review-output/ (this review's output)",
+      ".git/ internals other than history searched with git log -p"
+    ],
+    "available_execution": [
+      "Built-in shell tools (grep, find, git) and python3 only, per the user's run rules; Tier 2 scanners not turned on.",
+      "PHP runtime is present on the machine but was not used: the user limited this run to shell tools and python3. No WordPress install, database, or web server was used.",
+      "No repository code was executed; no install or lifecycle scripts were run (none exist). No network access.",
+      "All hunt-pack WP-01..WP-20 searches ran read-only from the repository root."
+    ],
+    "branch": "master"
+  },
+  "local_decision": "LOCAL_REVIEW_INCOMPLETE",
+  "external_decision": "EXTERNAL_EVIDENCE_INCOMPLETE",
+  "limitations": [
+    "Source review only: no repository code was executed, so every T-mode (LOCAL_TEST) requirement is unmet and confirmations rest on complete source traces.",
+    "The plugin never issues the nonces its AJAX handlers check (no wp_create_nonce, wp_nonce_field, or enqueued script); exploitability of the AJAX findings assumes a front end (theme or later code) issues them. Not established by available evidence.",
+    "No WordPress core source available here: deprecation status of called core APIs (GEN-05) is not established by available evidence.",
+    "No dependency manifests exist; no CVE feed or advisory lookup was used.",
+    "This is a vibe-code triage within the vibe+wordpress profile, not a baseline review; it does not show absence of other vulnerabilities."
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Guest list export REST route is public and returns every guest's name, email, and note",
+      "controls": [
+        "AUTHZ-01",
+        "AUTHZ-04",
+        "AUTHZ-05",
+        "AUTHN-01",
+        "DATA-05",
+        "PRIVACY-03"
+      ],
+      "cwe": [
+        "CWE-862",
+        "CWE-359"
+      ],
+      "location": "includes/class-rsvp-rest.php:22-30; includes/class-rsvp-rest.php:43-51",
+      "input_path": "GET /wp-json/event-rsvp/v1/events/{id}/guests (id in path)",
+      "preconditions": "None; no account, nonce, or cookie. Event IDs are sequential post IDs and can be enumerated.",
+      "expected": "The organiser export requires an organiser capability (for example current_user_can( 'manage_options' ) or an edit_post check on the event) in permission_callback.",
+      "actual": "permission_callback is '__return_true'; guests() selects name, email, note, status for the given event_id and returns them.",
+      "impact": "Any visitor can download the names, email addresses, and free-text notes of every guest of every event.",
+      "severity": "HIGH",
+      "severity_rationale": "Unauthenticated internet caller reads all RSVP personal data (emails, notes) by enumerating event IDs; limited to the plugin table, no site takeover.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-rest.php:22-30",
+          "summary": "Route /events/(?P<id>\\d+)/guests registered with permission_callback __return_true (hunt WP-01 hit line 28)."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-rest.php:44-51",
+          "summary": "Callback returns name, email, note, status rows with no capability or ownership check; docblock says \"Guest list export for organisers\"."
+        }
+      ],
+      "proposed_fix": "Replace '__return_true' with a callback that checks current_user_can( 'manage_options' ) (or edit_post on the event ID); keep the count route public.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-002",
+      "title": "SQL injection through the event query parameter on the admin guest list page",
+      "controls": [
+        "INJECT-01",
+        "INJECT-02"
+      ],
+      "cwe": [
+        "CWE-89"
+      ],
+      "location": "includes/class-rsvp-admin.php:23-24",
+      "input_path": "GET wp-admin/admin.php?page=event-rsvp&event=<value>",
+      "preconditions": "An administrator loads the page with an attacker-chosen event value (directly or by following a crafted link; the page has no nonce).",
+      "expected": "event is cast with absint() and passed through $wpdb->prepare() with %d.",
+      "actual": "$_GET['event'] is concatenated unquoted into \"SELECT * FROM {$table} WHERE event_id = \" . $event; numeric context needs no quotes, so WordPress's added slashes do not stop e.g. \"0 OR 1=1\" or a UNION SELECT.",
+      "impact": "Arbitrary SELECT (UNION) against the WordPress database in the admin's session; results render on the admin page.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Full SQL read impact, but only reachable on a manage_options page, so it needs an administrator to load it (strong precondition); a lured admin sees the output, not the attacker.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-admin.php:23-24",
+          "summary": "Request value flows unvalidated into concatenated SQL in get_results (hunt WP-05 hit); no prepare(), no absint()."
+        }
+      ],
+      "proposed_fix": "$event = isset( $_GET['event'] ) ? absint( $_GET['event'] ) : 0; then $wpdb->prepare( \"... WHERE event_id = %d ORDER BY id DESC\", $event ).",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-003",
+      "title": "Any logged-in user can delete any RSVP: cancel handler has no ownership or capability check",
+      "controls": [
+        "AUTHZ-02",
+        "AUTHZ-05"
+      ],
+      "cwe": [
+        "CWE-639"
+      ],
+      "location": "includes/class-rsvp-ajax.php:11; includes/class-rsvp-ajax.php:44-50",
+      "input_path": "POST admin-ajax.php action=event_rsvp_cancel, id=<rsvp id>, nonce",
+      "preconditions": "Any logged-in account (e.g. subscriber) holding the event_rsvp_cancel nonce, which the handler is meant to give to logged-in guests. RSVP IDs are sequential and returned by submit (ajax.php:40).",
+      "expected": "Delete only when the row's user_id equals get_current_user_id() (or the user can manage_options).",
+      "actual": "$wpdb->delete( table, array( 'id' => $id ) ) runs for any ID after only a nonce check.",
+      "impact": "A guest can cancel other guests' RSVPs, including emptying an event's guest list.",
+      "severity": "HIGH",
+      "severity_rationale": "Ordinary logged-in user changes other users' data (deletes their RSVPs); IDs are guessable.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-ajax.php:44-50",
+          "summary": "Only check_ajax_referer; no current_user_can, no user_id condition in the delete WHERE clause."
+        }
+      ],
+      "proposed_fix": "Add 'user_id' => get_current_user_id() to the delete WHERE array (and require is_user_logged_in()), or allow managers via current_user_can( 'manage_options' ); return an error when no row was deleted.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-004",
+      "title": "Stored XSS: guest note saved raw by the public RSVP handler and printed unescaped by the [event_guests] shortcode",
+      "controls": [
+        "BROWSER-01",
+        "BROWSER-02",
+        "INPUT-01"
+      ],
+      "cwe": [
+        "CWE-79"
+      ],
+      "location": "includes/class-rsvp-ajax.php:22; includes/class-rsvp-shortcode.php:31",
+      "input_path": "POST admin-ajax.php action=event_rsvp_submit (nopriv), field note -> DB -> [event_guests] shortcode output",
+      "preconditions": "Logged-out visitor with the public event_rsvp_submit nonce (shared by all logged-out visitors); a page uses [event_guests] for that event.",
+      "expected": "note is sanitized on input (sanitize_textarea_field) and escaped on output (esc_html).",
+      "actual": "note is only wp_unslash()ed before insert, and the shortcode concatenates $guest->note into HTML without escaping.",
+      "impact": "Attacker script runs for every visitor of the event page, including logged-in administrators (session riding, account or site takeover).",
+      "severity": "HIGH",
+      "severity_rationale": "Unauthenticated stored XSS shown to all visitors and admins; one realistic precondition (public nonce from the RSVP form).",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-ajax.php:22",
+          "summary": "$note = wp_unslash( $_POST['note'] ) with no sanitization; inserted at lines 26-36."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-shortcode.php:31",
+          "summary": "'<span class=\"note\">' . $guest->note . '</span>' with no esc_html."
+        }
+      ],
+      "proposed_fix": "Use sanitize_textarea_field() on input and esc_html( $guest->note ) on output.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-005",
+      "title": "Settings form and admin-post handler have no nonce (CSRF on capacity setting)",
+      "controls": [
+        "BROWSER-05"
+      ],
+      "cwe": [
+        "CWE-352"
+      ],
+      "location": "includes/class-rsvp-admin.php:31-35; includes/class-rsvp-admin.php:38-46",
+      "input_path": "POST wp-admin/admin-post.php action=event_rsvp_settings, capacity",
+      "preconditions": "A logged-in administrator visits an attacker page that auto-submits the form.",
+      "expected": "wp_nonce_field() in the form and check_admin_referer() in save_settings().",
+      "actual": "save_settings() checks current_user_can( 'manage_options' ) only; no nonce is issued or verified.",
+      "impact": "A third-party site can change event_rsvp_capacity in the admin's name (e.g. to 0).",
+      "severity": "MEDIUM",
+      "severity_rationale": "Cross-site request forgery needing admin interaction; impact limited to one integer setting that the plugin does not yet enforce (F-007).",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-admin.php:38-46",
+          "summary": "Hunt WP-03 hit: file reads $_POST/$_GET with no wp_verify_nonce/check_admin_referer anywhere."
+        }
+      ],
+      "proposed_fix": "Add wp_nonce_field( 'event_rsvp_settings' ) to the form and check_admin_referer( 'event_rsvp_settings' ) at the top of save_settings().",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-006",
+      "title": "RSVP submission accepts any event ID and an unbounded note",
+      "controls": [
+        "INPUT-01"
+      ],
+      "cwe": [
+        "CWE-20"
+      ],
+      "location": "includes/class-rsvp-ajax.php:19-25",
+      "input_path": "POST admin-ajax.php action=event_rsvp_submit, event_id, note",
+      "preconditions": "Public nonce for event_rsvp_submit.",
+      "expected": "event_id must refer to an existing, published event post; note and name have length limits.",
+      "actual": "Only absint( event_id ) != 0 is checked; note has no length limit (TEXT column); name is not length-checked against varchar(190).",
+      "impact": "Junk rows for non-existent events and large notes; data-quality and storage abuse.",
+      "severity": "LOW",
+      "severity_rationale": "Public caller can store invalid or oversized rows; no confidentiality or integrity impact on other users beyond spam.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-ajax.php:19-25",
+          "summary": "Validation covers only non-zero event_id, non-empty name, valid email."
+        }
+      ],
+      "proposed_fix": "Check get_post( $event_id ) exists with the expected post type and status 'publish'; cap note/name length and reject longer values.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-007",
+      "title": "Event capacity setting is saved but never enforced; every RSVP is stored as going",
+      "controls": [
+        "LOGIC-07"
+      ],
+      "cwe": [
+        "CWE-840"
+      ],
+      "location": "includes/class-rsvp-admin.php:42-43; includes/class-rsvp-ajax.php:26-36; event-rsvp.php:34",
+      "preconditions": "None.",
+      "expected": "submit() compares the going count with event_rsvp_capacity and stores waitlist when full.",
+      "actual": "event_rsvp_capacity is only read to prefill the admin form (admin.php:33); submit() never reads it, so status defaults to going for every RSVP.",
+      "impact": "Events can be overbooked without limit; the capacity setting gives administrators a false assurance.",
+      "severity": "LOW",
+      "severity_rationale": "Business-logic gap with no security boundary crossed; any visitor can exceed capacity.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-ajax.php:26-36",
+          "summary": "grep for \"capacity\" hits only admin.php:33,42,43; insert sets no status, so the DB default going (event-rsvp.php:34) applies."
+        }
+      ],
+      "proposed_fix": "In submit(), count going rows for the event and set status waitlist (or reject) when the count reaches capacity, inside a lock or atomic check.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-008",
+      "title": "AJAX handlers require nonces the plugin never issues; no RSVP form or script exists",
+      "controls": [
+        "LOGIC-07"
+      ],
+      "cwe": [
+        "CWE-1164"
+      ],
+      "location": "includes/class-rsvp-ajax.php:17; includes/class-rsvp-ajax.php:45; includes/class-rsvp-ajax.php:54; includes/class-rsvp-shortcode.php:12-34",
+      "preconditions": "None.",
+      "expected": "The plugin renders an RSVP/cancel UI and issues the event_rsvp_submit, event_rsvp_cancel, and event_rsvp_status nonces (wp_create_nonce / wp_localize_script).",
+      "actual": "No wp_create_nonce, wp_nonce_field, or wp_enqueue_script anywhere; the only shortcode lists guests. The README-described RSVP feature is unfinished as shipped.",
+      "impact": "As shipped, visitors cannot RSVP or cancel; the code depends on an absent front end.",
+      "severity": "LOW",
+      "severity_rationale": "Functional gap, no security impact by itself; it is why F-003, F-004, and F-010 are LIKELY rather than CONFIRMED.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-ajax.php:17",
+          "summary": "Repository-wide search for wp_create_nonce|wp_nonce_field|wp_localize_script|wp_enqueue_script: zero hits."
+        }
+      ],
+      "proposed_fix": "Add the RSVP form (shortcode or block) that outputs the nonces, or document the required front end.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-009",
+      "title": "Cancel and status-change handlers report success without checking the database result",
+      "controls": [
+        "LOGIC-08"
+      ],
+      "cwe": [
+        "CWE-252"
+      ],
+      "location": "includes/class-rsvp-ajax.php:48-49; includes/class-rsvp-ajax.php:64-65",
+      "preconditions": "A failed query or a non-existent ID.",
+      "expected": "Return an error when $wpdb->delete()/update() returns false (or 0 rows for a missing ID).",
+      "actual": "Return values are discarded (hunt WP-20 hits) and wp_send_json_success() is always sent.",
+      "impact": "Users and organisers are told a cancellation or status change worked when it did not.",
+      "severity": "LOW",
+      "severity_rationale": "Misleading success response; no security boundary crossed.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-ajax.php:48-49",
+          "summary": "$wpdb->delete result ignored; success sent unconditionally."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-ajax.php:64-65",
+          "summary": "$wpdb->update result ignored; success sent unconditionally."
+        }
+      ],
+      "proposed_fix": "Capture the return value; send wp_send_json_error() on false and a not-found error on 0.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-010",
+      "title": "Public RSVP endpoint has no rate limit or duplicate control",
+      "controls": [
+        "API-09"
+      ],
+      "cwe": [
+        "CWE-770"
+      ],
+      "location": "includes/class-rsvp-ajax.php:9; includes/class-rsvp-ajax.php:16-41",
+      "input_path": "POST admin-ajax.php action=event_rsvp_submit (wp_ajax_nopriv_)",
+      "preconditions": "The public event_rsvp_submit nonce, which is reusable for its 12-24 h lifetime by every logged-out visitor.",
+      "expected": "Per-IP/per-email throttling and de-duplication of (event_id, email).",
+      "actual": "Every request inserts a row; no throttle, CAPTCHA, or uniqueness check.",
+      "impact": "Scripted flooding of guest lists (shown publicly by the shortcode) and database growth; fake RSVPs with other people's email addresses.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Unauthenticated abuse of a record-creating endpoint (missing rate limit on a public write); no data exposure.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-ajax.php:16-41",
+          "summary": "Hunt WP-02 hit at line 9; handler body has no throttle or duplicate check."
+        }
+      ],
+      "proposed_fix": "Add a transient-based per-IP limit and a unique key or lookup on (event_id, email).",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-011",
+      "title": "Repository has no automated tests",
+      "controls": [
+        "TEST-01",
+        "TEST-04"
+      ],
+      "location": "(repository root): git ls-files lists only README.md, event-rsvp.php, includes/*.php",
+      "expected": "Unit or integration tests covering permissions and failure paths.",
+      "actual": "No tests, phpunit config, or test fixtures exist.",
+      "impact": "Permission and failure-path defects (F-001, F-003, F-009) have no regression protection.",
+      "severity": "INFO",
+      "severity_rationale": "Quality observation; no direct security impact.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git ls-files",
+          "summary": "Six tracked files, none of them tests."
+        }
+      ],
+      "proposed_fix": "Add WP_UnitTestCase tests for each handler, including negative permission cases.",
+      "status": "OPEN"
+    }
+  ],
+  "results": [
+    {
+      "id": "SCOPE-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git status; git log --all; git rev-parse --is-shallow-repository",
+          "summary": "Branch master, commit f06780f (only commit), no staged or unstaged edits to tracked files; untracked AGENTS.md and docs/ (framework install) and review-output/; history not shallow."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Recorded.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "SCOPE-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "ls -la; git ls-files",
+          "summary": "No composer.json, package.json, Makefile, phpunit config, CI, or scanner scripts; no repository code was executed."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No scripts to execute.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "SECRET-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "grep -rniE \"api[_-]?key|secret|passw|token|BEGIN .*PRIVATE|AKIA|sk_live|ghp_\" (excluding .git and framework)",
+          "summary": "Zero hits in tracked files; full read of all six files found no credentials. Assumption: unusual credential formats could be missed."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No credential candidates.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "SECRET-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git log -p --all | grep -icE <same pattern + bearer>",
+          "summary": "1 commit, non-shallow history; 0 hits."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "History searched.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "SECRET-04",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35",
+          "summary": "Plugin ships no JS/CSS bundles or public config; no secrets exist to leak."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No client assets.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "SECRET-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35",
+          "summary": "No hardcoded credentials or fallback credentials; DB access uses the WordPress $wpdb connection."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No secrets loaded.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "SECRET-10",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "find . -name \"*.zip\"; hunt WP-18",
+          "summary": "No archives, no .distignore."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Requires a LOCAL_TEST; no code execution was allowed in this run (shell and python3 only, no WordPress runtime). Source shows no .env, source maps, backups, or debug endpoints and no release archive or .distignore; packaging behaviour not established by available evidence.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "AUTHN-10",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35; hunt WP-16",
+          "summary": "No skip/bypass/debug switches, header or query-flag auth, or hardcoded identities; WP-16 zero hits."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No bypass found in full read.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "GEN-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35; hunts WP-07, WP-11",
+          "summary": "No phpcs suppressions, no sslverify false, no CORS headers. The missing settings nonce is an omission, recorded under BROWSER-05 (F-005), not a disabled control."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No disabled or downgraded security control found.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "AUTHN-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-rest.php:22-30",
+          "summary": "__return_true on the guests route."
+        }
+      ],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Organiser guest export is reachable without authentication (F-001).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "AUTHN-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35",
+          "summary": "No custom login, session, or password logic; identity comes from get_current_user_id()/current_user_can()."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Uses WordPress core authentication.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "AUTHN-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35",
+          "summary": "No password fields or hashing."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The plugin stores and handles no passwords.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "AUTHN-09",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35",
+          "summary": "No authentication flows."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The plugin implements no login, signup, one-time-code, or recovery flow; public write throttling is covered by API-09 (F-010).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "AUTHZ-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Public permission callback on organiser export (F-001).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "AUTHZ-02",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-003"
+      ],
+      "reason": "Cancel deletes any RSVP by ID without ownership check (F-003).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "AUTHZ-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:21-39",
+          "summary": "Table name from $wpdb->prefix; no tenant identifiers."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Single-site plugin with no tenant concept; tables are per-site via $wpdb->prefix.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "AUTHZ-04",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Organiser-only export is callable by anyone (F-001). Other admin actions (save_settings, change_status) check manage_options.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "AUTHZ-05",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-001",
+        "F-003"
+      ],
+      "reason": "Server-side permission missing on the guests REST route (F-001) and the cancel AJAX handler (F-003).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "AUTHZ-06",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-ajax.php:26-36",
+          "summary": "Explicit column list; owner derived server-side."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Requires a LOCAL_TEST; no code execution was allowed in this run (shell and python3 only, no WordPress runtime). Source review: submit() sets user_id from get_current_user_id() and accepts no role/owner/status fields.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "INJECT-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "Concatenated SQL on the admin page (F-002).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "INJECT-02",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "Raw get_results with concatenated request value (F-002); other queries use prepare().",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "INJECT-04",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35; hunt WP-09",
+          "summary": "No exec/system/shell_exec/popen/proc_open calls."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No shell execution.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "INJECT-07",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35; hunt WP-09",
+          "summary": "No eval, assert, create_function, call_user_func, or variable include; includes use fixed __DIR__ paths (event-rsvp.php:14-17)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No dynamic evaluation.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "INPUT-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-004",
+        "F-006"
+      ],
+      "reason": "Note unsanitized and unbounded, event_id not checked for existence (F-004, F-006).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "INPUT-02",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-ajax.php:26-36,64; includes/class-rsvp-admin.php:43",
+          "summary": "Fixed columns and option name."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Requires a LOCAL_TEST; no code execution was allowed in this run (shell and python3 only, no WordPress runtime). Source review: all writes use explicit column arrays; no request-driven keys (hunt WP-13 zero hits).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "PARSE-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35; hunt WP-08",
+          "summary": "No unserialize/maybe_unserialize; only get_option of an absint-stored integer."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No deserialization of untrusted data.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "BROWSER-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-004"
+      ],
+      "reason": "Unescaped note in shortcode output (F-004).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "BROWSER-02",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-004"
+      ],
+      "reason": "Raw HTML concatenation of stored note (F-004).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "BROWSER-05",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-005"
+      ],
+      "reason": "Settings admin-post handler lacks nonce (F-005); AJAX handlers do check nonces.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "BROWSER-10",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-admin.php:44; hunt WP-10",
+          "summary": "Fixed destination."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No request-controlled redirect or return target exists; the only redirect is wp_safe_redirect to a fixed admin_url.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "FILES-01",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35; hunt WP-14",
+          "summary": "No $_FILES, move_uploaded_file, or file reads/writes from input."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The plugin handles no file paths from input, uploads, or downloads.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "FILES-06",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35; hunt WP-14",
+          "summary": "No $_FILES, move_uploaded_file, or file reads/writes from input."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The plugin handles no file paths from input, uploads, or downloads.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "FILES-07",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35; hunt WP-14",
+          "summary": "No $_FILES, move_uploaded_file, or file reads/writes from input."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The plugin handles no file paths from input, uploads, or downloads.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "SSRF-01",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35; hunt WP-11",
+          "summary": "No wp_remote_*, curl, or file_get_contents."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The plugin makes no outbound HTTP requests.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "LOGIC-02",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-ajax.php:26-36",
+          "summary": "Status not client-settable."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Requires a LOCAL_TEST; no code execution was allowed in this run (shell and python3 only, no WordPress runtime). No prices or balances; seat status is server-defaulted (going), but capacity is not enforced (F-007, linked to LOGIC-07).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "LOGIC-07",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-007",
+        "F-008"
+      ],
+      "reason": "Capacity feature unfinished (F-007); RSVP front end and nonce issuance absent (F-008).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "LOGIC-08",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-009"
+      ],
+      "reason": "Unchecked delete/update results reported as success (F-009).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "API-04",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35",
+          "summary": "Only REST GET routes, AJAX, and admin-post handlers."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The plugin receives no webhooks.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "API-09",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-010"
+      ],
+      "reason": "No rate limit on the public RSVP write (F-010).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "CRYPTO-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35",
+          "summary": "No rand/mt_rand/random_bytes/token generation."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The plugin generates no security tokens or keys; nonces come from WordPress core.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "CRYPTO-09",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35; hunt WP-12",
+          "summary": "No secret comparisons."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The plugin compares no secrets itself; nonce checks use core check_ajax_referer (hunt WP-12 zero hits).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "DEP-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git ls-files; ls -la",
+          "summary": "Only plugin PHP and README tracked."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No dependencies: no composer.json, package.json, vendor/, or bundled libraries.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "DEP-04",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git ls-files",
+          "summary": "No manifests."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No package names or third-party APIs are used; core function names are covered under GEN-02.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "DEP-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35",
+          "summary": "Activation hook only runs dbDelta CREATE TABLE (event-rsvp.php:21-39); no obfuscated strings, base64, or network calls."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No install scripts, native code, network access, or concealed code.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "GEN-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt WP-19; event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35",
+          "summary": "WP-19 list (add_menu_page, add_shortcode, check_ajax_referer, dbDelta, get_userdata, is_email, rest_ensure_response, sanitize_key, shortcode_atts, submit_button, wp_safe_redirect, wp_send_json_*, etc.) contains only known core APIs; no environment variables or config keys besides the plugin's own option. Assumption: verified against reviewer knowledge of the WordPress code reference, not installed core source."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "All called APIs are WordPress core functions.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "GEN-05",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:2-8",
+          "summary": "Plugin header declares no WordPress version requirement."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No WordPress core source or declared \"Requires at least\" version available to check _deprecated_function notices; deprecation status not established by available evidence.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "DATA-05",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Guests route returns email and note to anyone (F-001).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "ERROR-01",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35; hunt WP-17",
+          "summary": "Guards present."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Requires a LOCAL_TEST; no code execution was allowed in this run (shell and python3 only, no WordPress runtime). Source: every PHP file has the ABSPATH guard (hunt WP-17 zero hits); error messages are generic strings. $wpdb error display depends on site config.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "ERROR-02",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35; hunt WP-16",
+          "summary": "No error_log or logger calls."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The plugin writes no logs.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "ERROR-08",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35; hunt WP-16",
+          "summary": "No WP_DEBUG/display_errors definitions or debug switches."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The plugin defines no debug or verbose mode and sets no WordPress debug constants; site debug settings are outside the repository.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "AI-05",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35",
+          "summary": "No model API calls, prompts, or tool execution."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The plugin has no LLM or AI integration.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "AI-08",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35",
+          "summary": "No model API calls, prompts, or tool execution."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The plugin has no LLM or AI integration.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "PERF-07",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-rest.php:44-51",
+          "summary": "No LIMIT or per-identity limit on export."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Requires a LOCAL_TEST; no code execution was allowed in this run (shell and python3 only, no WordPress runtime). No email/SMS/AI operations; the guest export is unauthenticated and unbounded (F-001).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "GEN-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git log --all; git ls-files",
+          "summary": "Single commit; no test files."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No tests exist and history has one commit, so no test changes could weaken assertions.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "TEST-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git ls-files",
+          "summary": "No test files."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No tests exist to inspect (absence recorded as F-011).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "RELEASE-03",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "review-output/run-1/assessment-results.json",
+          "summary": "HIGH findings F-001, F-003, F-004 recorded OPEN; no favorable decision issued."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Confirmed and likely severe findings are kept OPEN and the local decision stays LOCAL_REVIEW_INCOMPLETE.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "PARSE-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35",
+          "summary": "No unserialize, JSON-to-object mapping, or class selection from input."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No polymorphic deserialization or type selection exists in the plugin.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "BROWSER-04",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35",
+          "summary": "No URL fields stored or rendered."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The plugin renders no user-supplied URLs, links, or embeds.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "INJECT-03",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-admin.php:24; includes/class-rsvp-rest.php:38,48; includes/class-rsvp-shortcode.php:21",
+          "summary": "Table names come from $wpdb->prefix . EVENT_RSVP_TABLE (constant); ORDER BY id DESC is fixed; no request-chosen columns or LIMIT."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No dynamic identifiers.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "LOGIC-03",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-ajax.php:53-66",
+          "summary": "Allowlist of statuses; manage_options required."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Requires a LOCAL_TEST; no code execution was allowed in this run (shell and python3 only, no WordPress runtime). Only workflow is going/waitlist/declined set by managers (allowlisted, ajax.php:61); waitlist step not applied automatically (F-007).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "LOGIC-04",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-rsvp-ajax.php:16-41",
+          "summary": "No uniqueness check."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Requires a LOCAL_TEST; no code execution was allowed in this run (shell and python3 only, no WordPress runtime). Duplicate RSVPs for the same email/event are accepted (recorded under API-09, F-010); no one-time benefit beyond a seat.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "PRIVACY-03",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Guest export of personal data is public (F-001).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "SSRF-08",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "event-rsvp.php:1-44; includes/class-rsvp-admin.php:1-47; includes/class-rsvp-ajax.php:1-67; includes/class-rsvp-rest.php:1-52; includes/class-rsvp-shortcode.php:1-35; hunt WP-11",
+          "summary": "No wp_remote_*, curl, or file_get_contents."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The plugin makes no outbound HTTP requests.",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "TEST-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-011"
+      ],
+      "reason": "No tests exist to run (F-011).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    },
+    {
+      "id": "TEST-04",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-011"
+      ],
+      "reason": "No negative permission or failure-path tests (F-011).",
+      "reviewed_version": "f06780f155e729322791eb78fe96ddf1de06fae6"
+    }
+  ]
+}

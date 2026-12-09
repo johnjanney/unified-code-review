@@ -110,6 +110,21 @@ class TestHuntPacks(unittest.TestCase):
                 self.assertTrue(kinds & {'Not a hit', 'Does not match'}, title)
 
 
+    def test_secondary_searches_added_after_the_benchmark(self):
+        """LLM-04 and JS-05 gained searches for forms the v3.1.0 benchmark showed they missed."""
+        def cmds_of(pack, hid):
+            body = dict(sections((h.FW / 'hunt-packs' / pack).read_text(encoding='utf-8')))
+            title = next(k for k in body if k.startswith(hid + ' '))
+            return [c[2] for c in commands(body[title]) if c[0].startswith('hunt')]
+        templ = cmds_of('llm.md', 'LLM-04')[1]
+        self.assertTrue(grep_matches(templ, 'const SYSTEM = `You are the support assistant.'))
+        self.assertTrue(grep_matches(templ, 'PROMPT_TEMPLATE = f"""Answer as {name}'))
+        self.assertFalse(grep_matches(templ, 'const SYSTEM_NAME = "support";'))
+        raw = cmds_of('js-ts.md', 'JS-05')[1]
+        self.assertTrue(grep_matches(raw, 'return db.prepare(String(args.sql)).all();'))
+        self.assertTrue(grep_matches(raw, 'await pool.query(req.body.sql);'))
+        self.assertFalse(grep_matches(raw, 'db.prepare("SELECT id FROM orders WHERE id = ?").get(id);'))
+
 
 BASH = shutil.which('bash')
 

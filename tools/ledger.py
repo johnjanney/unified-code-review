@@ -34,6 +34,14 @@ SEVERITY_ORDER = {'CRITICAL': 0, 'HIGH': 1, 'MEDIUM': 2, 'LOW': 3, 'INFO': 4}
 NOT_ESTABLISHED = 'Not established by available evidence.'
 
 
+def here(path):
+    """How to call a framework file from the current directory, for hints."""
+    try:
+        return os.path.relpath(path)
+    except ValueError:  # different drive on Windows
+        return str(path)
+
+
 def load(name):
     return json.loads((ROOT / name).read_text(encoding='utf-8'))
 
@@ -106,7 +114,7 @@ def cmd_init(args):
     out.write_text(json.dumps(ledger, indent=2) + '\n', encoding='utf-8')
     print(f'Created {out} ({len(ledger["results"])} control rows, framework {ledger["framework_version"]}).')
     if args.profile:
-        print(f'Profile {args.profile}: next, run `python3 tools/ledger.py next {out}`.')
+        print(f'Profile {args.profile}: next, run `python3 {here(Path(__file__))} next {out}`.')
     return 0
 
 
@@ -170,7 +178,7 @@ def cmd_next(args):
         todo = [i for i in todo if controls[i]['priority'] in args.priority]
     batch = todo[:args.batch]
     if not batch:
-        print('No NOT_TESTED controls left in this selection. Run `progress` and `report`.')
+        print(f'No NOT_TESTED controls left in this selection. Run `python3 {here(Path(__file__))} progress` and `report`.')
         return 0
     cats = {c['id']: c for c in catalog['categories']}
     print(f'# Next {len(batch)} of {len(todo)} NOT_TESTED controls. Format: ID [priority; modes] requirement')
@@ -323,7 +331,7 @@ def cmd_report(args):
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(text, encoding='utf-8')
-        print(f'Wrote {args.out}. Validate the ledger too: python3 validate_results.py {args.ledger}')
+        print(f'Wrote {args.out}. Validate the ledger too: python3 {here(ROOT / "validate_results.py")} {args.ledger}')
     else:
         sys.stdout.write(text)
     return 0

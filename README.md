@@ -4,7 +4,7 @@ A framework that guides an AI coding agent (Claude Code or Codex) through a secu
 
 ## Layout
 
-- [framework/](framework/) is the only folder a review uses: [FRAMEWORK.md](framework/FRAMEWORK.md) (start here), the [review request](framework/REVIEW-REQUEST.md), the [control catalog](framework/CONTROLS.md) and its [machine-readable source](framework/catalog/controls.json), [profiles](framework/catalog/profiles.json), [hunt packs](framework/hunt-packs/), [templates](framework/templates/), [tools](framework/tools/), and the [instruction pointer](framework/integrations/POINTER.md).
+- [framework/](framework/) is the only folder a review uses: [FRAMEWORK.md](framework/FRAMEWORK.md) (start here), the [review request](framework/REVIEW-REQUEST.md), the [control catalog](framework/CONTROLS.md) and its [machine-readable source](framework/catalog/controls.json), [profiles](framework/catalog/profiles.json), [hunt packs](framework/hunt-packs/), [templates](framework/templates/), [tools](framework/tools/), [format schemas](framework/schemas/), and the [agent integrations](framework/integrations/): the instruction pointer and the Claude Code and Codex kits.
 - [reference/](reference/) holds the research the catalog came from: the [Aikido task mappings](reference/AIKIDO-CROSSWALK.md), the [source register](reference/SOURCES.md), and earlier research. It is never installed into target repositories.
 - [tests/](tests/) is the standard-library test suite; [docs/](docs/) is project management for this repository.
 
@@ -18,7 +18,7 @@ git -C ~/tools/unified-code-review switch --detach vX.Y.Z
 python3 ~/tools/unified-code-review/framework/tools/install.py pointer /path/to/your/repo
 ```
 
-`pointer` adds a short block to the repository's AGENTS.md (and CLAUDE.md, if it has one) that tells the agent where the framework is. `install.py copy` puts a self-contained copy in the repository instead. See [INSTRUCTIONS.md](docs/INSTRUCTIONS.md) for a full walkthrough.
+`pointer` adds a short block to the repository's AGENTS.md (and CLAUDE.md, if it has one) that tells the agent where the framework is. `install.py copy` puts a self-contained copy in the repository instead. Optional kits make the agent enforce the review rules (no network or package installs, writes only to `review-output/`): `install.py kit claude /path/to/your/repo` for Claude Code (then `/ucr-review vibe wordpress js-ts`) or `install.py kit codex` (then `codex --profile ucr-review`). See [INSTRUCTIONS.md](docs/INSTRUCTIONS.md) for a full walkthrough.
 
 The tools need only Python 3 (standard library). The validator checks a results ledger's structure, required evidence fields, and unsupported completion claims:
 
@@ -26,7 +26,7 @@ The tools need only Python 3 (standard library). The validator checks a results 
 python3 ~/tools/unified-code-review/framework/tools/validate_results.py review-output/assessment-results.json
 ```
 
-It does not scan application code, establish evidence truth, or enforce agent behavior. A valid blank ledger is an incomplete assessment.
+It does not scan application code or establish evidence truth. A valid blank ledger is an incomplete assessment.
 
 Agent-led review can reproduce many review objectives. It cannot fully reproduce proprietary engines, current intelligence feeds, provider validation, remote monitoring, or runtime protection. Those limits are explicit.
 

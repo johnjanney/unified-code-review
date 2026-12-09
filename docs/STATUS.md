@@ -1,34 +1,43 @@
 # Status
 
-Last updated: 2026-12-09 · Current version: v2.2.0 (annotated tag on `main`) · Branch: `main`
+Last updated: 2026-12-09 · Current version: v3.0.0 (annotated tag on `main`) · Branch: `main`
 
 ## Summary
 
-- v2.2.0 (MINOR) completes the stack order set in [D-018](DECISIONS.md#d-018): hunt packs for Shopify apps, LLM API integrations, Rust and Tauri, and Python, each a stack of the vibe profile ([D-033](DECISIONS.md#d-033)).
-- LOGIC-08 (failures reported as success) joined the vibe core, with a hunt in the WordPress and JS/TS packs. Profile membership is version-aware, so completed 2.1.x triage ledgers stay valid ([D-032](DECISIONS.md#d-032)).
-- The new LLM, Rust/Tauri, and Python packs were tested only on invented code; the Shopify pack also ran read-only on the one owner-designated repository ([A-016](ASSUMPTIONS.md#a-016)).
-- Next: a macOS check, then v3.0.0.
+- v3.0.0 (MAJOR) delivers the scope accepted in [D-034](DECISIONS.md#d-034):
+  - Repository restructure with `framework/` and `reference/`, and a central install at `~/tools/unified-code-review` with `install.py` pointer/copy/check ([R-16](PROJECT-UPDATE-BRIEF.md#r-16--restructure-the-repository-v300--f-10), [D-035](DECISIONS.md#d-035)).
+  - Generated `CONTROLS.md`, templates, and stats via `tools/build.py` ([R-14](PROJECT-UPDATE-BRIEF.md#r-14--single-source-of-truth-plus-generated-views-v300--f-09)).
+  - Alternative evidence modes (`all`/`any`) and six corrected controls ([R-13](PROJECT-UPDATE-BRIEF.md#r-13--fix-the-evidence-mode-model-v300--f-07), [D-036](DECISIONS.md#d-036)).
+  - Ledger schema 3.0 with profile-sized ledgers, the P0+P1 completion gate, V5, and `ledger.py upgrade` for 2.x ledgers ([R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08), [D-017](DECISIONS.md#d-017), [D-037](DECISIONS.md#d-037)).
+  - Claude Code and Codex kits via `install.py kit` ([R-10](PROJECT-UPDATE-BRIEF.md#r-10--enforcement-kits-for-claude-code-and-codex-v300--f-04), [D-038](DECISIONS.md#d-038)).
+- The first real triage ledger converts cleanly.
+- Next: a macOS check, and running the kits in both agents ([A-017](ASSUMPTIONS.md#a-017)).
 
 ## Current release contents
 
-- **Controls:** 298 across 36 categories (264 original master IDs, 23 added in 2.0, 11 added in 2.1.0). Priorities: P0 39 · P1 238 · P2 21.
-- **Mappings:** 178 Aikido tasks in `AIKIDO-CROSSWALK.md`.
-- **Profiles:** 5. Baseline, change, release, and incident/high-risk are prose in FRAMEWORK.md; vibe-code triage is machine-readable in `profiles.json` (56 core controls; stacks `wordpress` +7, `js-ts` +12, `shopify` +6, `llm` +9, `rust-tauri` +9, `python` +11).
-- **Hunt packs:** 6. `php-wordpress.md` (WP-01–WP-20), `js-ts.md` (JS-01–JS-20), `shopify.md` (SH-01–SH-11), `llm.md` (LLM-01–LLM-10), `rust-tauri.md` (RT-01–RT-12), `python.md` (PY-01–PY-13).
-- **Templates:** 2. `templates/FINDING-TEMPLATE.md`, `templates/REPORT-TEMPLATE.md`.
-- **Tools:** 3. `validate_results.py`, `tools/catalog.py`, `tools/ledger.py`.
-- **Tests:** 102 (`python3 -m unittest discover -s tests`).
-- **Schemas:** catalog 2.0, ledger 2.0, profiles 1.1, framework 2.2.0.
+- **Controls:** 298 across 36 categories (287 original, 11 added in 2.1.0). Priorities: P0 39 · P1 238 · P2 21.
+- **Mappings:** 178 Aikido tasks in `reference/AIKIDO-CROSSWALK.md`.
+- **Profiles:** 5, all in `framework/catalog/profiles.json`. Baseline, change, release, and incident cover all 298 controls; vibe has 56 core controls plus six stacks (`wordpress` +7, `js-ts` +12, `shopify` +6, `llm` +9, `rust-tauri` +9, `python` +11).
+- **Hunt packs:** 6, in `framework/hunt-packs/`: `php-wordpress.md` (WP-01–WP-20), `js-ts.md` (JS-01–JS-20), `shopify.md` (SH-01–SH-11), `llm.md` (LLM-01–LLM-10), `rust-tauri.md` (RT-01–RT-12), `python.md` (PY-01–PY-13).
+- **Templates:** 4 in `framework/templates/`: `FINDING-TEMPLATE.md`, `REPORT-TEMPLATE.md`, and two generated ledger templates.
+- **Tools:** 5 in `framework/tools/`: `validate_results.py`, `catalog.py`, `ledger.py`, `build.py`, `install.py`.
+- **Agent kits:** 2 (Claude Code, Codex) in `framework/integrations/`.
+- **Tests:** 125 (`python3 -m unittest discover -s tests`).
+- **Schemas:** catalog 3.0, ledger 3.0, profiles 2.0, framework 3.0.0. JSON Schema documents are in `framework/schemas/`.
 
 ## In progress
 
-- **v3.0.0** on branch `feat/v3.0.0` (not released): scope accepted in [D-034](DECISIONS.md#d-034). Order: restructure (R-16), generated views (R-14), evidence modes (R-13), ledger schema v3 with V5 and the converter (R-15), agent kits (R-10), install script, docs, release.
+- None.
 
 ## Next up (ordered)
 
-1. **macOS check:** run the hunt packs and the tools on a Mac ([A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
-2. **First real review per new stack:** calibrate the LLM, Rust/Tauri, and Python packs on real code when the owner designates a repository ([A-016](ASSUMPTIONS.md#a-016)).
-3. **v3.0.0** (MAJOR): evidence-mode fixes ([R-13](PROJECT-UPDATE-BRIEF.md#r-13--fix-the-evidence-mode-model-v300--f-07)), a single source with generated views ([R-14](PROJECT-UPDATE-BRIEF.md#r-14--single-source-of-truth-plus-generated-views-v300--f-09)), ledger schema v3 with profile-sized ledgers and the P0+P1 gate ([R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08), [D-017](DECISIONS.md#d-017)), the repository restructure and central install ([R-16](PROJECT-UPDATE-BRIEF.md#r-16--restructure-the-repository-v300--f-10), [D-016](DECISIONS.md#d-016)), enforcement kits ([R-10](PROJECT-UPDATE-BRIEF.md#r-10--enforcement-kits-for-claude-code-and-codex-v300--f-04)), and V5.
+1. **macOS check:** run the tools, hunts, and install on a Mac ([A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
+2. **Run the kits in Claude Code and Codex** on WSL and macOS, checking `/permissions` and `/sandbox` ([A-017](ASSUMPTIONS.md#a-017)).
+3. **First real review per new stack:** calibrate the LLM, Rust/Tauri, and Python packs on real code when the owner designates a repository ([A-016](ASSUMPTIONS.md#a-016)).
+4. **v3.1.0:**
+   - Optional local scanner tier ([R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01), [D-015](DECISIONS.md#d-015)).
+   - Benchmark corpus ([R-18](PROJECT-UPDATE-BRIEF.md#r-18--benchmark-corpus-v310)).
+   - Performance coverage ([R-17](PROJECT-UPDATE-BRIEF.md#r-17--expand-performance-coverage-v310--f-11)), blocked on [Q-05](OPENQUESTIONS.md#q-05).
 
 ## Blocked
 
@@ -39,24 +48,44 @@ Last updated: 2026-12-09 · Current version: v2.2.0 (annotated tag on `main`) ·
 
 ## Known issues
 
-- **Validator:** V1–V4 fixed (V3 and V4 in 2.1.0). Open: V5 `finding_ids` not cross-checked and FAIL needs no linked finding (v3.0.0); V6 every ledger still lists every control up to its version (v3.0.0). V7: `package-validation.json` `validator_checks_passed` remains unreproducible.
-- **F-01:** full reviews rarely reach "complete" (gate fix decided in [D-017](DECISIONS.md#d-017), ships in v3.0.0). The vibe profile decision is the interim answer for a fast review.
-- **F-07:** evidence-mode mismatches (v3.0.0).
-- **F-09:** catalog copies are still hand-maintained (controls.json, CONTROLS.md, template, package counts); tests catch drift; generation planned (R-14).
-- Resolved in 2.1.0: F-02 (agents pointed at `tools/catalog.py`), F-03 (vibe-code controls and packs), F-08 (finding and severity model), F-15 (wording).
+- **Agent kits:**
+  - In Codex, limiting writes to `review-output/` is an instruction in the skill, not a sandbox rule.
+  - In Claude Code, deny rules match command text and can be evaded; the sandbox is the real barrier ([D-038](DECISIONS.md#d-038)).
+- **Resolved in 3.0.0:**
+  - Validator V5 (finding links) and V6 (profile-sized ledgers).
+  - V7: `package-validation.json` was removed, and the counts are now generated in `catalog/stats.json`.
+  - F-01: the P0+P1 gate ([D-017](DECISIONS.md#d-017)).
+  - F-07: evidence modes ([D-036](DECISIONS.md#d-036)).
+  - F-09: `controls.json` and `profiles.json` are the only hand-edited catalog files.
+- **Resolved in 2.1.0:**
+  - F-02: agents pointed at `tools/catalog.py`.
+  - F-03: vibe-code controls and packs.
+  - F-08: finding and severity model.
+  - F-15: wording.
 
 ## Verification state
 
-- **Tests:** 102 passing on Python 3.10.12, WSL (2026-12-09).
-- **Compatibility:** the v2.0.1 template and a completed v2.0.1-style ledger validate under 2.1.0. A fuzz comparison with the v2.0.1 validator (about 10,000 mutated ledgers) found newly rejected ledgers only where decision values were invented or `framework_version` was invalid or newer than the catalog.
-- **Hunt packs:** every pattern compiles under `grep -E` and matches its invented examples (test); eight multi-step hunts run end to end on invented repositories. The WordPress, JS/TS, and Shopify packs ran read-only on one owner-designated repository with GNU grep 3.7 in a clean bash; the LLM, Rust/Tauri, and Python packs only on invented code. The repository was not modified, and nothing from it is in this repository.
-- **First real review (2026-12-09):** vibe triage with both stacks on the owner-designated repository; ledger valid, 24 PASS, 4 FAIL, 10 NOT_APPLICABLE, 33 BLOCKED (mostly local tests needing a WordPress test install). After the 2.1.1 fixes, JS-18 there went from 19 false alarms to none, and WP-19 lists only real WordPress, WooCommerce, and PHP functions.
-- **INSTRUCTIONS.md walkthrough:** install, ledger init, catalog, next, progress, fingerprint, validate, report, and a hunt ran on WSL in a throwaway repository (2026-12-09).
+- **Tests:** 125 passing on Python 3.10.12, WSL (2026-12-09).
+- **Compatibility:**
+  - The real 2.1.0 triage ledger converts with `ledger.py upgrade` to a valid schema 3.0 ledger (71 profile rows plus 4 reviewed outside the profile).
+  - Other 2.x ledgers are refused, with a pointer to the converter.
+  - Before the schema change, the generated baseline template was byte-identical to the hand-made one.
+- **Agent kits:** tested as files only (install, settings merge, frontmatter) in a throwaway home folder. Not yet run in either agent ([A-017](ASSUMPTIONS.md#a-017)).
+- **Hunt packs:**
+  - Every pattern compiles under `grep -E` and matches its invented examples (tested).
+  - Eight multi-step hunts run end to end on invented repositories.
+  - The WordPress, JS/TS, and Shopify packs also ran read-only on one owner-designated repository, with GNU grep 3.7 in a clean bash. The LLM, Rust/Tauri, and Python packs ran only on invented code.
+  - The designated repository was not modified, and nothing from it is in this repository.
+- **First real review (2026-12-09):** vibe triage with both stacks on the owner-designated repository.
+  - The ledger is valid: 24 PASS, 4 FAIL, 10 NOT_APPLICABLE, 33 BLOCKED. Most BLOCKED controls need local tests that require a WordPress test install.
+  - After the 2.1.1 fixes, JS-18 there went from 19 false alarms to none, and WP-19 lists only real WordPress, WooCommerce, and PHP functions.
+- **INSTRUCTIONS.md walkthrough (2026-12-09):** pointer, copy, check, both kits, ledger init/next/progress/validate/report, fingerprint, and upgrade ran on WSL in a throwaway repository and home folder.
 - **Platforms:** WSL/Linux ✓; macOS ✗ (not tested; see [A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014)).
 - **Benchmark corpus:** none (planned for v3.1.0, [R-18](PROJECT-UPDATE-BRIEF.md#r-18--benchmark-corpus-v310)).
 
 ## Recent changes
 
+- **[3.0.0] (2026-12-09):** restructure and central install, generated catalog views, evidence modes, ledger schema 3 with the P0+P1 gate and V5, the 2.x converter, and Claude Code and Codex kits.
 - **[2.2.0] (2026-12-09):** Shopify, LLM, Rust/Tauri, and Python hunt packs and stacks; LOGIC-08 in the vibe core with WP-20 and JS-20; version-aware profile membership.
 - **[2.1.1] (2026-12-09):** JS-18 and WP-19 hunt fixes, "Choosing controls" guidance, three hunt tests.
 - **[2.1.0] (2026-12-09):** vibe-code release. See [CHANGELOG.md](CHANGELOG.md).

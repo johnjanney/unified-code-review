@@ -1,6 +1,6 @@
 # Decisions
 
-Last updated: 2026-12-09 · Framework version: 2.2.0
+Last updated: 2026-12-09 · Framework version: 3.0.0
 
 This file is an append-only log of significant decisions made by the coding agent or the owner about this framework, with the reasoning, so later sessions don't reopen them. Never edit an Accepted entry's decision text. Supersede it with a new entry. Log a decision when it changes behavior, schema, policy, or structure, or when a reasonable maintainer could have chosen differently.
 

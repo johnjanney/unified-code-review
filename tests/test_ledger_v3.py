@@ -261,6 +261,26 @@ class TestFindingStructure(unittest.TestCase):
 
 
 
+
+class TestProgressGate(unittest.TestCase):
+    def test_progress_lists_p0_and_p1_local_controls_and_hint_paths_are_readable(self):
+        import contextlib, importlib.util, io, os, tempfile
+        spec = importlib.util.spec_from_file_location('ledger_tool_gate', h.FW / 'tools' / 'ledger.py')
+        ledger = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ledger)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'l.json')
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                ledger.main(['init', '--profile', 'vibe', '--out', path])
+            self.assertNotIn('../..', out.getvalue())
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                ledger.main(['progress', path])
+            vibe = ledger.profile_ids(PROFILES, 'vibe', [], catalog=h.CATALOG)
+            gate = [i for i in vibe if h.CONTROLS[i]['priority'] in ('P0', 'P1') and h.is_local(h.CONTROLS[i])]
+            self.assertIn(f'P0/P1 local controls blocking completion: {len(gate)}', out.getvalue())
+
 class TestSchemaDocuments(unittest.TestCase):
     """framework/schemas/*.schema.json document the formats; keep them in step with the catalog."""
 

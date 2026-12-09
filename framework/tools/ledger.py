@@ -49,10 +49,14 @@ version_tuple = V.parse_version
 
 def here(path):
     """How to call a framework file from the current directory, for hints."""
-    try:
+    path = os.path.abspath(path)
+    cwd = os.getcwd()
+    if path == cwd or path.startswith(cwd + os.sep):
         return os.path.relpath(path)
-    except ValueError:  # different drive on Windows
-        return str(path)
+    home = os.path.expanduser('~')
+    if path.startswith(home + os.sep):
+        return '~' + path[len(home):]
+    return path
 
 
 def load(name):
@@ -188,8 +192,10 @@ def cmd_progress(args):
     done = c['PASS'] + c['NOT_APPLICABLE']
     print(f'{label}: {done}/{len(ids)} controls done (PASS or NOT_APPLICABLE)')
     print('  ' + ', '.join(f'{s} {n}' for s, n in c.items()))
-    open_p0 = [i for i in ids if controls[i]['priority'] == 'P0' and rows[i].get('status') not in DONE]
-    print(f'  P0 not done: {len(open_p0)}' + (f' ({", ".join(open_p0[:12])}{" ..." if len(open_p0) > 12 else ""})' if open_p0 else ''))
+    gate = [i for i in ids if controls[i]['priority'] in V.GATE_PRIORITIES and V.is_local(controls[i])
+            and rows[i].get('status') not in DONE]
+    print(f'  P0/P1 local controls blocking completion: {len(gate)}'
+          + (f' ({", ".join(gate[:12])}{" ..." if len(gate) > 12 else ""})' if gate else ''))
     fs = findings_of(ledger)
     if fs:
         by = collections.Counter((f.get('severity', '?'), f.get('status', '?')) for f in fs)

@@ -1,5 +1,5 @@
 # Assumptions
-Last updated: 2026-12-09 · Framework version: 2.2.0
+Last updated: 2026-12-09 · Framework version: 3.0.0
 
 This file records every place where the coding agent proceeded on an assumption because the specification didn't answer the question. That way the owner can confirm or overturn each one. The agent adds an entry *at the moment* it makes an assumption, not afterward.
 

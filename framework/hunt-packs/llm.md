@@ -1,6 +1,6 @@
 # Hunt pack: LLM API integrations
 
-Framework 2.2.0. Covers code that calls a large language model: hosted APIs (Anthropic,
+Framework 3.0.0. Covers code that calls a large language model: hosted APIs (Anthropic,
 OpenAI, Google Gemini, OpenRouter, and other OpenAI-compatible endpoints), SDK wrappers
 (Vercel AI SDK, LangChain, LlamaIndex), agents with tools, and retrieval (RAG). Searches
 cover JavaScript / TypeScript, Python, and PHP, so the pack works for a web app, a Python

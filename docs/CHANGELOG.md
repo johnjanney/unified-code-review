@@ -1,10 +1,12 @@
 # Changelog
-Last updated: 2026-12-09 · Framework version: 2.1.1 (see [VERSIONING.md](VERSIONING.md))
+Last updated: 2026-12-09 · Framework version: 3.0.0 (see [VERSIONING.md](VERSIONING.md))
 
 All notable changes to this framework are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versioning: SemVer 2.0.0 (see [VERSIONING.md](VERSIONING.md))
 
 ## [Unreleased]
+
+## [3.0.0] - 2026-12-09
 ### Changed
 - **BREAKING:** repository restructured ([R-16](PROJECT-UPDATE-BRIEF.md#r-16--restructure-the-repository-v300--f-10), [D-035](DECISIONS.md#d-035)). Everything a review uses is under `framework/`: `catalog/` (controls.json, profiles.json, stats.json, formerly package-validation.json), `hunt-packs/`, `templates/` (now with assessment-template.json), `tools/` (now with validate_results.py), and `integrations/POINTER.md`, which replaces AGENTS.append.md and CLAUDE.append.md. Research moved to `reference/` (AIKIDO-CROSSWALK.md, SOURCES.md, the former `references/`).
 - **BREAKING:** ledger schema 3.0 ([R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08), [D-037](DECISIONS.md#d-037)): ledgers record `catalog_version` and hold rows for their profile's controls only; profiles.json (schema 2.0) defines `baseline`, `change`, `release`, and `incident` as full-catalog profiles; completion needs every P0 and P1 local control PASS or NOT_APPLICABLE and no OPEN CRITICAL or HIGH finding ([D-017](DECISIONS.md#d-017)); P2 no longer blocks. V5: every FAIL links an existing finding. Catalog `schema_version` 3.0.
@@ -14,6 +16,12 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 - **BREAKING:** catalog views are generated ([R-14](PROJECT-UPDATE-BRIEF.md#r-14--single-source-of-truth-plus-generated-views-v300--f-09)). `framework/tools/build.py` writes CONTROLS.md, `templates/assessment-template.json`, the new `templates/assessment-template-vibe.json`, and `catalog/stats.json` from controls.json; `--check` reports stale files. CONTROLS.md's introduction and the INTEL/SURFACE notes now live in controls.json (`catalog_intro`, category `note`). stats.json drops its historical, non-derivable fields and adds counts by priority and by `added_in`. New test `tests/test_generated_in_sync.py`.
 - **BREAKING:** install is a central copy per machine at `~/tools/unified-code-review` ([D-016](DECISIONS.md#d-016)); new `framework/tools/install.py` (`pointer`, `copy`, `check`) writes a marker-delimited pointer into AGENTS.md and CLAUDE.md or makes a self-contained copy.
 - Docs: owner accepted the v3.0.0 scope (R-10, R-13–R-16, V5, a 2.x-to-v3 ledger converter); D-034 recorded.
+
+### Fixed
+- `ledger.py progress` lists the P0 and P1 local controls that block completion under the 3.0 gate (it listed only P0), and tool hints show framework paths as `~/...` or absolute instead of long `../../` chains when the framework is outside the current folder.
+
+### Documentation
+- INSTRUCTIONS.md, ARCHITECTURE.md, and VERSIONING.md rewritten for the 3.0.0 layout, install, kits, ledger schema 3, and the P0+P1 gate; FRAMEWORK.md, REVIEW-REQUEST.md, and the finding and report templates describe the new gate and V5. New assumption [A-017](ASSUMPTIONS.md#a-017) (kits untested in the agents themselves).
 
 ## [2.2.0] - 2026-12-09
 ### Added
@@ -98,7 +106,8 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/johnjanney/unified-code-review/compare/v2.2.0...v3.0.0
 [2.2.0]: https://github.com/johnjanney/unified-code-review/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/johnjanney/unified-code-review/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/johnjanney/unified-code-review/compare/v2.0.1...v2.1.0

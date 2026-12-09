@@ -1,6 +1,6 @@
 # Review report template
 
-Framework 2.1.0. `python3 tools/ledger.py report LEDGER.json` fills in this structure from
+`python3 tools/ledger.py report LEDGER.json` fills in this structure from
 the ledger. When writing a report by hand, keep the section order and headings so reports
 from different reviews can be compared. Fill every section; write "None." rather than
 deleting one.

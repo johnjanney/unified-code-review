@@ -1,6 +1,6 @@
 # Versioning
 
-Last updated: 2026-12-09 · Framework version: 2.2.0
+Last updated: 2026-12-09 · Framework version: 3.0.0
 
 ## 1. Scheme
 
@@ -16,6 +16,10 @@ A major bump to the ledger schema forces a corresponding major bump to the frame
 | --- | --- | --- |
 | 2.0.0 | 2.0 | 2.0 |
 | 2.0.1 | 2.0 | 2.0 |
+| 2.1.0 | 2.0 | 2.0 |
+| 2.1.1 | 2.0 | 2.0 |
+| 2.2.0 | 2.0 | 2.0 |
+| 3.0.0 | 3.0 | 3.0 |
 
 ## 3. Meaning of MAJOR, MINOR, and PATCH
 
@@ -33,6 +37,7 @@ The "API" of this framework consists of control IDs, evidence and status semanti
   - New optional ledger fields are introduced.
   - Stricter validation of data that was previously unchecked is enforced, provided no previously valid well-formed ledger is rejected.
   - *Note on catalog additions (since 2.1.0, [D-026](DECISIONS.md#d-026)):* a new control carries `added_in` with the release that adds it. The validator requires rows only for controls whose `added_in` is not newer than the ledger's `framework_version`, so older ledgers stay valid and adding a control is **MINOR**. A new control without `added_in` would invalidate older ledgers and would be **MAJOR**.
+  - *Note on profile additions (since 2.2.0, [D-032](DECISIONS.md#d-032)):* a control that joins a profile is listed in the profile's `joined` map with the release that adds it, so older ledgers keep their profile and the change is **MINOR**.
   - *Note on stricter validation:* a ledger is "well-formed" when it uses only the values FRAMEWORK.md defines (statuses, evidence kinds, decision values) and a valid `framework_version`. 2.1.0's decision-value check (V3) rejects only ledgers that were not well-formed in this sense ([A-013](ASSUMPTIONS.md#a-013)).
 - **PATCH:**
   - Wording clarifications that do not alter a requirement's meaning.
@@ -43,17 +48,19 @@ The "API" of this framework consists of control IDs, evidence and status semanti
 
 ## 4. Where the version lives
 
-The framework version number is declared in several locations across the repository:
-- `FRAMEWORK.md` ("Version **2.2.0**")
-- `assessment-template.json` (`framework_version`)
-- `controls.json` (`framework_version`; the validator compares ledgers against it)
-- `profiles.json` (`framework_version`)
-- The header line of each hunt pack in `hunt-packs/`
+The framework version number is declared in these places, all under `framework/`:
+- `FRAMEWORK.md` ("Version **3.0.0**")
+- `catalog/controls.json` (`framework_version`; the validator compares ledgers against it)
+- `catalog/profiles.json` (`framework_version`)
+- The header line of each hunt pack in `hunt-packs/` ("Framework 3.0.0.")
+- The generated files (`templates/assessment-template*.json`, `catalog/stats.json`, `CONTROLS.md`) take it from `controls.json` when `tools/build.py` runs
 - Git annotated tags
 
-`controls.json` `schema_version` and `assessment-template.json` `schema_version` are the **catalog** and **ledger** schema versions, not the framework version; they change only when those formats change (see the table above). `tests/test_catalog_consistency.py` checks that FRAMEWORK.md and the template agree, and `tests/test_catalog_tool.py` that profiles.json matches controls.json.
+`tests/test_catalog_consistency.py` checks that all hand-edited stamps agree, and `tests/test_generated_in_sync.py` that the generated files are current. `install.py copy` records the version and git description in `VERSION.json`, and `install.py check` compares a repository's copy or pointer with the central install.
 
-*Note on two-part vs three-part numbering:* Current internal labels use "2.0" (two-part). Starting with the first tagged release, version numbers adopt the strict three-part "2.0.0" SemVer form. A release checklist step ensures all version references agree prior to tagging.
+Three format versions are separate from the framework version and change only when their format does (MAJOR for an incompatible change): the ledger `schema_version` (3.0 since framework 3.0.0), the catalog `schema_version` in `controls.json` (3.0, recorded in each ledger as `catalog_version`), and the profiles `schema_version` in `profiles.json` (2.0). `framework/schemas/` describes each format.
+
+*Note on two-part vs three-part numbering:* labels before the first tagged release used "2.0" (two-part). Every tagged release uses the three-part form (`2.0.0`).
 
 ## 5. Tagging procedure
 
@@ -93,7 +100,7 @@ Features and controls are phased out responsibly:
 ## Release checklist
 
 - [ ] All unit tests pass (`python3 -m unittest discover -s tests`).
-- [ ] Version strings in `FRAMEWORK.md`, `controls.json`, and assessment templates agree.
+- [ ] Version strings in `framework/FRAMEWORK.md`, `framework/catalog/controls.json`, `framework/catalog/profiles.json`, and the hunt-pack headers agree, and `python3 framework/tools/build.py --check` passes.
 - [ ] [CHANGELOG.md](CHANGELOG.md) is updated, moving entries out of `[Unreleased]`.
 - [ ] [STATUS.md](STATUS.md) is updated to reflect the new version state.
 - [ ] Related entries in [DECISIONS.md](DECISIONS.md), [ASSUMPTIONS.md](ASSUMPTIONS.md), and [OPENQUESTIONS.md](OPENQUESTIONS.md) are closed or updated.

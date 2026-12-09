@@ -94,6 +94,12 @@ class TestTemplate(unittest.TestCase):
         framework = (h.FW / 'FRAMEWORK.md').read_text(encoding='utf-8')
         stamped = re.search(r'^Version \*\*([0-9.]+)\*\*', framework, re.M).group(1)
         self.assertEqual(h.TEMPLATE['framework_version'], stamped)
+        self.assertEqual(h.CATALOG['framework_version'], stamped)
+        self.assertEqual(h.load_json('catalog/profiles.json')['framework_version'], stamped)
+        for pack in sorted((h.FW / 'hunt-packs').glob('*.md')):
+            header = re.search(r'^Framework ([0-9.]+)\.', pack.read_text(encoding='utf-8'), re.M)
+            self.assertIsNotNone(header, pack.name)
+            self.assertEqual(header.group(1), stamped, pack.name)
 
 
 class TestAgentFacingText(unittest.TestCase):

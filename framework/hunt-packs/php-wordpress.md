@@ -1,6 +1,6 @@
 # Hunt pack: PHP + WordPress / WooCommerce
 
-Framework 2.2.0. Used with the `vibe` profile (`python3 tools/catalog.py --profile vibe --stack wordpress`),
+Framework 3.0.0. Used with the `vibe` profile (`python3 tools/catalog.py --profile vibe --stack wordpress`),
 or on its own during any full review.
 
 A hunt pack is a list of searches. A hit is a **lead**, not a finding. Every lead is

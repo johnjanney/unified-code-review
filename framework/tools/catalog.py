@@ -25,6 +25,28 @@ FILES = {'controls.json': FW / 'catalog' / 'controls.json',
          'assessment-template.json': FW / 'templates' / 'assessment-template.json'}
 
 
+
+LOCAL_MODES = frozenset('CTR')
+
+
+def mode_sets(check):
+    """(all, any) evidence modes of a control (R-13): every 'all' mode, plus one 'any' mode if listed."""
+    modes = check.get('modes')
+    if isinstance(modes, dict):
+        return list(modes.get('all') or []), list(modes.get('any') or [])
+    return list(modes or []), []
+
+
+def is_local(check):
+    """True when local evidence (code, tests, runtime) can satisfy the control."""
+    req, alt = mode_sets(check)
+    return set(req) <= LOCAL_MODES and (not alt or bool(set(alt) & LOCAL_MODES))
+
+
+def modes_text(check):
+    req, alt = mode_sets(check)
+    return ','.join(req + (['(' + ' or '.join(alt) + ')'] if alt else []))
+
 def load(name):
     return json.loads((FILES.get(name, FW / name)).read_text(encoding='utf-8'))
 
@@ -75,9 +97,9 @@ def compact(catalog, chosen, header):
     cats = {c['id']: c for c in catalog['categories']}
     lines = [f'# {header}: {len(chosen)} controls',
              '# Modes: C source review, T local test, R local runtime, E supplied external evidence, H human decision.',
-             '# PASS needs evidence for every listed mode. Format: ID [priority; modes] requirement', '']
+             '# PASS needs evidence for every listed mode, and for one mode in parentheses. Format: ID [priority; modes] requirement', '']
     for c in chosen:
-        lines.append(f"{c['id']} [{c['priority']}; {','.join(c['modes'])}] {c['requirement']}")
+        lines.append(f"{c['id']} [{c['priority']}; {modes_text(c)}] {c['requirement']}")
     lines += ['', '# Method by category']
     seen = []
     for c in chosen:

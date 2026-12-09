@@ -39,7 +39,18 @@ def template():
 def evidence_for(control_id):
     return [{'kind': MODE_KIND[m], 'reference': 'app/x.py:10-20', 'summary': 'checked',
              'observed_result': 'exit 0', 'captured_at': '2026-12-08', 'target': 'staging'}
-            for m in CONTROLS[control_id]['modes']]
+            for m in all_modes(CONTROLS[control_id])]
+
+
+def all_modes(check):
+    """Every mode a control names, required or alternative (R-13)."""
+    return list(check['modes']['all']) + list(check['modes']['any'])
+
+
+def is_local(check):
+    local = set('CTR')
+    req, alt = set(check['modes']['all']), set(check['modes']['any'])
+    return req <= local and (not alt or bool(alt & local))
 
 
 def passing_ledger():

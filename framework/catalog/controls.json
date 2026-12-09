@@ -4,7 +4,7 @@
   "title": "Unified agent-led security and quality framework",
   "catalog_intro": [
     "This is the single control catalog for the workflow in FRAMEWORK.md. It preserves the original 264 master IDs, adapts scanner-specific requirements to agent-led review, and adds objectives found in the Aikido material. The JSON preserves the original wording for comparison. No entry claims exact vendor rule equivalence.",
-    "Modes: **C** code/configuration inspection; **T** local tests; **R** running local application; **E** user-provided external evidence; **H** human decision. Multiple modes require the applicable evidence from each method. Satisfied source inspection does not replace a required test. Use NOT_APPLICABLE only with a reason. Missing evidence means BLOCKED or NOT_TESTED.",
+    "Modes: **C** code/configuration inspection; **T** local tests; **R** running local application; **E** user-provided external evidence; **H** human decision. Listed modes each need their own evidence; modes in parentheses are alternatives, and one of them is enough (for example `C,(E or H)`). Satisfied source inspection does not replace a required test. Use NOT_APPLICABLE only with a reason. Missing evidence means BLOCKED or NOT_TESTED.",
     "Priorities are proposed policy, not vendor severity: P0 severe security/data-loss risk if failed; P1 required security/correctness; P2 quality/hardening. Assess each actual finding by impact.",
     "PASS means the stated agent review criterion is supported in the recorded scope. It never means a proprietary scanner was reproduced or all vulnerabilities were eliminated. External unknowns remain separate, visible gaps even after local review passes."
   ],
@@ -440,9 +440,12 @@
       "id": "SCOPE-01",
       "category": "SCOPE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Record commit, branch, staged edits, unstaged edits, and untracked files.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -461,9 +464,12 @@
       "id": "SCOPE-02",
       "category": "SCOPE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "List languages, services, packages, generated files, submodules, and deployment targets.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -482,9 +488,12 @@
       "id": "SCOPE-03",
       "category": "SCOPE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Identify protected data, public entry points, roles, and trust boundaries.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -503,9 +512,12 @@
       "id": "SCOPE-04",
       "category": "SCOPE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Read project instructions and existing review configuration before choosing checks.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -524,9 +536,12 @@
       "id": "SCOPE-05",
       "category": "SCOPE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Inspect install, build, test, and scanner scripts before executing repository code.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -545,9 +560,12 @@
       "id": "SCOPE-06",
       "category": "SCOPE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Identify which languages and files the agent can inspect or test; record unsupported analysis.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -566,9 +584,12 @@
       "id": "SCOPE-07",
       "category": "SCOPE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Record inspected files, search scope, test commands, exclusions, timeouts, and incomplete work.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -587,9 +608,12 @@
       "id": "SCOPE-08",
       "category": "SCOPE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Check that exclusions do not hide application code, migrations, or agent configuration.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -608,9 +632,12 @@
       "id": "SCOPE-09",
       "category": "SCOPE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Keep full-repository and changed-code results separate.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -629,9 +656,12 @@
       "id": "SCOPE-10",
       "category": "SCOPE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Mark missing prerequisites or incomplete analysis as NOT_TESTED or BLOCKED.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -650,9 +680,12 @@
       "id": "SECRET-01",
       "category": "SECRET",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Search tracked files for credential candidates and inspect their use without exposing values.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -672,9 +705,12 @@
       "id": "SECRET-02",
       "category": "SECRET",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Inspect available Git history for credential candidates; record missing or shallow history.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -694,9 +730,12 @@
       "id": "SECRET-03",
       "category": "SECRET",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Inspect relevant untracked files and local build outputs for credential exposure.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -716,9 +755,12 @@
       "id": "SECRET-04",
       "category": "SECRET",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Keep server secrets out of browser bundles, mobile assets, and public configuration.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -738,9 +780,12 @@
       "id": "SECRET-05",
       "category": "SECRET",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Load secrets from approved stores; avoid hardcoded values and unsafe fallback credentials.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -760,9 +805,12 @@
       "id": "SECRET-06",
       "category": "SECRET",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Restrict credential permissions and separate development, test, and production identities.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -782,9 +830,15 @@
       "id": "SECRET-07",
       "category": "SECRET",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": [
+          "E",
+          "H"
+        ]
+      },
       "requirement": "Identify exposed credentials and record revocation or rotation evidence; do not change remote credentials without authorization.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -804,9 +858,12 @@
       "id": "SECRET-08",
       "category": "SECRET",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Review ignored paths, examples, fixtures, and suppression comments that can hide credential exposure.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -826,9 +883,12 @@
       "id": "DEP-01",
       "category": "DEP",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Inventory direct and transitive dependencies from every available manifest and lockfile.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -850,9 +910,12 @@
       "id": "DEP-02",
       "category": "DEP",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Include development, build, test, and deployment dependencies in the local inventory and review.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -874,9 +937,12 @@
       "id": "DEP-03",
       "category": "DEP",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Inspect available dependency code and local records for malicious behavior; preserve unresolved malware uncertainty.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -899,9 +965,12 @@
       "id": "DEP-04",
       "category": "DEP",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Check generated package names and APIs against available source and project records; mark unavailable upstream verification.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -923,9 +992,12 @@
       "id": "DEP-05",
       "category": "DEP",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Review install scripts, native code, network access, and unexplained concealed code.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -947,9 +1019,12 @@
       "id": "DEP-06",
       "category": "DEP",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Review registry, identity, version, and integrity declarations; record identity facts that need external verification.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -971,9 +1046,12 @@
       "id": "DEP-07",
       "category": "DEP",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Keep manifests and resolved lockfiles consistent.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -995,9 +1073,12 @@
       "id": "DEP-08",
       "category": "DEP",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Review available records for unsupported critical dependencies; do not guess current support status.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1019,9 +1100,12 @@
       "id": "DEP-09",
       "category": "DEP",
       "priority": "P2",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Compare available dependency licenses with project policy; record unknown or absent licenses.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1044,9 +1128,12 @@
       "id": "DEP-10",
       "category": "DEP",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Trace available dependency call paths and record unresolved paths or missing package source.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1068,10 +1155,13 @@
       "id": "AUTHN-01",
       "category": "AUTHN",
       "priority": "P0",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Require authentication on every protected entry point.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1091,9 +1181,12 @@
       "id": "AUTHN-02",
       "category": "AUTHN",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Use maintained authentication libraries or providers instead of placeholder login logic.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1112,10 +1205,13 @@
       "id": "AUTHN-03",
       "category": "AUTHN",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Store passwords with an approved password-hashing method.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1135,9 +1231,13 @@
       "id": "AUTHN-04",
       "category": "AUTHN",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T",
+          "H"
+        ],
+        "any": []
+      },
       "requirement": "Enforce multi-factor authentication where the account risk requires it.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1156,9 +1256,12 @@
       "id": "AUTHN-05",
       "category": "AUTHN",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Require appropriate reauthentication for sensitive account changes.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1177,9 +1280,12 @@
       "id": "AUTHN-06",
       "category": "AUTHN",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Prevent login and recovery responses from unnecessarily revealing account existence.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1198,9 +1304,12 @@
       "id": "AUTHN-07",
       "category": "AUTHN",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Reject expired, reused, or wrongly bound recovery tokens.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1219,9 +1328,12 @@
       "id": "AUTHN-08",
       "category": "AUTHN",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Test email changes, account linking, and disabled-account behavior.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1240,10 +1352,13 @@
       "id": "AUTHZ-01",
       "category": "AUTHZ",
       "priority": "P0",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Deny access by default unless an explicit policy permits the action.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1263,9 +1378,12 @@
       "id": "AUTHZ-02",
       "category": "AUTHZ",
       "priority": "P0",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Check ownership for reads, writes, deletes, and exports.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1284,9 +1402,12 @@
       "id": "AUTHZ-03",
       "category": "AUTHZ",
       "priority": "P0",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Prevent one tenant from using another tenant identifier to access data.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1305,9 +1426,12 @@
       "id": "AUTHZ-04",
       "category": "AUTHZ",
       "priority": "P0",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Prevent ordinary users from invoking administrator actions.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1326,10 +1450,13 @@
       "id": "AUTHZ-05",
       "category": "AUTHZ",
       "priority": "P0",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Enforce permissions on the server, including background and internal routes.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1349,9 +1476,12 @@
       "id": "AUTHZ-06",
       "category": "AUTHZ",
       "priority": "P0",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Reject client-supplied role or owner fields that attempt to grant privileges.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1370,9 +1500,12 @@
       "id": "AUTHZ-07",
       "category": "AUTHZ",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Protect private file links and static resources with equivalent access checks.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1391,9 +1524,12 @@
       "id": "AUTHZ-08",
       "category": "AUTHZ",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Fail safely when a permission lookup or policy service fails.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1412,9 +1548,12 @@
       "id": "SESSION-01",
       "category": "SESSION",
       "priority": "P0",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Reject invalid signatures, wrong issuers, wrong audiences, and expired access tokens.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1434,9 +1573,12 @@
       "id": "SESSION-02",
       "category": "SESSION",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Restrict token algorithms and use maintained verification libraries.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1456,9 +1598,12 @@
       "id": "SESSION-03",
       "category": "SESSION",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Rotate session identifiers after login and privilege changes.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1478,9 +1623,12 @@
       "id": "SESSION-04",
       "category": "SESSION",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Invalidate sessions as required after logout, password reset, or account disablement.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1500,9 +1648,12 @@
       "id": "SESSION-05",
       "category": "SESSION",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Enforce idle and absolute session expiry appropriate to the application.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1522,10 +1673,13 @@
       "id": "SESSION-06",
       "category": "SESSION",
       "priority": "P1",
-      "modes": [
-        "C",
-        "R"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "R"
+        ],
+        "any": []
+      },
       "requirement": "Protect session cookies with appropriate Secure, HttpOnly, SameSite, and scope settings.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1546,9 +1700,12 @@
       "id": "SESSION-07",
       "category": "SESSION",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Keep session credentials out of URLs and unnecessary logs.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1568,9 +1725,12 @@
       "id": "SESSION-08",
       "category": "SESSION",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Test refresh-token rotation and replay controls where refresh tokens are used.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1590,10 +1750,13 @@
       "id": "INPUT-01",
       "category": "INPUT",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Validate types, lengths, ranges, and required fields on the server.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1613,9 +1776,12 @@
       "id": "INPUT-02",
       "category": "INPUT",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Reject unexpected writable fields and unsafe mass assignment.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1634,9 +1800,12 @@
       "id": "INPUT-03",
       "category": "INPUT",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Validate nested objects, arrays, and structured payloads.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1655,10 +1824,13 @@
       "id": "INPUT-04",
       "category": "INPUT",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Apply consistent parsing and normalization before security decisions.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1678,9 +1850,12 @@
       "id": "INPUT-05",
       "category": "INPUT",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Test empty, null, duplicate, Unicode, and boundary inputs.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1699,10 +1874,13 @@
       "id": "INPUT-06",
       "category": "INPUT",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Bound regular-expression work and other expensive validation.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1722,9 +1900,12 @@
       "id": "INPUT-07",
       "category": "INPUT",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Separate validated domain values from raw request data.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1743,9 +1924,12 @@
       "id": "INPUT-08",
       "category": "INPUT",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Reject conflicting or malformed representations consistently.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1764,9 +1948,12 @@
       "id": "INJECT-01",
       "category": "INJECT",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Use parameterized database queries instead of concatenated query text.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1787,10 +1974,13 @@
       "id": "INJECT-02",
       "category": "INJECT",
       "priority": "P0",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Check raw ORM queries and dynamically constructed database operations.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1811,9 +2001,12 @@
       "id": "INJECT-03",
       "category": "INJECT",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Allow only approved dynamic table, column, and ordering identifiers.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1833,9 +2026,12 @@
       "id": "INJECT-04",
       "category": "INJECT",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Avoid passing untrusted input through a command shell.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1856,10 +2052,13 @@
       "id": "INJECT-05",
       "category": "INJECT",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Validate command arguments and prevent option injection.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1880,9 +2079,12 @@
       "id": "INJECT-06",
       "category": "INJECT",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Give query and process identities only the privileges they need.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1902,9 +2104,12 @@
       "id": "INJECT-07",
       "category": "INJECT",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Review dynamic evaluation, template evaluation, and generated executable code.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1925,9 +2130,12 @@
       "id": "INJECT-08",
       "category": "INJECT",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Test representative hostile inputs against applicable query and command paths.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1947,9 +2155,12 @@
       "id": "PARSE-01",
       "category": "PARSE",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Do not deserialize untrusted data into arbitrary executable object types.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1970,9 +2181,12 @@
       "id": "PARSE-02",
       "category": "PARSE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Use safe parser modes and restrict allowed types where needed.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -1992,10 +2206,13 @@
       "id": "PARSE-03",
       "category": "PARSE",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Reject dangerous polymorphic type selection and gadget paths.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2016,9 +2233,12 @@
       "id": "PARSE-04",
       "category": "PARSE",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Limit parser depth, object count, and input size.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2038,9 +2258,12 @@
       "id": "PARSE-05",
       "category": "PARSE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Keep parser libraries supported and patched.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2060,10 +2283,13 @@
       "id": "PARSE-06",
       "category": "PARSE",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Treat signed payloads as untrusted until integrity and intended use are verified.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2084,10 +2310,13 @@
       "id": "PARSE-07",
       "category": "PARSE",
       "priority": "P0",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Disable unnecessary XML external entities, external DTD retrieval, and dangerous parser expansion.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2108,9 +2337,12 @@
       "id": "PARSE-08",
       "category": "PARSE",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Test controlled entity expansion and parser resource limits where XML is accepted.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2130,9 +2362,12 @@
       "id": "BROWSER-01",
       "category": "BROWSER",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Use safe rendering and context-appropriate output encoding.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2154,10 +2389,13 @@
       "id": "BROWSER-02",
       "category": "BROWSER",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Review raw HTML, DOM write operations, and unsafe framework escape hatches.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2179,9 +2417,12 @@
       "id": "BROWSER-03",
       "category": "BROWSER",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Sanitize user-authored rich content with a maintained policy.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2202,9 +2443,12 @@
       "id": "BROWSER-04",
       "category": "BROWSER",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Reject dangerous URL schemes in links, redirects, and embedded content.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2225,9 +2469,12 @@
       "id": "BROWSER-05",
       "category": "BROWSER",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Protect state-changing cookie-authenticated requests against CSRF.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2248,9 +2495,12 @@
       "id": "BROWSER-06",
       "category": "BROWSER",
       "priority": "P1",
-      "modes": [
-        "R"
-      ],
+      "modes": {
+        "all": [
+          "R"
+        ],
+        "any": []
+      },
       "requirement": "Verify effective CSP, frame protection, and content-type protection headers.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2271,9 +2521,12 @@
       "id": "BROWSER-07",
       "category": "BROWSER",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Check cross-window messages for expected origins and message structure.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2294,9 +2547,12 @@
       "id": "BROWSER-08",
       "category": "BROWSER",
       "priority": "P1",
-      "modes": [
-        "R"
-      ],
+      "modes": {
+        "all": [
+          "E"
+        ],
+        "any": []
+      },
       "requirement": "Confirm browser behavior after CDN or reverse-proxy header changes.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2317,10 +2573,13 @@
       "id": "SSRF-01",
       "category": "SSRF",
       "priority": "P0",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Prevent user-controlled requests from reaching protected internal services.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2340,10 +2599,13 @@
       "id": "SSRF-02",
       "category": "SSRF",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Restrict allowed schemes, hosts, ports, and destinations.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2363,9 +2625,12 @@
       "id": "SSRF-03",
       "category": "SSRF",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Revalidate redirect destinations before following them.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2384,9 +2649,12 @@
       "id": "SSRF-04",
       "category": "SSRF",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Check DNS resolution and alternate address representations against the policy.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2405,10 +2673,13 @@
       "id": "SSRF-05",
       "category": "SSRF",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Prevent untrusted requests from accessing cloud metadata endpoints.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2428,9 +2699,12 @@
       "id": "SSRF-06",
       "category": "SSRF",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Restrict outbound network access where application risk requires it.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2449,9 +2723,12 @@
       "id": "SSRF-07",
       "category": "SSRF",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Bound fetch size and duration.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2470,10 +2747,13 @@
       "id": "SSRF-08",
       "category": "SSRF",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Avoid forwarding privileged headers or credentials to untrusted destinations.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2493,10 +2773,13 @@
       "id": "FILES-01",
       "category": "FILES",
       "priority": "P0",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Resolve paths within an approved base directory and reject escape attempts.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2516,9 +2799,12 @@
       "id": "FILES-02",
       "category": "FILES",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Check symbolic-link and archive-extraction boundary cases.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2537,9 +2823,12 @@
       "id": "FILES-03",
       "category": "FILES",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Allow only required file types and verify file content.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2558,9 +2847,12 @@
       "id": "FILES-04",
       "category": "FILES",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Generate safe storage names instead of trusting supplied filenames.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2579,9 +2871,12 @@
       "id": "FILES-05",
       "category": "FILES",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Limit upload size, expanded archive size, and download volume.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2600,10 +2895,13 @@
       "id": "FILES-06",
       "category": "FILES",
       "priority": "P0",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Prevent uploaded content from executing as application code.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2623,9 +2921,12 @@
       "id": "FILES-07",
       "category": "FILES",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Require authorization for private uploads and downloads.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2644,10 +2945,13 @@
       "id": "FILES-08",
       "category": "FILES",
       "priority": "P2",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Use content or malware inspection where the upload threat requires it.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2667,9 +2971,12 @@
       "id": "CRYPTO-01",
       "category": "CRYPTO",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Use maintained cryptographic libraries and approved algorithms.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2688,9 +2995,12 @@
       "id": "CRYPTO-02",
       "category": "CRYPTO",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Remove obsolete hashes or encryption from security-sensitive uses.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2710,9 +3020,12 @@
       "id": "CRYPTO-03",
       "category": "CRYPTO",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Use cryptographically secure randomness for security tokens and keys.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2731,9 +3044,12 @@
       "id": "CRYPTO-04",
       "category": "CRYPTO",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Use authenticated encryption where encrypted data needs integrity protection.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2752,9 +3068,12 @@
       "id": "CRYPTO-05",
       "category": "CRYPTO",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Keep encryption keys separate from ciphertext and source code.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2773,10 +3092,13 @@
       "id": "CRYPTO-06",
       "category": "CRYPTO",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Validate certificates; reject disabled certificate-verification shortcuts.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2796,9 +3118,12 @@
       "id": "CRYPTO-07",
       "category": "CRYPTO",
       "priority": "P1",
-      "modes": [
-        "R"
-      ],
+      "modes": {
+        "all": [
+          "E"
+        ],
+        "any": []
+      },
       "requirement": "Verify actual deployed protocol, cipher, and certificate configuration.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2817,9 +3142,12 @@
       "id": "CRYPTO-08",
       "category": "CRYPTO",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Document key lifecycle, rotation, and recovery requirements.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2838,9 +3166,12 @@
       "id": "DATA-01",
       "category": "DATA",
       "priority": "P0",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Test database row policies with anonymous users and users from separate tenants.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2860,9 +3191,12 @@
       "id": "DATA-02",
       "category": "DATA",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Keep service-role or equivalent bypass credentials out of client applications.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2882,10 +3216,13 @@
       "id": "DATA-03",
       "category": "DATA",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Review views, functions, and privileged server paths that can bypass row policies.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2906,9 +3243,12 @@
       "id": "DATA-04",
       "category": "DATA",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Limit database network exposure and account privileges.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2928,9 +3268,12 @@
       "id": "DATA-05",
       "category": "DATA",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Return only fields authorized for the caller.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2950,9 +3293,12 @@
       "id": "DATA-06",
       "category": "DATA",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Separate production data from development and test environments.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2972,10 +3318,13 @@
       "id": "DATA-07",
       "category": "DATA",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Protect database connections and sensitive stored data as required.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -2996,10 +3345,13 @@
       "id": "DATA-08",
       "category": "DATA",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Verify that schema changes preserve grants and access policies.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3020,10 +3372,13 @@
       "id": "NOSQL-01",
       "category": "NOSQL",
       "priority": "P0",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Prevent untrusted values from becoming database operators or executable query expressions.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3043,9 +3398,12 @@
       "id": "NOSQL-02",
       "category": "NOSQL",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Use supported query APIs and restrict dynamic query structure.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3064,9 +3422,12 @@
       "id": "NOSQL-03",
       "category": "NOSQL",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Reject unexpected nested filters, object types, and operator keys.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3085,9 +3446,12 @@
       "id": "NOSQL-04",
       "category": "NOSQL",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Disable unnecessary server-side scripting and privileged query capabilities.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3106,9 +3470,12 @@
       "id": "PRIVACY-01",
       "category": "PRIVACY",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Collect and return only the sensitive data required for the stated purpose.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3127,9 +3494,12 @@
       "id": "PRIVACY-02",
       "category": "PRIVACY",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Identify third-party transfers, analytics, and AI data destinations.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3148,10 +3518,13 @@
       "id": "PRIVACY-03",
       "category": "PRIVACY",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Restrict sensitive data in caches, exports, and diagnostic artifacts.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3171,9 +3544,12 @@
       "id": "PRIVACY-04",
       "category": "PRIVACY",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Document retention and deletion behavior for primary and downstream stores.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3192,9 +3568,12 @@
       "id": "PRIVACY-05",
       "category": "PRIVACY",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Test deletion, account closure, and authorized export behavior.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3213,9 +3592,12 @@
       "id": "PRIVACY-06",
       "category": "PRIVACY",
       "priority": "P1",
-      "modes": [
-        "H"
-      ],
+      "modes": {
+        "all": [
+          "H"
+        ],
+        "any": []
+      },
       "requirement": "Record privacy requirements that need a human policy decision.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3234,9 +3616,12 @@
       "id": "RECOVERY-01",
       "category": "RECOVERY",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Rehearse schema migrations against representative isolated data.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3255,10 +3640,13 @@
       "id": "RECOVERY-02",
       "category": "RECOVERY",
       "priority": "P0",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Check destructive operations and partial failures for unintended data loss.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3278,9 +3666,12 @@
       "id": "RECOVERY-03",
       "category": "RECOVERY",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Verify constraints, transactions, and integrity after migration.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3299,9 +3690,12 @@
       "id": "RECOVERY-04",
       "category": "RECOVERY",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Protect backups with appropriate access controls and retention.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3320,9 +3714,12 @@
       "id": "RECOVERY-05",
       "category": "RECOVERY",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Restore a backup and verify usable data, not only successful backup creation.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3341,9 +3738,12 @@
       "id": "RECOVERY-06",
       "category": "RECOVERY",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Test rollback or forward-recovery steps appropriate to the change.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3362,9 +3762,12 @@
       "id": "RECOVERY-07",
       "category": "RECOVERY",
       "priority": "P1",
-      "modes": [
-        "H"
-      ],
+      "modes": {
+        "all": [
+          "H"
+        ],
+        "any": []
+      },
       "requirement": "Assign recovery ownership and required recovery objectives.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3383,9 +3786,12 @@
       "id": "RECOVERY-08",
       "category": "RECOVERY",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Record recovery functions that require infrastructure access beyond the repository.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3404,9 +3810,12 @@
       "id": "API-01",
       "category": "API",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Enforce supported methods, content types, and request-size limits.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3426,10 +3835,13 @@
       "id": "API-02",
       "category": "API",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Keep implemented endpoints consistent with published contracts.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3450,9 +3862,12 @@
       "id": "API-03",
       "category": "API",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Identify breaking request, response, and event-schema changes.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3472,9 +3887,12 @@
       "id": "API-04",
       "category": "API",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Verify webhook authenticity and reject invalid or replayed events.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3494,9 +3912,12 @@
       "id": "API-05",
       "category": "API",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Restrict CORS to the intended origins and credential behavior.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3516,9 +3937,12 @@
       "id": "API-06",
       "category": "API",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Limit GraphQL depth, complexity, and costly queries where applicable.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3538,9 +3962,12 @@
       "id": "API-07",
       "category": "API",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Apply authorization to nested resources and alternate API entry points.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3560,9 +3987,12 @@
       "id": "API-08",
       "category": "API",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Handle upstream errors and invalid responses without granting access or corrupting data.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3582,10 +4012,13 @@
       "id": "LOGIC-01",
       "category": "LOGIC",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Trace each changed behavior to an actual requirement.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3606,9 +4039,12 @@
       "id": "LOGIC-02",
       "category": "LOGIC",
       "priority": "P0",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Derive prices, balances, permissions, and entitlements from trusted server state.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3628,9 +4064,12 @@
       "id": "LOGIC-03",
       "category": "LOGIC",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Enforce valid workflow order and reject skipped approval or payment steps.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3650,9 +4089,12 @@
       "id": "LOGIC-04",
       "category": "LOGIC",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Prevent repeated one-time actions from granting duplicate benefits.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3672,9 +4114,12 @@
       "id": "LOGIC-05",
       "category": "LOGIC",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Test null, empty, boundary, and invalid-state behavior.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3694,9 +4139,12 @@
       "id": "LOGIC-06",
       "category": "LOGIC",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Check numeric precision, currency rounding, units, time zones, and date boundaries.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3716,9 +4164,12 @@
       "id": "LOGIC-07",
       "category": "LOGIC",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Remove placeholder success responses and unfinished production branches.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3738,9 +4189,12 @@
       "id": "LOGIC-08",
       "category": "LOGIC",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Check that failures do not silently appear as successful operations.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3760,10 +4214,13 @@
       "id": "CONCUR-01",
       "category": "CONCUR",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Protect shared state against races and lost updates.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3785,9 +4242,12 @@
       "id": "CONCUR-02",
       "category": "CONCUR",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Use atomic operations or transactions for sensitive state changes.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3808,9 +4268,12 @@
       "id": "CONCUR-03",
       "category": "CONCUR",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Verify safe cancellation and timeout cleanup.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3831,10 +4294,13 @@
       "id": "CONCUR-04",
       "category": "CONCUR",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Close files, sockets, database sessions, and subscriptions on every path.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3856,10 +4322,13 @@
       "id": "CONCUR-05",
       "category": "CONCUR",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Await asynchronous work and handle rejected tasks.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3881,9 +4350,12 @@
       "id": "CONCUR-06",
       "category": "CONCUR",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Bound background tasks and prevent orphaned work.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3904,10 +4376,13 @@
       "id": "CONCUR-07",
       "category": "CONCUR",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Check lock ordering and potential deadlocks where locks are used.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3929,9 +4404,12 @@
       "id": "CONCUR-08",
       "category": "CONCUR",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Test duplicate delivery and retry behavior for external side effects.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3952,9 +4430,12 @@
       "id": "ERROR-01",
       "category": "ERROR",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Return safe errors without stack traces or internal credentials.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3973,10 +4454,13 @@
       "id": "ERROR-02",
       "category": "ERROR",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Exclude passwords, tokens, and unnecessary personal data from logs.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -3996,10 +4480,13 @@
       "id": "ERROR-03",
       "category": "ERROR",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Prevent untrusted log fields from forging log records.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4019,9 +4506,12 @@
       "id": "ERROR-04",
       "category": "ERROR",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Record important authentication, authorization, and security events.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4040,9 +4530,12 @@
       "id": "ERROR-05",
       "category": "ERROR",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Keep useful correlation identifiers without exposing protected data.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4061,9 +4554,12 @@
       "id": "ERROR-06",
       "category": "ERROR",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Handle logging failures without bypassing security controls.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4082,9 +4578,12 @@
       "id": "ERROR-07",
       "category": "ERROR",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Restrict access to logs and define appropriate retention.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4103,10 +4602,13 @@
       "id": "ERROR-08",
       "category": "ERROR",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Ensure debug and verbose diagnostic modes are disabled in production settings.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4126,10 +4628,13 @@
       "id": "RESILIENCE-01",
       "category": "RESILIENCE",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Set explicit timeouts for network calls and external work.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4149,10 +4654,13 @@
       "id": "RESILIENCE-02",
       "category": "RESILIENCE",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Bound retries and use appropriate backoff and jitter.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4172,9 +4680,12 @@
       "id": "RESILIENCE-03",
       "category": "RESILIENCE",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Prevent retries at multiple layers from amplifying load.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4193,9 +4704,12 @@
       "id": "RESILIENCE-04",
       "category": "RESILIENCE",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Degrade safely when an upstream service is unavailable.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4214,10 +4728,13 @@
       "id": "RESILIENCE-05",
       "category": "RESILIENCE",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Bound queues, worker counts, and connection pools.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4237,9 +4754,12 @@
       "id": "RESILIENCE-06",
       "category": "RESILIENCE",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Apply backpressure instead of allowing unbounded work.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4258,9 +4778,12 @@
       "id": "RESILIENCE-07",
       "category": "RESILIENCE",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Test resource exhaustion with safe limits and isolated test data.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4279,9 +4802,12 @@
       "id": "RESILIENCE-08",
       "category": "RESILIENCE",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Keep recovery behavior consistent with data-integrity requirements.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4300,10 +4826,13 @@
       "id": "PERF-01",
       "category": "PERF",
       "priority": "P2",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Check expensive loops and avoid accidental quadratic work.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4324,9 +4853,12 @@
       "id": "PERF-02",
       "category": "PERF",
       "priority": "P2",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Detect unnecessary repeated database or network calls.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4346,10 +4878,13 @@
       "id": "PERF-03",
       "category": "PERF",
       "priority": "P2",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Bound pagination, batch sizes, and response sizes.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4370,10 +4905,13 @@
       "id": "PERF-04",
       "category": "PERF",
       "priority": "P2",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Review unnecessary allocations and retained objects.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4394,9 +4932,12 @@
       "id": "PERF-05",
       "category": "PERF",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Keep caches bounded and isolate cached data by user and tenant.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4416,9 +4957,12 @@
       "id": "PERF-06",
       "category": "PERF",
       "priority": "P2",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Compare important latency and memory behavior with the baseline.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4438,9 +4982,12 @@
       "id": "PERF-07",
       "category": "PERF",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Limit costly AI, email, SMS, and export operations per identity.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4460,9 +5007,12 @@
       "id": "PERF-08",
       "category": "PERF",
       "priority": "P2",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Avoid claiming a performance improvement without measurement.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4482,9 +5032,12 @@
       "id": "TYPES-01",
       "category": "TYPES",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Run an already available project compiler or type checker; otherwise record the missing check.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4505,9 +5058,12 @@
       "id": "TYPES-02",
       "category": "TYPES",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Check weakened type settings and unexplained dynamic-type escape hatches.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4528,9 +5084,12 @@
       "id": "TYPES-03",
       "category": "TYPES",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Review null handling, unsafe casts, and missing return paths.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4552,9 +5111,12 @@
       "id": "TYPES-04",
       "category": "TYPES",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Inspect language and framework correctness patterns; do not call this a completed linter run.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4575,9 +5137,12 @@
       "id": "TYPES-05",
       "category": "TYPES",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Inspect unused values, unreachable branches, and accidental shadowing in the reviewed scope.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4599,9 +5164,12 @@
       "id": "TYPES-06",
       "category": "TYPES",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Review unsafe assertion or type-suppression comments added by generated code.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4622,9 +5190,12 @@
       "id": "TYPES-07",
       "category": "TYPES",
       "priority": "P2",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Inspect formatting against the existing style without adding a formatter or silently rewriting files.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4645,9 +5216,12 @@
       "id": "TYPES-08",
       "category": "TYPES",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Confirm parser, runtime, and language-version compatibility.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4668,10 +5242,13 @@
       "id": "MEMORY-01",
       "category": "MEMORY",
       "priority": "P0",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Check buffer bounds, pointer arithmetic, and unchecked memory copies.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4692,10 +5269,13 @@
       "id": "MEMORY-02",
       "category": "MEMORY",
       "priority": "P0",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Check use-after-free, double-free, and dangling references.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4716,10 +5296,13 @@
       "id": "MEMORY-03",
       "category": "MEMORY",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Check signed overflow, shifts, alignment, and other undefined behavior.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4740,10 +5323,13 @@
       "id": "MEMORY-04",
       "category": "MEMORY",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Verify ownership and lifetime across foreign-function interfaces.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4764,9 +5350,12 @@
       "id": "MEMORY-05",
       "category": "MEMORY",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Record whether available local tests include memory or undefined-behavior instrumentation; do not claim sanitizer coverage if absent.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4786,9 +5375,12 @@
       "id": "MEMORY-06",
       "category": "MEMORY",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Record memory-review and test coverage limits; source inspection does not prove memory safety.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4808,9 +5400,12 @@
       "id": "MAINT-01",
       "category": "MAINT",
       "priority": "P2",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Keep functions and modules understandable and focused.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4832,9 +5427,12 @@
       "id": "MAINT-02",
       "category": "MAINT",
       "priority": "P2",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Review complex branching and deeply nested control flow.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4857,9 +5455,12 @@
       "id": "MAINT-03",
       "category": "MAINT",
       "priority": "P2",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Remove accidental duplication without forcing unrelated code into one abstraction.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4882,9 +5483,12 @@
       "id": "MAINT-04",
       "category": "MAINT",
       "priority": "P2",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Preserve clear module boundaries and dependency direction.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4906,9 +5510,12 @@
       "id": "MAINT-05",
       "category": "MAINT",
       "priority": "P2",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Avoid unnecessary abstractions, features, and framework layers.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4930,9 +5537,12 @@
       "id": "MAINT-06",
       "category": "MAINT",
       "priority": "P2",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Use names that state purpose and comments that explain important reasons.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4954,9 +5564,12 @@
       "id": "MAINT-07",
       "category": "MAINT",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Check cross-module and cross-service effects of changed interfaces.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -4978,9 +5591,12 @@
       "id": "MAINT-08",
       "category": "MAINT",
       "priority": "P2",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Keep behavior, configuration, and documentation consistent.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5002,9 +5618,12 @@
       "id": "TEST-01",
       "category": "TEST",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Run applicable unit, integration, and end-to-end tests.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5026,10 +5645,13 @@
       "id": "TEST-02",
       "category": "TEST",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Test observable requirements instead of copying implementation details.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5052,9 +5674,12 @@
       "id": "TEST-03",
       "category": "TEST",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Reject tests that always pass or only assert that mocked code was called.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5076,9 +5701,12 @@
       "id": "TEST-04",
       "category": "TEST",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Test negative permissions and failure paths, not only successful flows.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5100,9 +5728,12 @@
       "id": "TEST-05",
       "category": "TEST",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Verify important integrations with realistic contracts and isolated data.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5124,9 +5755,12 @@
       "id": "TEST-06",
       "category": "TEST",
       "priority": "P2",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Generate bounded boundary and invariant cases with existing tests or standard-library facilities.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5148,10 +5782,13 @@
       "id": "TEST-07",
       "category": "TEST",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Review skipped, expected-failure, and flaky tests; retries alone are not a fix.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5174,9 +5811,12 @@
       "id": "TEST-08",
       "category": "TEST",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Map important branches to actual assertions; record missing numeric coverage rather than inventing percentages.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5199,9 +5839,12 @@
       "id": "TEST-09",
       "category": "TEST",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Save a regression case for each confirmed material defect.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5223,9 +5866,12 @@
       "id": "TEST-10",
       "category": "TEST",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Confirm test collection and execution completed; zero collected tests is not a pass.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5247,9 +5893,12 @@
       "id": "UI-01",
       "category": "UI",
       "priority": "P1",
-      "modes": [
-        "R"
-      ],
+      "modes": {
+        "all": [
+          "R"
+        ],
+        "any": []
+      },
       "requirement": "Test keyboard operation, visible focus, and focus order.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5270,9 +5919,12 @@
       "id": "UI-02",
       "category": "UI",
       "priority": "P1",
-      "modes": [
-        "R"
-      ],
+      "modes": {
+        "all": [
+          "R"
+        ],
+        "any": []
+      },
       "requirement": "Check accessible labels, semantic controls, and important screen-reader announcements.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5293,9 +5945,12 @@
       "id": "UI-03",
       "category": "UI",
       "priority": "P2",
-      "modes": [
-        "R"
-      ],
+      "modes": {
+        "all": [
+          "R"
+        ],
+        "any": []
+      },
       "requirement": "Check contrast, zoom, reflow, and small-screen behavior.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5316,9 +5971,12 @@
       "id": "UI-04",
       "category": "UI",
       "priority": "P1",
-      "modes": [
-        "R"
-      ],
+      "modes": {
+        "all": [
+          "R"
+        ],
+        "any": []
+      },
       "requirement": "Test loading, empty, error, and successful states of important flows.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5339,9 +5997,12 @@
       "id": "UI-05",
       "category": "UI",
       "priority": "P1",
-      "modes": [
-        "R"
-      ],
+      "modes": {
+        "all": [
+          "R"
+        ],
+        "any": []
+      },
       "requirement": "Make validation and recovery errors understandable and actionable.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5362,9 +6023,12 @@
       "id": "UI-06",
       "category": "UI",
       "priority": "P2",
-      "modes": [
-        "R"
-      ],
+      "modes": {
+        "all": [
+          "R"
+        ],
+        "any": []
+      },
       "requirement": "Check image alternatives and motion controls where applicable.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5385,9 +6049,12 @@
       "id": "UI-07",
       "category": "UI",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Inspect available accessibility evidence and exercise feasible local behavior; do not claim an automated axe scan.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5408,9 +6075,12 @@
       "id": "UI-08",
       "category": "UI",
       "priority": "P2",
-      "modes": [
-        "H"
-      ],
+      "modes": {
+        "all": [
+          "H"
+        ],
+        "any": []
+      },
       "requirement": "Record manual accessibility limits; automated checks do not prove full conformance.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5431,9 +6101,12 @@
       "id": "IAC-01",
       "category": "IAC",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Inspect supported infrastructure and deployment definitions for unsafe access, permissions, and defaults.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5453,9 +6126,12 @@
       "id": "IAC-02",
       "category": "IAC",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Reject unintended public access to databases and sensitive storage.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5475,9 +6151,12 @@
       "id": "IAC-03",
       "category": "IAC",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Use least-privilege roles, network rules, and service identities.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5497,9 +6176,12 @@
       "id": "IAC-04",
       "category": "IAC",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Remove default credentials and unsafe production configuration.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5519,9 +6201,12 @@
       "id": "IAC-05",
       "category": "IAC",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Protect state files, plan files, and deployment secrets.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5541,9 +6226,12 @@
       "id": "IAC-06",
       "category": "IAC",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Review environment-specific overrides and inherited configuration.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5563,9 +6251,12 @@
       "id": "IAC-07",
       "category": "IAC",
       "priority": "P1",
-      "modes": [
-        "E"
-      ],
+      "modes": {
+        "all": [
+          "E"
+        ],
+        "any": []
+      },
       "requirement": "Compare deployment definitions with user-provided deployed-setting evidence; otherwise mark this check BLOCKED.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5585,9 +6276,12 @@
       "id": "IAC-08",
       "category": "IAC",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Record provider and framework coverage gaps and approved exceptions.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5607,9 +6301,12 @@
       "id": "CONTAINER-01",
       "category": "CONTAINER",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Inspect available release-image metadata and package inventories; record missing vulnerability intelligence.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5628,9 +6325,12 @@
       "id": "CONTAINER-02",
       "category": "CONTAINER",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Record base-image identity and available support evidence; mark unavailable current lifecycle verification.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5649,9 +6349,12 @@
       "id": "CONTAINER-03",
       "category": "CONTAINER",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Run with the least operating-system privileges required.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5670,9 +6373,12 @@
       "id": "CONTAINER-04",
       "category": "CONTAINER",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Avoid privileged containers and exposed container-control sockets.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5691,9 +6397,12 @@
       "id": "CONTAINER-05",
       "category": "CONTAINER",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Remove credentials and build-only secrets from final image layers.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5712,9 +6421,12 @@
       "id": "CONTAINER-06",
       "category": "CONTAINER",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Limit filesystem writes, capabilities, and mounted host resources.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5733,9 +6445,12 @@
       "id": "CONTAINER-07",
       "category": "CONTAINER",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Set appropriate memory, CPU, and process limits.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5754,9 +6469,12 @@
       "id": "CONTAINER-08",
       "category": "CONTAINER",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Review unnecessary packages, ports, and executable tools in production images.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5775,9 +6493,12 @@
       "id": "PIPE-01",
       "category": "PIPE",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Prevent untrusted pull requests from accessing production secrets.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5797,9 +6518,12 @@
       "id": "PIPE-02",
       "category": "PIPE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Restrict workflow tokens, runners, and deployment identities.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5819,9 +6543,12 @@
       "id": "PIPE-03",
       "category": "PIPE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Review third-party actions, plugins, hooks, and build extensions before execution.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5841,9 +6568,12 @@
       "id": "PIPE-04",
       "category": "PIPE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Pin critical external build inputs and verify their identity.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5863,9 +6593,12 @@
       "id": "PIPE-05",
       "category": "PIPE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Treat changes to tests, scanners, and quality gates as security-relevant changes.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5885,9 +6618,12 @@
       "id": "PIPE-06",
       "category": "PIPE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Check shell quoting and untrusted interpolation in pipeline commands.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5907,9 +6643,12 @@
       "id": "PIPE-07",
       "category": "PIPE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Separate build artifacts and caches across trust boundaries.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5929,9 +6668,12 @@
       "id": "PIPE-08",
       "category": "PIPE",
       "priority": "P1",
-      "modes": [
-        "E"
-      ],
+      "modes": {
+        "all": [
+          "E"
+        ],
+        "any": []
+      },
       "requirement": "Inspect supplied review/merge settings; if repository-service evidence is absent, mark this check BLOCKED.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5951,10 +6693,13 @@
       "id": "AI-01",
       "category": "AI",
       "priority": "P0",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Enforce tool permissions outside the model.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5975,9 +6720,12 @@
       "id": "AI-02",
       "category": "AI",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Test hostile instructions in retrieved files, web content, and tool results.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -5997,10 +6745,13 @@
       "id": "AI-03",
       "category": "AI",
       "priority": "P0",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Keep one user's documents, memory, and tool actions isolated from other users.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -6021,9 +6772,12 @@
       "id": "AI-04",
       "category": "AI",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Give AI tools only the data and operations they need.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -6043,10 +6797,13 @@
       "id": "AI-05",
       "category": "AI",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Validate model output before HTML rendering, queries, commands, or tool execution.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -6067,9 +6824,12 @@
       "id": "AI-06",
       "category": "AI",
       "priority": "P1",
-      "modes": [
-        "H"
-      ],
+      "modes": {
+        "all": [
+          "H"
+        ],
+        "any": []
+      },
       "requirement": "Require action-specific approval for sensitive or irreversible agent actions.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -6089,9 +6849,12 @@
       "id": "AI-07",
       "category": "AI",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Review agent instructions, hooks, MCP servers, and installed skills for unexpected behavior.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -6111,10 +6874,13 @@
       "id": "AI-08",
       "category": "AI",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Keep secrets and unnecessary customer data out of prompts and telemetry.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -6135,9 +6901,12 @@
       "id": "AI-09",
       "category": "AI",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Bound AI request cost, tool loops, and repeated attempts.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -6157,9 +6926,12 @@
       "id": "AI-10",
       "category": "AI",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Treat generated code and AI review findings as unverified until evidence supports them.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -6179,9 +6951,12 @@
       "id": "RELEASE-01",
       "category": "RELEASE",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Build the intended release artifact with the recorded toolchain.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -6201,9 +6976,12 @@
       "id": "RELEASE-02",
       "category": "RELEASE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Confirm that the reviewed source corresponds to the selected artifact.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -6223,9 +7001,12 @@
       "id": "RELEASE-03",
       "category": "RELEASE",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Leave confirmed severe security or data-loss defects as unresolved blockers until fixed.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -6245,9 +7026,12 @@
       "id": "RELEASE-04",
       "category": "RELEASE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Record every failed, blocked, skipped, and not-applicable check with a reason.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -6267,9 +7051,12 @@
       "id": "RELEASE-05",
       "category": "RELEASE",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Retest changed behavior and affected security boundaries after fixes.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -6289,9 +7076,12 @@
       "id": "RELEASE-06",
       "category": "RELEASE",
       "priority": "P1",
-      "modes": [
-        "H"
-      ],
+      "modes": {
+        "all": [
+          "H"
+        ],
+        "any": []
+      },
       "requirement": "Assign an owner and expiry to any accepted risk.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -6311,9 +7101,12 @@
       "id": "RELEASE-07",
       "category": "RELEASE",
       "priority": "P1",
-      "modes": [
-        "H"
-      ],
+      "modes": {
+        "all": [
+          "H"
+        ],
+        "any": []
+      },
       "requirement": "Record required deployed-system or specialist evidence that cannot be established in the local review.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -6333,9 +7126,12 @@
       "id": "RELEASE-08",
       "category": "RELEASE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Report no known unresolved findings within tested scope, never guaranteed absence of vulnerabilities.",
       "required_evidence": "File/line inspection evidence and all behavior or external evidence required by the assigned modes.",
       "source_ids": [
@@ -6355,9 +7151,12 @@
       "id": "SECRET-09",
       "category": "SECRET",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Classify candidate credential permissions and validity as known or unknown from supplied evidence.",
       "original_requirement": null,
       "original_modes": [],
@@ -6374,10 +7173,13 @@
       "id": "INJECT-09",
       "category": "INJECT",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Trace LDAP and XPath query construction and test applicable injection boundaries locally.",
       "original_requirement": null,
       "original_modes": [],
@@ -6394,9 +7196,12 @@
       "id": "BROWSER-09",
       "category": "BROWSER",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Test cache keys and cache response handling for cross-user contamination or poisoning on a local target.",
       "original_requirement": null,
       "original_modes": [],
@@ -6413,10 +7218,13 @@
       "id": "DATA-09",
       "category": "DATA",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Review storage bucket and object access policies, including privileged alternate access paths.",
       "original_requirement": null,
       "original_modes": [],
@@ -6433,9 +7241,12 @@
       "id": "CONTAINER-09",
       "category": "CONTAINER",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Inspect available image layers or inventories for dependency malware, secrets, and license risks.",
       "original_requirement": null,
       "original_modes": [],
@@ -6452,9 +7263,12 @@
       "id": "CONTAINER-10",
       "category": "CONTAINER",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Review available VM package/runtime inventories and note absent OS-level evidence.",
       "original_requirement": null,
       "original_modes": [],
@@ -6471,9 +7285,12 @@
       "id": "PIPE-09",
       "category": "PIPE",
       "priority": "P1",
-      "modes": [
-        "E"
-      ],
+      "modes": {
+        "all": [
+          "E"
+        ],
+        "any": []
+      },
       "requirement": "Inspect supplied source-control MFA, default access, and required review policies.",
       "original_requirement": null,
       "original_modes": [],
@@ -6490,10 +7307,13 @@
       "id": "AI-11",
       "category": "AI",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Test memory poisoning, retrieval abuse, and tool-argument manipulation using harmless local fixtures.",
       "original_requirement": null,
       "original_modes": [],
@@ -6510,9 +7330,12 @@
       "id": "INTEL-01",
       "category": "INTEL",
       "priority": "P1",
-      "modes": [
-        "E"
-      ],
+      "modes": {
+        "all": [
+          "E"
+        ],
+        "any": []
+      },
       "requirement": "Verify current dependency CVEs against dated, complete, supplied advisory evidence.",
       "original_requirement": null,
       "original_modes": [],
@@ -6529,9 +7352,12 @@
       "id": "INTEL-02",
       "category": "INTEL",
       "priority": "P1",
-      "modes": [
-        "E"
-      ],
+      "modes": {
+        "all": [
+          "E"
+        ],
+        "any": []
+      },
       "requirement": "Verify whether package malware intelligence covers the resolved dependency versions.",
       "original_requirement": null,
       "original_modes": [],
@@ -6548,9 +7374,12 @@
       "id": "INTEL-03",
       "category": "INTEL",
       "priority": "P1",
-      "modes": [
-        "E"
-      ],
+      "modes": {
+        "all": [
+          "E"
+        ],
+        "any": []
+      },
       "requirement": "Verify supported credential activity and permissions from supplied provider records.",
       "original_requirement": null,
       "original_modes": [],
@@ -6567,9 +7396,12 @@
       "id": "INTEL-04",
       "category": "INTEL",
       "priority": "P1",
-      "modes": [
-        "E"
-      ],
+      "modes": {
+        "all": [
+          "E"
+        ],
+        "any": []
+      },
       "requirement": "Verify runtime and framework end-of-life status from supplied authoritative lifecycle records.",
       "original_requirement": null,
       "original_modes": [],
@@ -6586,10 +7418,13 @@
       "id": "INTEL-05",
       "category": "INTEL",
       "priority": "P1",
-      "modes": [
-        "C",
-        "E"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "E"
+        ],
+        "any": []
+      },
       "requirement": "Review loaded frontend library versions against supplied current advisories.",
       "original_requirement": null,
       "original_modes": [],
@@ -6606,9 +7441,12 @@
       "id": "SURFACE-01",
       "category": "SURFACE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Inventory domains, subdomains, addresses, and services from local configuration and supplied asset records.",
       "original_requirement": null,
       "original_modes": [],
@@ -6625,9 +7463,12 @@
       "id": "SURFACE-02",
       "category": "SURFACE",
       "priority": "P1",
-      "modes": [
-        "E"
-      ],
+      "modes": {
+        "all": [
+          "E"
+        ],
+        "any": []
+      },
       "requirement": "Verify actual public reachability and exposed database, management, and file-sharing ports from supplied evidence.",
       "original_requirement": null,
       "original_modes": [],
@@ -6644,9 +7485,12 @@
       "id": "SURFACE-03",
       "category": "SURFACE",
       "priority": "P1",
-      "modes": [
-        "E"
-      ],
+      "modes": {
+        "all": [
+          "E"
+        ],
+        "any": []
+      },
       "requirement": "Review dangling DNS and possible subdomain takeover from supplied DNS and service-ownership evidence.",
       "original_requirement": null,
       "original_modes": [],
@@ -6663,9 +7507,12 @@
       "id": "SURFACE-04",
       "category": "SURFACE",
       "priority": "P1",
-      "modes": [
-        "E"
-      ],
+      "modes": {
+        "all": [
+          "E"
+        ],
+        "any": []
+      },
       "requirement": "Review SPF, DKIM, DMARC, and zone-transfer exposure from supplied DNS evidence.",
       "original_requirement": null,
       "original_modes": [],
@@ -6682,9 +7529,12 @@
       "id": "SURFACE-05",
       "category": "SURFACE",
       "priority": "P1",
-      "modes": [
-        "E"
-      ],
+      "modes": {
+        "all": [
+          "E"
+        ],
+        "any": []
+      },
       "requirement": "Verify deployed TLS, certificates, HSTS, headers, and expiry from supplied endpoint evidence.",
       "original_requirement": null,
       "original_modes": [],
@@ -6702,9 +7552,12 @@
       "id": "SURFACE-06",
       "category": "SURFACE",
       "priority": "P1",
-      "modes": [
-        "E"
-      ],
+      "modes": {
+        "all": [
+          "E"
+        ],
+        "any": []
+      },
       "requirement": "Review leaked-login and identity-exposure findings from supplied records.",
       "original_requirement": null,
       "original_modes": [],
@@ -6721,9 +7574,12 @@
       "id": "SURFACE-07",
       "category": "SURFACE",
       "priority": "P1",
-      "modes": [
-        "E"
-      ],
+      "modes": {
+        "all": [
+          "E"
+        ],
+        "any": []
+      },
       "requirement": "Verify deployed Supabase anonymous read/write access and sensitive-field exposure from supplied safe test evidence.",
       "original_requirement": null,
       "original_modes": [],
@@ -6740,9 +7596,12 @@
       "id": "SURFACE-08",
       "category": "SURFACE",
       "priority": "P1",
-      "modes": [
-        "E"
-      ],
+      "modes": {
+        "all": [
+          "E"
+        ],
+        "any": []
+      },
       "requirement": "Verify actual cluster configuration, image scope, excluded namespaces, and sensor state from supplied records.",
       "original_requirement": null,
       "original_modes": [],
@@ -6759,9 +7618,13 @@
       "id": "SURFACE-09",
       "category": "SURFACE",
       "priority": "P1",
-      "modes": [
-        "T"
-      ],
+      "modes": {
+        "all": [],
+        "any": [
+          "T",
+          "E"
+        ]
+      },
       "requirement": "Verify effective runtime blocking, rate limits, and outbound policy from local tests or supplied runtime evidence.",
       "original_requirement": null,
       "original_modes": [],
@@ -6778,9 +7641,12 @@
       "id": "SURFACE-10",
       "category": "SURFACE",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Record which deployed authentication, business-logic, and exploit paths remain untested.",
       "original_requirement": null,
       "original_modes": [],
@@ -6798,10 +7664,13 @@
       "id": "AUTHN-09",
       "category": "AUTHN",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Throttle or lock out repeated login, signup, one-time-code, and account-recovery attempts per account and per source.",
       "original_requirement": null,
       "original_modes": [],
@@ -6820,9 +7689,12 @@
       "id": "AUTHN-10",
       "category": "AUTHN",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Make no authentication or authorization bypass reachable in production builds through environment checks, headers, query flags, cookies, hardcoded identities, or magic tokens.",
       "original_requirement": null,
       "original_modes": [],
@@ -6842,9 +7714,12 @@
       "id": "CRYPTO-09",
       "category": "CRYPTO",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Compare secrets, tokens, signatures, and API keys with constant-time functions.",
       "original_requirement": null,
       "original_modes": [],
@@ -6863,10 +7738,13 @@
       "id": "BROWSER-10",
       "category": "BROWSER",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Restrict redirect and return targets (next, returnUrl, redirect_to, callback) to allowlisted hosts or same-site relative paths.",
       "original_requirement": null,
       "original_modes": [],
@@ -6884,10 +7762,13 @@
       "id": "SECRET-10",
       "category": "SECRET",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Keep source maps, .env files, version-control directories, backups, and seed or debug endpoints out of production build and release artifacts.",
       "original_requirement": null,
       "original_modes": [],
@@ -6906,10 +7787,13 @@
       "id": "API-09",
       "category": "API",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Apply per-identity or per-source rate limits to public, unauthenticated, and costly endpoints.",
       "original_requirement": null,
       "original_modes": [],
@@ -6929,9 +7813,12 @@
       "id": "GEN-01",
       "category": "GEN",
       "priority": "P0",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Do not disable, comment out, wildcard, or downgrade security controls to make code work (for example CORS * with credentials, TLS verification off, CSRF or nonce checks skipped, row-level security disabled, security lint rules suppressed).",
       "original_requirement": null,
       "original_modes": [],
@@ -6950,9 +7837,12 @@
       "id": "GEN-02",
       "category": "GEN",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Confirm that every imported module, called API, configuration key, and environment variable the code relies on exists in installed dependency source or project configuration.",
       "original_requirement": null,
       "original_modes": [],
@@ -6971,10 +7861,13 @@
       "id": "GEN-03",
       "category": "GEN",
       "priority": "P1",
-      "modes": [
-        "C",
-        "T"
-      ],
+      "modes": {
+        "all": [
+          "C",
+          "T"
+        ],
+        "any": []
+      },
       "requirement": "Ensure test changes do not weaken assertions, delete negative cases, widen snapshots, or skip tests to make a change pass.",
       "original_requirement": null,
       "original_modes": [],
@@ -6993,9 +7886,12 @@
       "id": "GEN-04",
       "category": "GEN",
       "priority": "P2",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Consolidate duplicate implementations of one concern (authentication helper, database client, validator, sanitizer), or confirm every copy enforces the same checks.",
       "original_requirement": null,
       "original_modes": [],
@@ -7013,9 +7909,12 @@
       "id": "GEN-05",
       "category": "GEN",
       "priority": "P1",
-      "modes": [
-        "C"
-      ],
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
       "requirement": "Avoid deprecated or insecure library and platform APIs where a maintained replacement exists, and record the version facts used.",
       "original_requirement": null,
       "original_modes": [],
@@ -10285,5 +11184,6 @@
     "LIKELY",
     "POSSIBLE"
   ],
-  "vendor_equivalence": "NOT_CLAIMED"
+  "vendor_equivalence": "NOT_CLAIMED",
+  "modes_rule": "A control lists its evidence modes as \"all\" (every one is required) and \"any\" (at least one is required, when the list is not empty)."
 }

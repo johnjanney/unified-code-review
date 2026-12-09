@@ -41,17 +41,8 @@ def ledger_tool():
     return module
 
 
-def modes_text(check):
-    modes = check['modes']
-    if isinstance(modes, dict):
-        parts = list(modes.get('all', []))
-        if modes.get('any'):
-            parts.append('(' + ' or '.join(modes['any']) + ')')
-        return ','.join(parts)
-    return ','.join(modes)
-
-
 def controls_md(cat):
+    tool = ledger_tool()
     lines = [GENERATED_MD, '', '# Unified agent-led security and quality controls', '']
     added = collections.Counter(c.get('added_in') for c in cat['checks'] if c.get('added_in'))
     version_note = f"Framework version {cat['framework_version']}."
@@ -71,7 +62,7 @@ def controls_md(cat):
                   f"Method: {category['agent_method']}", '',
                   'Sources: ' + ' '.join(f"[{s}]({cat['sources'][s]['url']})" for s in category['source_ids']), '']
         for check in by_cat[category['id']]:
-            lines.append(f"- [ ] **{check['id']}** [{check['priority']}; {modes_text(check)}] {check['requirement']}")
+            lines.append(f"- [ ] **{check['id']}** [{check['priority']}; {tool.modes_text(check)}] {check['requirement']}")
         lines.append('')
         if category.get('note'):
             lines += [category['note'], '']

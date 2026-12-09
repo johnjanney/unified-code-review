@@ -6,7 +6,7 @@ Framework version 2.2.0. Controls added after the original catalog carry `added_
 
 This is the single control catalog for the workflow in FRAMEWORK.md. It preserves the original 264 master IDs, adapts scanner-specific requirements to agent-led review, and adds objectives found in the Aikido material. The JSON preserves the original wording for comparison. No entry claims exact vendor rule equivalence.
 
-Modes: **C** code/configuration inspection; **T** local tests; **R** running local application; **E** user-provided external evidence; **H** human decision. Multiple modes require the applicable evidence from each method. Satisfied source inspection does not replace a required test. Use NOT_APPLICABLE only with a reason. Missing evidence means BLOCKED or NOT_TESTED.
+Modes: **C** code/configuration inspection; **T** local tests; **R** running local application; **E** user-provided external evidence; **H** human decision. Listed modes each need their own evidence; modes in parentheses are alternatives, and one of them is enough (for example `C,(E or H)`). Satisfied source inspection does not replace a required test. Use NOT_APPLICABLE only with a reason. Missing evidence means BLOCKED or NOT_TESTED.
 
 Priorities are proposed policy, not vendor severity: P0 severe security/data-loss risk if failed; P1 required security/correctness; P2 quality/hardening. Assess each actual finding by impact.
 
@@ -45,7 +45,7 @@ Sources: [R10](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management
 - [ ] **SECRET-04** [P0; C] Keep server secrets out of browser bundles, mobile assets, and public configuration.
 - [ ] **SECRET-05** [P1; C] Load secrets from approved stores; avoid hardcoded values and unsafe fallback credentials.
 - [ ] **SECRET-06** [P1; C] Restrict credential permissions and separate development, test, and production identities.
-- [ ] **SECRET-07** [P0; C] Identify exposed credentials and record revocation or rotation evidence; do not change remote credentials without authorization.
+- [ ] **SECRET-07** [P0; C,(E or H)] Identify exposed credentials and record revocation or rotation evidence; do not change remote credentials without authorization.
 - [ ] **SECRET-08** [P1; C] Review ignored paths, examples, fixtures, and suppression comments that can hide credential exposure.
 - [ ] **SECRET-09** [P1; C] Classify candidate credential permissions and validity as known or unknown from supplied evidence.
 - [ ] **SECRET-10** [P1; C,T] Keep source maps, .env files, version-control directories, backups, and seed or debug endpoints out of production build and release artifacts.
@@ -80,7 +80,7 @@ Sources: [R01](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Che
 - [ ] **AUTHN-01** [P0; C,T] Require authentication on every protected entry point.
 - [ ] **AUTHN-02** [P1; C] Use maintained authentication libraries or providers instead of placeholder login logic.
 - [ ] **AUTHN-03** [P1; C,T] Store passwords with an approved password-hashing method.
-- [ ] **AUTHN-04** [P1; T] Enforce multi-factor authentication where the account risk requires it.
+- [ ] **AUTHN-04** [P1; T,H] Enforce multi-factor authentication where the account risk requires it.
 - [ ] **AUTHN-05** [P1; T] Require appropriate reauthentication for sensitive account changes.
 - [ ] **AUTHN-06** [P1; T] Prevent login and recovery responses from unnecessarily revealing account existence.
 - [ ] **AUTHN-07** [P1; T] Reject expired, reused, or wrongly bound recovery tokens.
@@ -189,7 +189,7 @@ Sources: [R06](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripti
 - [ ] **BROWSER-05** [P1; T] Protect state-changing cookie-authenticated requests against CSRF.
 - [ ] **BROWSER-06** [P1; R] Verify effective CSP, frame protection, and content-type protection headers.
 - [ ] **BROWSER-07** [P1; T] Check cross-window messages for expected origins and message structure.
-- [ ] **BROWSER-08** [P1; R] Confirm browser behavior after CDN or reverse-proxy header changes.
+- [ ] **BROWSER-08** [P1; E] Confirm browser behavior after CDN or reverse-proxy header changes.
 - [ ] **BROWSER-09** [P1; T] Test cache keys and cache response handling for cross-user contamination or poisoning on a local target.
 - [ ] **BROWSER-10** [P1; C,T] Restrict redirect and return targets (next, returnUrl, redirect_to, callback) to allowlisted hosts or same-site relative paths.
 
@@ -241,7 +241,7 @@ Sources: [R09](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Stor
 - [ ] **CRYPTO-04** [P1; C] Use authenticated encryption where encrypted data needs integrity protection.
 - [ ] **CRYPTO-05** [P1; C] Keep encryption keys separate from ciphertext and source code.
 - [ ] **CRYPTO-06** [P1; C,T] Validate certificates; reject disabled certificate-verification shortcuts.
-- [ ] **CRYPTO-07** [P1; R] Verify actual deployed protocol, cipher, and certificate configuration.
+- [ ] **CRYPTO-07** [P1; E] Verify actual deployed protocol, cipher, and certificate configuration.
 - [ ] **CRYPTO-08** [P1; C] Document key lifecycle, rotation, and recovery requirements.
 - [ ] **CRYPTO-09** [P1; C] Compare secrets, tokens, signatures, and API keys with constant-time functions.
 
@@ -419,7 +419,7 @@ Method: Inspect type boundaries, nulls, control flow, and suppressions. Use only
 
 Sources: [T08](https://docs.astral.sh/ruff/rules/) [T10](https://eslint.org/docs/latest/rules/) [T11](https://www.typescriptlang.org/tsconfig/strict.html)
 
-- [ ] **TYPES-01** [P1; C] Run an already available project compiler or type checker; otherwise record the missing check.
+- [ ] **TYPES-01** [P1; T] Run an already available project compiler or type checker; otherwise record the missing check.
 - [ ] **TYPES-02** [P1; C] Check weakened type settings and unexplained dynamic-type escape hatches.
 - [ ] **TYPES-03** [P1; C] Review null handling, unsafe casts, and missing return paths.
 - [ ] **TYPES-04** [P1; C] Inspect language and framework correctness patterns; do not call this a completed linter run.
@@ -633,7 +633,7 @@ Sources: [AK-A18](https://help.aikido.dev/dast-surface-monitoring/front-end-scan
 - [ ] **SURFACE-06** [P1; E] Review leaked-login and identity-exposure findings from supplied records.
 - [ ] **SURFACE-07** [P1; E] Verify deployed Supabase anonymous read/write access and sensitive-field exposure from supplied safe test evidence.
 - [ ] **SURFACE-08** [P1; E] Verify actual cluster configuration, image scope, excluded namespaces, and sensor state from supplied records.
-- [ ] **SURFACE-09** [P1; T] Verify effective runtime blocking, rate limits, and outbound policy from local tests or supplied runtime evidence.
+- [ ] **SURFACE-09** [P1; (T or E)] Verify effective runtime blocking, rate limits, and outbound policy from local tests or supplied runtime evidence.
 - [ ] **SURFACE-10** [P1; C] Record which deployed authentication, business-logic, and exploit paths remain untested.
 
 External evidence is optional input, not a dependency to install or a service to call. If absent, retain the gap. Do not require purchase of a vendor product.

@@ -36,7 +36,7 @@ class TestProfiles(unittest.TestCase):
                 self.assertEqual(len(ids), len(set(ids)), f'{name} {label} has duplicates')
                 for cid in ids:
                     self.assertIn(cid, h.CONTROLS, f'{name} {label}: {cid}')
-                    self.assertFalse(set(h.CONTROLS[cid]['modes']) & {'E', 'H'},
+                    self.assertTrue(h.is_local(h.CONTROLS[cid]),
                                      f'{name} {label}: {cid} needs external or human evidence')
             for s, info in profile['stacks'].items():
                 self.assertFalse(set(info['add']) & set(profile['core']), f'{name} stack {s} repeats core controls')

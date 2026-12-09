@@ -25,8 +25,11 @@ class TestCatalogIntegrity(unittest.TestCase):
         for c in CHECKS:
             self.assertIn(c['category'], categories, c['id'])
             self.assertIn(c['priority'], CAT['priority_policy'], c['id'])
-            self.assertTrue(c['modes'], c['id'])
-            for m in c['modes']:
+            self.assertEqual(set(c['modes']), {'all', 'any'}, c['id'])
+            self.assertTrue(h.all_modes(c), c['id'])
+            self.assertNotEqual(len(c['modes']['any']), 1, f"{c['id']}: one alternative is a required mode")
+            self.assertFalse(set(c['modes']['all']) & set(c['modes']['any']), c['id'])
+            for m in h.all_modes(c):
                 self.assertIn(m, CAT['modes'], c['id'])
             for s in c['source_ids']:
                 self.assertIn(s, CAT['sources'], c['id'])
@@ -52,7 +55,7 @@ class TestPackageCounts(unittest.TestCase):
 class TestHumanReadableCatalog(unittest.TestCase):
     def test_controls_md_matches_json(self):
         text = (h.FW / 'CONTROLS.md').read_text(encoding='utf-8')
-        rows = re.findall(r'^- \[ \] \*\*([A-Z]+-\d+)\*\* \[(P\d); ([A-Z,]+)\] (.+)$', text, re.M)
+        rows = re.findall(r'^- \[ \] \*\*([A-Z]+-\d+)\*\* \[(P\d); ([^\]]+)\] (.+)$', text, re.M)
         # CONTROLS.md is grouped by category; controls.json lists added controls in a
         # different position, so compare by ID rather than by order.
         md_ids = [r[0] for r in rows]
@@ -62,7 +65,9 @@ class TestHumanReadableCatalog(unittest.TestCase):
         for cid, prio, modes, req in rows:
             c = by_id[cid]
             self.assertEqual(prio, c['priority'], cid)
-            self.assertEqual(modes.split(','), c['modes'], cid)
+            needed, _, alt = modes.partition('(')
+            self.assertEqual([m for m in needed.split(',') if m], c['modes']['all'], cid)
+            self.assertEqual([m for m in alt.rstrip(')').split(' or ') if m], c['modes']['any'], cid)
             self.assertEqual(req.strip(), c['requirement'], cid)
 
     def test_controls_md_category_headings(self):

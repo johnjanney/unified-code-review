@@ -390,3 +390,13 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered: A shell installer — rejected: Python is already required and behaves the same on macOS and WSL. Appending the pointer without markers (the v2 manual method) — rejected: updates would duplicate it. Keeping separate AGENTS and CLAUDE pointer files — rejected: they were identical, and a test only kept them equal.
 - Consequences: Every command and path for adopters changes (MAJOR). Links from `framework/` to `reference/` work in the central copy and on GitHub, not in a `copy` install, which omits research by design. Links in earlier decisions were repointed to the moved files; their text is unchanged.
 - Related: [D-016](#d-016), [D-028](#d-028), [D-034](#d-034).
+
+<a id="d-036"></a>
+## D-036 — Alternative evidence modes and six corrected controls
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Claude Code (Opus 5.5), implementing [R-13](PROJECT-UPDATE-BRIEF.md#r-13--fix-the-evidence-mode-model-v300--f-07) as accepted in [D-034](#d-034)
+- Context: Modes were a flat list, each required. Some controls allow one kind of evidence or another, and six controls had modes that did not match their wording (F-07).
+- Decision: Every control's `modes` is `{"all": [...], "any": [...]}`. PASS needs evidence for every `all` mode and, when `any` is not empty, for at least one `any` mode. `any` never has exactly one entry, and no mode is in both lists. A control counts as locally checkable when its `all` modes are C, T, or R and, if it has alternatives, at least one is. CONTROLS.md shows alternatives in parentheses, for example `C,(E or H)`. Corrections: TYPES-01 C → T (it runs a compiler); CRYPTO-07 R → E and BROWSER-08 R → E (deployed state); SECRET-07 C → C,(E or H) (revocation is external or a human action); AUTHN-04 T → T,H (whether risk requires MFA is a human decision); SURFACE-09 T → (T or E). A wording screen of all 298 controls found no other mismatch: hits for "approved" and "production" describe code and configuration that C can check.
+- Alternatives considered: A separate `modes_any` field beside the old list — rejected: two fields to keep consistent, and readers would miss the second.
+- Consequences: Old PASS results for the six controls may no longer satisfy their evidence rule; the 2.x converter re-checks them. AUTHN-04 and CRYPTO-07, BROWSER-08 no longer count toward local completion.
+- Related: [D-034](#d-034), [F-07](PROJECT-UPDATE-BRIEF.md#32-medium).

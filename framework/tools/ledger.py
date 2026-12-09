@@ -37,6 +37,28 @@ SEVERITY_ORDER = {'CRITICAL': 0, 'HIGH': 1, 'MEDIUM': 2, 'LOW': 3, 'INFO': 4}
 NOT_ESTABLISHED = 'Not established by available evidence.'
 
 
+
+LOCAL_MODES = frozenset('CTR')
+
+
+def mode_sets(check):
+    """(all, any) evidence modes of a control (R-13): every 'all' mode, plus one 'any' mode if listed."""
+    modes = check.get('modes')
+    if isinstance(modes, dict):
+        return list(modes.get('all') or []), list(modes.get('any') or [])
+    return list(modes or []), []
+
+
+def is_local(check):
+    """True when local evidence (code, tests, runtime) can satisfy the control."""
+    req, alt = mode_sets(check)
+    return set(req) <= LOCAL_MODES and (not alt or bool(set(alt) & LOCAL_MODES))
+
+
+def modes_text(check):
+    req, alt = mode_sets(check)
+    return ','.join(req + (['(' + ' or '.join(alt) + ')'] if alt else []))
+
 def here(path):
     """How to call a framework file from the current directory, for hints."""
     try:
@@ -218,7 +240,7 @@ def cmd_next(args):
     print(f'# Next {len(batch)} of {len(todo)} NOT_TESTED controls. Format: ID [priority; modes] requirement')
     for i in batch:
         c = controls[i]
-        print(f"{i} [{c['priority']}; {','.join(c['modes'])}] {c['requirement']}")
+        print(f"{i} [{c['priority']}; {modes_text(c)}] {c['requirement']}")
     print('\n# Method by category')
     for cat in dict.fromkeys(controls[i]['category'] for i in batch):
         print(f"{cat}: {cats[cat]['agent_method']}")
@@ -331,12 +353,12 @@ def render_report(ledger, catalog, profiles):
     out.append('')
     out.append('## 7. External evidence gaps')
     out.append('')
-    ext = [i for i in all_ids if 'E' in controls[i]['modes'] and rows[i].get('status') not in DONE]
+    ext = [i for i in all_ids if 'E' in sum(mode_sets(controls[i]), []) and rows[i].get('status') not in DONE]
     out += [f"- {i} [{rows[i].get('status')}]: {controls[i]['requirement']}" for i in ext] or ['None.']
     out.append('')
     out.append('## 8. Human decisions needed')
     out.append('')
-    hum = [i for i in all_ids if 'H' in controls[i]['modes'] and rows[i].get('status') not in DONE]
+    hum = [i for i in all_ids if 'H' in sum(mode_sets(controls[i]), []) and rows[i].get('status') not in DONE]
     out += [f"- {i} [{rows[i].get('status')}]: {controls[i]['requirement']}" for i in hum]
     accepted = [f for f in fs if f.get('status') == 'ACCEPTED_RISK']
     out += [f"- Accepted risk {f.get('id')}: owner {f.get('risk_owner')}, review by {f.get('risk_expires')}" for f in accepted]

@@ -36,11 +36,35 @@ class TestValidLedgers(unittest.TestCase):
     def test_external_and_human_controls_do_not_block_local_completion(self):
         ledger = h.passing_ledger()
         for r in ledger['results']:
-            if {'E', 'H'} & set(h.CONTROLS[r['id']]['modes']):
+            if not h.is_local(h.CONTROLS[r['id']]):
                 r.update(status='NOT_TESTED', evidence=[])
         ledger['external_decision'] = 'EXTERNAL_EVIDENCE_INCOMPLETE'
         self.assertEqual(run(ledger), [])
 
+
+
+class TestAlternativeModes(unittest.TestCase):
+    """R-13: "all" modes are each required; one "any" mode is enough."""
+
+    def ledger_with(self, cid, kinds):
+        ledger = h.passing_ledger()
+        row = next(r for r in ledger['results'] if r['id'] == cid)
+        row['evidence'] = [e for e in h.evidence_for(cid) if e['kind'] in kinds]
+        return ledger
+
+    def test_one_alternative_is_enough(self):
+        self.assertEqual(h.CONTROLS['SURFACE-09']['modes'], {'all': [], 'any': ['T', 'E']})
+        self.assertEqual(run(self.ledger_with('SURFACE-09', {'LOCAL_TEST'})), [])
+        self.assertEqual(run(self.ledger_with('SURFACE-09', {'PROVIDED_EXTERNAL'})), [])
+
+    def test_missing_every_alternative_is_reported(self):
+        errors = run(self.ledger_with('SURFACE-09', set()))
+        self.assertIn('SURFACE-09: missing evidence kind, one of LOCAL_TEST, PROVIDED_EXTERNAL', errors)
+
+    def test_required_mode_plus_alternative(self):
+        errors = run(self.ledger_with('SECRET-07', {'SOURCE_REVIEW'}))
+        self.assertIn('SECRET-07: missing evidence kind, one of PROVIDED_EXTERNAL, HUMAN_DECISION', errors)
+        self.assertEqual(run(self.ledger_with('SECRET-07', {'SOURCE_REVIEW', 'HUMAN_DECISION'})), [])
 
 class TestResultRules(unittest.TestCase):
     def test_results_must_be_array(self):

@@ -28,6 +28,28 @@ FINDING_SCHEMA_FROM = (2, 1, 0)
 _VERSION = re.compile(r'(\d+)\.(\d+)(?:\.(\d+))?')
 
 
+
+LOCAL_MODES = frozenset('CTR')
+
+
+def mode_sets(check):
+    """(all, any) evidence modes of a control (R-13): every 'all' mode, plus one 'any' mode if listed."""
+    modes = check.get('modes')
+    if isinstance(modes, dict):
+        return list(modes.get('all') or []), list(modes.get('any') or [])
+    return list(modes or []), []
+
+
+def is_local(check):
+    """True when local evidence (code, tests, runtime) can satisfy the control."""
+    req, alt = mode_sets(check)
+    return set(req) <= LOCAL_MODES and (not alt or bool(set(alt) & LOCAL_MODES))
+
+
+def modes_text(check):
+    req, alt = mode_sets(check)
+    return ','.join(req + (['(' + ' or '.join(alt) + ')'] if alt else []))
+
 def parse_version(value):
     """Return (major, minor, patch) for 'X.Y' or 'X.Y.Z', else None."""
     if not isinstance(value, str):
@@ -171,9 +193,12 @@ def validate(catalog, report, profiles=None):
             # Only hashable string kinds can satisfy a mode; anything else is
             # reported below as an incomplete evidence object.
             kinds = {k for k in (e.get('kind') for e in ev) if isinstance(k, str)}
-            for mode in c['modes']:
+            req, alt = mode_sets(c)
+            for mode in req:
                 if REQUIRED_KIND[mode] not in kinds:
                     errors.append(cid + ': missing evidence kind ' + REQUIRED_KIND[mode])
+            if alt and not any(REQUIRED_KIND[m] in kinds for m in alt):
+                errors.append(cid + ': missing evidence kind, one of ' + ', '.join(REQUIRED_KIND[m] for m in alt))
             for e in ev:
                 if e.get('kind') not in catalog['evidence_levels'] or not e.get('reference') or not e.get('summary'):
                     errors.append(cid + ': incomplete evidence object')
@@ -205,8 +230,7 @@ def validate(catalog, report, profiles=None):
         errors.append('external_decision must be one of ' + ', '.join(decisions.get('external', [])))
 
     by_id = {r['id']: r for r in rows}
-    local = [r for r in rows if r['id'] in controls
-             and not any(m in controls[r['id']]['modes'] for m in ('E', 'H'))]
+    local = [r for r in rows if r['id'] in controls and is_local(controls[r['id']])]
     local_complete = all(r.get('status') in ('PASS', 'NOT_APPLICABLE') for r in local) and bool(local)
     if local_decision == 'LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE' and (not local_complete or unresolved):
         errors.append('local decision claims completion with unresolved local work or findings')
@@ -231,7 +255,7 @@ def validate(catalog, report, profiles=None):
             if open_work or unresolved:
                 errors.append('local decision claims profile completion with unresolved profile work or findings')
 
-    ext = [r for r in rows if r['id'] in controls and 'E' in controls[r['id']]['modes']]
+    ext = [r for r in rows if r['id'] in controls and 'E' in mode_sets(controls[r['id']])[0]]
     if external_decision == 'EXTERNAL_EVIDENCE_COMPLETE_WITHIN_SCOPE' and any(
             r.get('status') not in ('PASS', 'NOT_APPLICABLE') for r in ext):
         errors.append('external decision claims completion with unresolved external work')

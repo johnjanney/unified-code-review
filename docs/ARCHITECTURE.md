@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-08 · Framework version: 2.0.0 (tag pending)
+Last updated: 2026-12-08 · Framework version: 2.0.0
 
 ## 1. Overview
 

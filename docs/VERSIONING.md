@@ -1,6 +1,6 @@
 # Versioning
 
-Last updated: 2026-12-08 · Framework version: 2.0.0 (tag pending)
+Last updated: 2026-12-08 · Framework version: 2.0.0
 
 ## 1. Scheme
 
@@ -65,7 +65,7 @@ Tags are immutable; they are never moved or deleted after being pushed. If a rel
 
 ## 6. Retroactive baseline
 
-The v2.0.0 baseline is established retroactively at commit `d468486` in accordance with recommendation R-01 of the [Project Update Brief](PROJECT-UPDATE-BRIEF.md). It is tagged using the following command:
+The v2.0.0 baseline is established retroactively at commit `d468486` in accordance with recommendation R-01 of the [Project Update Brief](PROJECT-UPDATE-BRIEF.md). It was tagged on 2026-12-08 with the following command:
 
 ```bash
 git tag -a v2.0.0 d468486 -m "v2.0.0 — unified catalog baseline (retroactive)"

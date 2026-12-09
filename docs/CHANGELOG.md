@@ -1,5 +1,5 @@
 # Changelog
-Last updated: 2026-12-08 · Framework version: 2.0.0 (tag pending, see [VERSIONING.md](VERSIONING.md))
+Last updated: 2026-12-08 · Framework version: 2.0.0 (see [VERSIONING.md](VERSIONING.md))
 
 All notable changes to this framework are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versioning: SemVer 2.0.0 (see [VERSIONING.md](VERSIONING.md))
@@ -10,6 +10,7 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 - Project documentation set in docs/: [CHANGELOG.md](CHANGELOG.md), [VERSIONING.md](VERSIONING.md), [DECISIONS.md](DECISIONS.md), [OPENQUESTIONS.md](OPENQUESTIONS.md), [INSTRUCTIONS.md](INSTRUCTIONS.md), [PROJECTBRIEF.md](PROJECTBRIEF.md), [ARCHITECTURE.md](ARCHITECTURE.md), [ASSUMPTIONS.md](ASSUMPTIONS.md), [STATUS.md](STATUS.md) (2026-12-08). Planned to ship as part of v2.0.1.
 
 ### Changed
+- Project docs updated to record the v2.0.0 tag (D-012 accepted, STATUS refreshed, CHANGELOG release links) (2026-12-08).
 - README.md: added a "Project documentation" section linking docs/ and noting that docs/ is not copied into target repositories (2026-12-08).
 
 ## [2.0.0] - 2026-11-18
@@ -19,12 +20,12 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 - FRAMEWORK.md workflow (WF01–WF09), review profiles (baseline, change, release, incident/high-risk), evidence levels, result and decision rules.
 - REVIEW-REQUEST.md, AGENTS.append.md, CLAUDE.append.md, assessment-template.json, validate_results.py (Python standard-library ledger validator), SOURCES.md, references/ research.
 ### Notes
-- Retroactive entry. The release date is the creation date recorded in FRAMEWORK.md. The git tag v2.0.0 is to be created on commit d468486 (recommendation R-01); not yet tagged as of 2026-12-08.
+- Retroactive entry. The release date is the creation date recorded in FRAMEWORK.md. Tagged retroactively on 2026-12-08 as annotated tag `v2.0.0` on commit d468486 (recommendation R-01).
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: n/a (no remote configured)
-[2.0.0]: n/a (no remote configured; tag pending)
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/johnjanney/unified-code-review/releases/tag/v2.0.0
 
 ## Maintenance rules
 - Every pull request or commit that changes framework behavior adds a line under `[Unreleased]`, in the right subsection.

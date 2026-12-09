@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-08 · Current version: 2.0 (internal label; tag v2.0.0 pending) · Branch/commit: main @ d468486 (plus uncommitted docs/ additions)
+Last updated: 2026-12-08 · Current version: v2.0.0 (annotated tag on d468486) · Branch: main (v2.0.0 plus unreleased documentation commits; see `git log v2.0.0..main`)
 
 ## Summary
 
@@ -21,12 +21,12 @@ Last updated: 2026-12-08 · Current version: 2.0 (internal label; tag v2.0.0 pen
 
 ## In progress
 
-- **Project documentation set (`docs/`)** — Created 2026-12-08, uncommitted; forms part of release v2.0.1 (see [CHANGELOG.md](CHANGELOG.md)).
+- Nothing in progress. The project documentation set (`docs/`) was committed and pushed to `main` on 2026-12-08 and will ship in v2.0.1 (see [CHANGELOG.md](CHANGELOG.md)).
 
 ## Next up (ordered)
 
 1. Owner answers [OPENQUESTIONS.md](OPENQUESTIONS.md) (Q-01 through Q-04) and accepts/rejects recommendations in [PROJECT-UPDATE-BRIEF.md](PROJECT-UPDATE-BRIEF.md).
-2. **v2.0.0 (Step 1):** Create annotated git tag `v2.0.0` on commit `d468486` ([R-01](PROJECT-UPDATE-BRIEF.md#r-01--tag-the-baseline-before-changing-anything-v200--f-16)).
+2. ~~**v2.0.0 (Step 1):** Create annotated git tag `v2.0.0` on commit `d468486` ([R-01](PROJECT-UPDATE-BRIEF.md#r-01--tag-the-baseline-before-changing-anything-v200--f-16)).~~ Done 2026-12-08.
 3. **v2.0.1 (Step 2):** Repository hygiene and fixes ([R-02](PROJECT-UPDATE-BRIEF.md#r-02--repo-hygiene-v201--f-12-f-13-f-14), [R-03](PROJECT-UPDATE-BRIEF.md#r-03--fix-validator-crashes-and-gaps-v201-non-breaking-items--f-06)): add `.gitattributes`, `.gitignore`, repository-level `CLAUDE.md`/`AGENTS.md`, non-breaking validator hardening, and Python `unittest` suite.
 4. **v2.1.0 (Step 3):** Vibe-code profile, new controls, stack hunt packs, report/finding templates, ledger helper, and prompt-injection defense ([R-04](PROJECT-UPDATE-BRIEF.md#r-04--add-a-vibe-code-triage-profile-v210--f-01-f-02) through [R-12](PROJECT-UPDATE-BRIEF.md#r-12--defend-the-reviewer-against-prompt-injection-v210--f-03-f-04)).
 
@@ -67,8 +67,8 @@ See full details in [PROJECT-UPDATE-BRIEF.md#3-findings](PROJECT-UPDATE-BRIEF.md
 
 ## Recent changes
 
-- **[Unreleased] (2026-12-08):** Project documentation set created (`docs/`) following the Unified Code Review Framework review.
-- **[2.0.0] (2026-11-18):** Initial unified catalog established (287 controls, 35 categories, 178 Aikido tasks mapped, assessment template, stdlib validator). Retroactive baseline tag at commit `d468486`.
+- **[Unreleased] (2026-12-08):** Project update brief and documentation set added in `docs/`; README links them; docs updated after tagging.
+- **[2.0.0] (2026-11-18):** Initial unified catalog (287 controls, 35 categories, 178 Aikido tasks mapped, assessment template, stdlib validator). Tagged retroactively on `d468486` on 2026-12-08.
 
 ---
 *Note: This file is a snapshot and gets overwritten at the end of each session or release. Permanent history is maintained in [CHANGELOG.md](CHANGELOG.md).*

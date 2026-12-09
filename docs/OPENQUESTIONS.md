@@ -1,5 +1,5 @@
 # Open Questions
-Last updated: 2026-12-08 · Framework version: 2.0.0 (tag pending)
+Last updated: 2026-12-08 · Framework version: 2.0.0
 
 This document tracks decisions that only the owner can make and that block specific work. Record the answers here. To answer an open question, the owner provides the answer and date below; the agent then creates the corresponding decision entry in [DECISIONS.md](DECISIONS.md) and retires any related assumptions in [ASSUMPTIONS.md](ASSUMPTIONS.md).
 

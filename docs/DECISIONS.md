@@ -1,6 +1,6 @@
 # Decisions
 
-Last updated: 2026-12-08 · Framework version: 2.0.0 (tag pending)
+Last updated: 2026-12-08 · Framework version: 2.0.0
 
 This file is an append-only log of significant decisions made by the coding agent or the owner about this framework, with the reasoning, so later sessions don't reopen them. Never edit an Accepted entry's decision text. Supersede it with a new entry. Log a decision when it changes behavior, schema, policy, or structure, or when a reasonable maintainer could have chosen differently.
 
@@ -133,12 +133,12 @@ This file is an append-only log of significant decisions made by the coding agen
 
 <a id="d-012"></a>
 ## D-012 — Retroactively version the existing state as 2.0.0 and tag commit d468486
-- Date: 2026-12-08 · Status: Proposed
-- Decided by: Claude Code (Opus 5.5) on 2026-12-08 (awaiting owner action [R-01](PROJECT-UPDATE-BRIEF.md#r-01--tag-the-baseline-before-changing-anything-v200--f-16)).
+- Date: 2026-12-08 · Status: Accepted
+- Decided by: Proposed by Claude Code (Opus 5.5); owner approved and the tag was created on 2026-12-08 ([R-01](PROJECT-UPDATE-BRIEF.md#r-01--tag-the-baseline-before-changing-anything-v200--f-16)).
 - Context: The framework has an internal version label of 2.0 in `FRAMEWORK.md` and `controls.json`, but no git tag exists for the repository state at commit `d468486`.
 - Decision: Create an annotated git tag `v2.0.0` at commit `d468486` to establish an immutable baseline.
 - Alternatives considered: Starting at version `0.1.0` or `1.0.0` — rejected because internal files already designate version 2.0.
-- Consequences: Establishes a fixed historical reference point for all subsequent changes.
+- Consequences: Establishes a fixed historical reference point for all subsequent changes. Annotated tag `v2.0.0` created on `d468486` on 2026-12-08 and pushed to `origin`. The documentation set (commit 9c1725c and later) is not part of v2.0.0 and ships in v2.0.1.
 - Related: [R-01](PROJECT-UPDATE-BRIEF.md#r-01--tag-the-baseline-before-changing-anything-v200--f-16), [F-16](PROJECT-UPDATE-BRIEF.md#33-low).
 
 <a id="d-013"></a>

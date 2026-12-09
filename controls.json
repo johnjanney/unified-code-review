@@ -1,5 +1,6 @@
 {
   "schema_version": "2.0",
+  "framework_version": "2.0.1",
   "title": "Unified agent-led security and quality framework",
   "research_date": "2026-11-18",
   "basis": "Agent review requirements adapted from previous research; no claim of vendor detector equivalence.",
@@ -9913,6 +9914,35 @@
     "LOCAL_RUNTIME",
     "PROVIDED_EXTERNAL",
     "HUMAN_DECISION"
+  ],
+  "decisions": {
+    "local": [
+      "LOCAL_REVIEW_INCOMPLETE",
+      "LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE",
+      "LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE"
+    ],
+    "external": [
+      "EXTERNAL_EVIDENCE_INCOMPLETE",
+      "EXTERNAL_EVIDENCE_COMPLETE_WITHIN_SCOPE"
+    ]
+  },
+  "finding_statuses": [
+    "OPEN",
+    "FIXED",
+    "DISPROVED",
+    "ACCEPTED_RISK"
+  ],
+  "severities": [
+    "CRITICAL",
+    "HIGH",
+    "MEDIUM",
+    "LOW",
+    "INFO"
+  ],
+  "confidence_levels": [
+    "CONFIRMED",
+    "LIKELY",
+    "POSSIBLE"
   ],
   "vendor_equivalence": "NOT_CLAIMED"
 }

@@ -10,6 +10,7 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 - Project documentation set in docs/: [CHANGELOG.md](CHANGELOG.md), [VERSIONING.md](VERSIONING.md), [DECISIONS.md](DECISIONS.md), [OPENQUESTIONS.md](OPENQUESTIONS.md), [INSTRUCTIONS.md](INSTRUCTIONS.md), [PROJECTBRIEF.md](PROJECTBRIEF.md), [ARCHITECTURE.md](ARCHITECTURE.md), [ASSUMPTIONS.md](ASSUMPTIONS.md), [STATUS.md](STATUS.md) (2026-12-08). Planned to ship as part of v2.0.1.
 
 ### Changed
+- Recorded owner answers to Q-01–Q-04 as D-015–D-018; D-001 superseded by D-015; A-003 confirmed; A-005 invalidated; added Q-13 and A-011 (2026-12-08).
 - Project docs updated to record the v2.0.0 tag (D-012 accepted, STATUS refreshed, CHANGELOG release links) (2026-12-08).
 - README.md: added a "Project documentation" section linking docs/ and noting that docs/ is not copied into target repositories (2026-12-08).
 

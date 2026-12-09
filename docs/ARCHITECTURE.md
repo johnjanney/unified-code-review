@@ -110,7 +110,7 @@ flowchart TD
 - **Git:** Required for establishing commit hashes and working tree fingerprints.
 - **POSIX Shell Utilities:** Standard shell tools (`grep`, `find`, `shasum`/`sha256sum`), noting platform differences between macOS (BSD) and Linux/WSL (GNU).
 - **AI Agent Runtime:** Claude Code or Codex for executing review workflows.
-- **Third-Party Subscriptions:** None. The framework operates entirely without paid external security scanners or review services (per decision D-001).
+- **Third-Party Subscriptions:** None. No paid scanners or review services are used. v2.0 also bans all third-party assessment tools ([D-001](DECISIONS.md#d-001)); that ban is superseded by [D-015](DECISIONS.md#d-015), which allows optional free local tools and free advisory lookups once [R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01) is implemented.
 
 ## 7. Persistence
 

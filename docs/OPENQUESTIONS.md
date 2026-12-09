@@ -7,10 +7,10 @@ This document tracks decisions that only the owner can make and that block speci
 
 | ID | Question (short) | Status | Blocks | Gating priority |
 | --- | --- | --- | --- | --- |
-| [Q-01](#q-01) | Tier 2 local OSS scanners | Open | [R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01) | Blocking (step 0 of roadmap) |
-| [Q-02](#q-02) | Copy framework vs central clone | Open | [R-16](PROJECT-UPDATE-BRIEF.md#r-16--restructure-the-repository-v300--f-10), INSTRUCTIONS | Blocking (step 0 of roadmap) |
-| [Q-03](#q-03) | P2 controls blocking review | Open | [R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08) | Blocking (step 0 of roadmap) |
-| [Q-04](#q-04) | Initial hunt pack stacks | Open | [R-06](PROJECT-UPDATE-BRIEF.md#r-06--stack-hunt-packs-v210--f-03) | Blocking (step 0 of roadmap) |
+| [Q-01](#q-01) | Tier 2 local OSS scanners | Answered | [R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01) | Resolved 2026-12-08 |
+| [Q-02](#q-02) | Copy framework vs central clone | Answered | [R-16](PROJECT-UPDATE-BRIEF.md#r-16--restructure-the-repository-v300--f-10), INSTRUCTIONS | Resolved 2026-12-08 |
+| [Q-03](#q-03) | P2 controls blocking review | Answered | [R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08) | Resolved 2026-12-08 |
+| [Q-04](#q-04) | Initial hunt pack stacks | Answered | [R-06](PROJECT-UPDATE-BRIEF.md#r-06--stack-hunt-packs-v210--f-03) | Resolved 2026-12-08 |
 | [Q-05](#q-05) | Scope of performance coverage | Open | [R-17](PROJECT-UPDATE-BRIEF.md#r-17--expand-performance-coverage-v310--f-11) | Non-blocking until the blocked item is scheduled |
 | [Q-06](#q-06) | Prioritization of R-21 areas | Open | [R-21](PROJECT-UPDATE-BRIEF.md#r-21--other-check-areas-to-consider-backlog-prioritize-via-q-06) | Non-blocking until the blocked item is scheduled |
 | [Q-07](#q-07) | Finding severity scale | Open | [R-07](PROJECT-UPDATE-BRIEF.md#r-07--report-finding-and-severity-model-v210-templates-v300-schema--f-08), [R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08) | Non-blocking until the blocked item is scheduled |
@@ -19,6 +19,7 @@ This document tracks decisions that only the owner can make and that block speci
 | [Q-10](#q-10) | Project license | Open | [R-02](PROJECT-UPDATE-BRIEF.md#r-02--repo-hygiene-v201--f-12-f-13-f-14) | Non-blocking until the blocked item is scheduled |
 | [Q-11](#q-11) | Source of v2.0 brief | Open | PROJECTBRIEF.md | Non-blocking until the blocked item is scheduled |
 | [Q-12](#q-12) | Target agent parity | Open | [R-10](PROJECT-UPDATE-BRIEF.md#r-10--enforcement-kits-for-claude-code-and-codex-v300--f-04) | Non-blocking until the blocked item is scheduled |
+| [Q-13](#q-13) | Account-based WordPress vulnerability databases | Open | [R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01) | Non-blocking until the blocked item is scheduled |
 
 ## Entry template
 
@@ -36,48 +37,48 @@ This document tracks decisions that only the owner can make and that block speci
 
 <a id="q-01"></a>
 ## Q-01 — Should an optional Tier 2 allow free, local, open-source scanners (gitleaks, semgrep CE, osv-scanner, etc.) as separately recorded evidence, given that the goal is "no subscriptions" rather than "no tools"?
-- Raised: 2026-12-08 by Claude Code (Opus 5.5), PROJECT-UPDATE-BRIEF.md · Status: Open
+- Raised: 2026-12-08 by Claude Code (Opus 5.5), PROJECT-UPDATE-BRIEF.md · Status: Answered
 - Blocks: [R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01)
 - Options: 
   - A — Keep tool-free only: strict adherence to manual/agent tracing; zero dependency on external binaries, but leaves coverage gaps for CVE databases and deep pattern matching.
   - B — Optional Tier 2 local OSS tools (off by default): allows approved local tools, recording their output as separate `LOCAL_TOOL` evidence without replacing agent reasoning.
   - C — Allow network-querying advisory tools: enables real-time CVE lookup via tools like `npm audit`, but transmits dependency lists and metadata to public services.
 - Recommendation: Option B (Yes, optional and off by default)
-- Answer: _Pending_
-- Follow-up: Corresponds to [ASSUMPTIONS.md#a-003](ASSUMPTIONS.md#a-003). Resolves via [DECISIONS.md](DECISIONS.md) once answered.
+- Answer: Option C. Optional offline tools (e.g. gitleaks, semgrep CE, bandit, PHPCS/WPCS) plus advisory-lookup tools (e.g. osv-scanner, `npm audit`, `pip-audit`, `composer audit`), each turned on per run. Only package names and versions may be sent to free public advisory databases; source code never leaves the machine except through the configured model provider. Tier 1 (tool-free) stays the default. (2026-12-08)
+- Follow-up: [D-015](DECISIONS.md#d-015) created; [A-003](ASSUMPTIONS.md#a-003) confirmed; account-based WordPress vulnerability databases split out as [Q-13](#q-13).
 
 <a id="q-02"></a>
 ## Q-02 — Copy `framework/` into each target repo, or reference one central clone?
-- Raised: 2026-12-08 by Claude Code (Opus 5.5), PROJECT-UPDATE-BRIEF.md · Status: Open
+- Raised: 2026-12-08 by Claude Code (Opus 5.5), PROJECT-UPDATE-BRIEF.md · Status: Answered
 - Blocks: [R-16](PROJECT-UPDATE-BRIEF.md#r-16--restructure-the-repository-v300--f-10), INSTRUCTIONS
 - Options:
   - A — Copy `framework/` into every target repo: self-contained target repos with no external path dependencies, but leads to framework drift and copies large catalog files everywhere.
   - B — Reference one central clone by path: ensures a single source of truth and version across all projects, but requires a stable filesystem location (`~/tools/unified-code-review`).
 - Recommendation: Central clone, with optional copy for portability
-- Answer: _Pending_
-- Follow-up: Linked to [R-16](PROJECT-UPDATE-BRIEF.md#r-16--restructure-the-repository-v300--f-10).
+- Answer: Option C. One central clone per machine, at the same path on macOS and WSL, set to a release tag; target repos point to it. A small copy script installs a chosen version into a repo when that repo must be self-contained. (2026-12-08)
+- Follow-up: [D-016](DECISIONS.md#d-016) created.
 
 <a id="q-03"></a>
 ## Q-03 — Should P2 (quality) controls block `LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE`?
-- Raised: 2026-12-08 by Claude Code (Opus 5.5), PROJECT-UPDATE-BRIEF.md · Status: Open
+- Raised: 2026-12-08 by Claude Code (Opus 5.5), PROJECT-UPDATE-BRIEF.md · Status: Answered
 - Blocks: [R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08)
 - Options:
   - A — Yes, P2 quality checks block completion: rigorous enforcement of all standards, but real reviews will frequently end as incomplete due to formatting or naming failures.
   - B — No, P2 checks report findings without blocking: allows reviews to reach a decision based on security (P0/P1) while still surfacing quality defects.
 - Recommendation: Option B (No; report them without blocking)
-- Answer: _Pending_
-- Follow-up: Linked to [R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08).
+- Answer: Option B. P0 and P1 controls block `LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE`; P2 results are reported but don't block. (2026-12-08)
+- Follow-up: [D-017](DECISIONS.md#d-017) created.
 
 <a id="q-04"></a>
 ## Q-04 — Which stacks should get hunt packs first?
-- Raised: 2026-12-08 by Claude Code (Opus 5.5), PROJECT-UPDATE-BRIEF.md · Status: Open
+- Raised: 2026-12-08 by Claude Code (Opus 5.5), PROJECT-UPDATE-BRIEF.md · Status: Answered
 - Blocks: [R-06](PROJECT-UPDATE-BRIEF.md#r-06--stack-hunt-packs-v210--f-03)
 - Options:
   - A — Build for all common stacks immediately: Next.js/React, Supabase, Firebase, Express/Node, FastAPI, Flask/Django, generic Python, and generic JS/TS.
   - B — Prioritize a smaller subset of high-volume vibe-code stacks first (Next.js/React, Supabase, Express, FastAPI, Flask/Django) and defer others.
 - Recommendation: Next.js/React, Supabase, Express, FastAPI, Flask/Django
-- Answer: _Pending_
-- Follow-up: Corresponds to [ASSUMPTIONS.md#a-005](ASSUMPTIONS.md#a-005). Linked to [R-06](PROJECT-UPDATE-BRIEF.md#r-06--stack-hunt-packs-v210--f-03).
+- Answer: Owner: build packs for WordPress/WooCommerce, Shopify apps, Tauri, and Python, "plus any other stacks you recommend". Agent recommendation adopted: layered packs. Language base packs: PHP, JavaScript/TypeScript (including React and Node), Python, Rust. Platform packs: WordPress/WooCommerce, Shopify apps (Remix, Express, Prisma), Tauri. Cross-cutting pack: LLM API integrations. Build order: (1) PHP + WordPress/WooCommerce, (2) JS/TS, (3) Shopify apps, (4) LLM API integrations, (5) Rust + Tauri, (6) Python. Basis: a 2026-12-08 survey of the owner's local projects: about 20 WordPress/WooCommerce plugins, 2 Shopify apps, 1 Tauri desktop app, 2 Python projects, several projects calling LLM APIs, and none using Next.js, Supabase, Firebase, FastAPI, or Django. (2026-12-08)
+- Follow-up: [D-018](DECISIONS.md#d-018) created; [A-005](ASSUMPTIONS.md#a-005) invalidated; [A-011](ASSUMPTIONS.md#a-011) added.
 
 <a id="q-05"></a>
 ## Q-05 — How far should performance go (category only, a separate opt-in profile, or a measurement protocol required for release)?
@@ -167,8 +168,19 @@ This document tracks decisions that only the owner can make and that block speci
 - Answer: _Pending_
 - Follow-up: Corresponds to [ASSUMPTIONS.md#a-002](ASSUMPTIONS.md#a-002). Linked to [R-10](PROJECT-UPDATE-BRIEF.md#r-10--enforcement-kits-for-claude-code-and-codex-v300--f-04).
 
+<a id="q-13"></a>
+## Q-13 — May reviews use WordPress plugin/theme vulnerability databases that require a free account or API token (e.g. WPScan, Wordfence Intelligence)?
+- Raised: 2026-12-08 by Claude Code (Opus 5.5), while recording the Q-01 answer · Status: Open
+- Blocks: WordPress advisory coverage within [R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01)
+- Options:
+  - A — No: rely on `composer audit`, the other approved advisory tools, and agent review. Known vulnerabilities in third-party WordPress plugins and themes (most of which aren't on Packagist) stay a recorded gap.
+  - B — Yes, turned on per run: closes that gap, but needs an account and an API token stored outside all repositories, is rate-limited, and sends plugin/theme slugs and versions to the provider.
+- Recommendation: A for now. Reviews of your own plugin code rarely depend on third-party WordPress plugins; revisit if you start reviewing whole sites.
+- Answer: _Pending_
+- Follow-up: —
+
 ## Answered
-None yet.
+- [Q-01](#q-01), [Q-02](#q-02), [Q-03](#q-03), [Q-04](#q-04) — answered 2026-12-08.
 
 ## Withdrawn
 None yet.

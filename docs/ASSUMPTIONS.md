@@ -37,12 +37,12 @@ This file records every place where the coding agent proceeded on an assumption 
 
 <a id="a-003"></a>
 ## A-003 — Third-party tools versus third-party subscriptions
-- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), framework review session · Status: Unconfirmed
+- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), framework review session · Status: Confirmed
 - Gap: FRAMEWORK.md forbids third-party assessment products, but it is ambiguous whether local free/open-source scanner tools are permitted.
 - Assumption: "No third-party subscription" is the real constraint. The stricter "no third-party tools" in v2.0 was a design choice and can be revisited (refer to [Q-01](OPENQUESTIONS.md#q-01)).
 - Basis: Owner said "without needing to use third-party code-review service subscriptions" while FRAMEWORK.md says do not install or invoke additional assessment products.
 - Impact if wrong: Tooling recommendations might violate core framework policies.
-- Resolve via: [Q-01](OPENQUESTIONS.md#q-01) · Resolution: _Pending_
+- Resolve via: [Q-01](OPENQUESTIONS.md#q-01) · Resolution: 2026-12-08 — confirmed by the Q-01 answer; see [D-015](DECISIONS.md#d-015).
 
 <a id="a-004"></a>
 ## A-004 — Operating system scope
@@ -55,12 +55,12 @@ This file records every place where the coding agent proceeded on an assumption 
 
 <a id="a-005"></a>
 ## A-005 — Target application stacks
-- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), framework review session · Status: Unconfirmed
+- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), framework review session · Status: Invalidated
 - Gap: The catalog is broad but does not prioritize specific web or backend frameworks commonly produced by vibe-coding tools.
 - Assumption: Most reviewed repositories are web apps or APIs in JS/TS or Python, often with Supabase or Firebase back ends. This guided the priority of hunt packs and the vibe profile.
 - Basis: The catalog explicitly names Supabase (DATA, SURFACE-07) and the Aikido research targets vibe-coded apps / Lovable.
 - Impact if wrong: Hunt packs and vibe profiles might focus on the wrong stacks.
-- Resolve via: [Q-04](OPENQUESTIONS.md#q-04) · Resolution: _Pending_
+- Resolve via: [Q-04](OPENQUESTIONS.md#q-04) · Resolution: 2026-12-08 — invalidated. A survey of the owner's local projects found mostly WordPress/WooCommerce PHP plugins, plus Shopify apps, a Tauri app, and Python projects; none use Next.js, Supabase, Firebase, FastAPI, or Django. See [D-018](DECISIONS.md#d-018).
 
 <a id="a-006"></a>
 ## A-006 — Line ending significance and Windows origins
@@ -106,3 +106,12 @@ This file records every place where the coding agent proceeded on an assumption 
 - Basis: Provided directly in the review brief and confirmed by project context.
 - Impact if wrong: Framework evolution might drift from the true initial intent.
 - Resolve via: [Q-11](OPENQUESTIONS.md#q-11) · Resolution: _Pending_
+
+<a id="a-011"></a>
+## A-011 — The surveyed projects represent everything the owner builds
+- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), Q-04 walkthrough · Status: Unconfirmed
+- Gap: The owner's stacks were inferred from a scan of manifests and plugin headers in the projects folder on the WSL machine only.
+- Assumption: Projects on the owner's Mac, or planned future projects, use the same stacks.
+- Basis: The scan covered every project folder on the WSL machine (2026-12-08).
+- Impact if wrong: The hunt-pack order in [D-018](DECISIONS.md#d-018) might need adjusting.
+- Resolve via: Owner confirmation · Resolution: _Pending_

@@ -23,7 +23,7 @@ This file is an append-only log of significant decisions made by the coding agen
 
 <a id="d-001"></a>
 ## D-001 — No additional third-party assessment tools or services
-- Date: 2026-11-18 · Status: Accepted
+- Date: 2026-11-18 · Status: Superseded by [D-015](#d-015) (2026-12-08)
 - Decided by: v2.0 authoring session (recorded retroactively 2026-12-08)
 - Context: FRAMEWORK.md: "Do not install or invoke additional assessment products, vendor APIs, scanner plugins, MCP servers, or external review services." controls.json: `execution_policy: "No additional third-party assessment tools or services"`.
 - Decision: Reviews use only agent reasoning, file inspection, built-in shell search, Git, and already-installed runtimes or project tests. No additional third-party assessment tools or services, paid or free.
@@ -160,3 +160,43 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered: Automatically adopting all recommendations immediately — rejected because framework changes require owner consent and decision tracking.
 - Consequences: Development proceeds strictly against owner-approved items via the roadmap.
 - Related: [PROJECT-UPDATE-BRIEF.md](PROJECT-UPDATE-BRIEF.md), [OPENQUESTIONS.md](OPENQUESTIONS.md).
+
+<a id="d-015"></a>
+## D-015 — Allow optional local open-source tools and free advisory lookups (Tier 2)
+- Date: 2026-12-08 · Status: Accepted
+- Decided by: Owner (answer to [Q-01](OPENQUESTIONS.md#q-01)), following the Claude Code (Opus 5.5) recommendation
+- Context: The v2.0 policy ([D-001](#d-001)) banned all third-party assessment tools, though the owner's actual constraint is no paid review subscriptions ([A-003](ASSUMPTIONS.md#a-003)). This left two gaps: no current dependency-vulnerability (CVE) data and no exhaustive rule-based pattern matching.
+- Decision: Add an optional Tier 2. Free, local, open-source tools (e.g. gitleaks, semgrep CE, bandit, PHPCS with WordPress Coding Standards) and free advisory-lookup tools (e.g. osv-scanner, `npm audit`, `pip-audit`, `composer audit`) may be used, each turned on per run. Only package names and versions may leave the machine (to public advisory databases). Tier 1, which uses no tools, remains the default and must stay fully usable on its own.
+- Alternatives considered: Stay tool-free (A) — leaves both gaps open. Offline tools only (B) — leaves the CVE gap open.
+- Consequences: Tool output is recorded as a separate evidence kind (planned `LOCAL_TOOL`). It never replaces agent tracing, and every hit is triaged. When [R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01) is implemented, update FRAMEWORK.md, REVIEW-REQUEST.md, the append files, and `execution_policy` in controls.json. Tools needing accounts or tokens are out of scope until [Q-13](OPENQUESTIONS.md#q-13) is answered. Paid services remain excluded.
+- Related: [D-001](#d-001), [Q-01](OPENQUESTIONS.md#q-01), [Q-13](OPENQUESTIONS.md#q-13), [A-003](ASSUMPTIONS.md#a-003).
+
+<a id="d-016"></a>
+## D-016 — Install via one central clone per machine, with an optional copy script
+- Date: 2026-12-08 · Status: Accepted
+- Decided by: Owner (answer to [Q-02](OPENQUESTIONS.md#q-02)), following the Claude Code (Opus 5.5) recommendation
+- Context: Copying the framework into every repository adds about 500 KB per repo and lets versions drift ([F-10](PROJECT-UPDATE-BRIEF.md#32-medium)).
+- Decision: Each machine (macOS, WSL) keeps one clone of this repository at the same path, set to a release tag. Target repos point to it from their `CLAUDE.md` / `AGENTS.md`. A copy script installs a chosen version into a repo when that repo must be self-contained.
+- Alternatives considered: Copy into each repo (A) — drift and duplication. Central clone without a copy script (B) — no option for repos that must be self-contained.
+- Consequences: Part of [R-16](PROJECT-UPDATE-BRIEF.md#r-16--restructure-the-repository-v300--f-10) (v3.0.0, a MAJOR change because install paths change). The exact path is fixed during implementation (candidate: `~/tools/unified-code-review`). Ledgers must record the framework tag used. Claude Code may need the path added via `additionalDirectories` or `--add-dir`. INSTRUCTIONS.md must cover both install modes.
+- Related: [Q-02](OPENQUESTIONS.md#q-02), [D-010](#d-010), [A-008](ASSUMPTIONS.md#a-008).
+
+<a id="d-017"></a>
+## D-017 — Only P0 and P1 controls block local review completion
+- Date: 2026-12-08 · Status: Accepted
+- Decided by: Owner (answer to [Q-03](OPENQUESTIONS.md#q-03)), following the Claude Code (Opus 5.5) recommendation
+- Context: Under v2.0, every applicable control, including the 20 P2 quality controls, must PASS or be justified NOT_APPLICABLE, so nearly every review ends `LOCAL_REVIEW_INCOMPLETE` ([F-01](PROJECT-UPDATE-BRIEF.md#31-high)).
+- Decision: `LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE` will require every applicable P0 and P1 control to PASS or be justified NOT_APPLICABLE, with no unresolved material finding. P2 results are reported but don't block.
+- Alternatives considered: Keep P2 blocking (A) — the decision becomes meaningless in practice. Only P0 blocks (C) — too loose for a security-first framework.
+- Consequences: This changes the gate logic, so it is MAJOR under [VERSIONING.md](VERSIONING.md) and ships with ledger schema v3 ([R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08), v3.0.0). Until then the v2.x rule stands. FRAMEWORK.md, the validator, INSTRUCTIONS.md, and tests change together.
+- Related: [Q-03](OPENQUESTIONS.md#q-03).
+
+<a id="d-018"></a>
+## D-018 — Hunt packs: layered language and platform packs, ordered by the owner's actual stacks
+- Date: 2026-12-08 · Status: Accepted
+- Decided by: Owner (answer to [Q-04](OPENQUESTIONS.md#q-04): the four surveyed stacks "plus any other stacks you recommend"); Claude Code (Opus 5.5) chose the layered structure and the additional packs
+- Context: The brief assumed JS/Python apps on Supabase/Firebase ([A-005](ASSUMPTIONS.md#a-005)). A 2026-12-08 survey of the owner's local projects found mainly WordPress/WooCommerce PHP plugins, plus Shopify apps, a Tauri desktop app, Python projects, and several projects that call LLM APIs.
+- Decision: Build hunt packs in two layers. Language base packs: PHP, JavaScript/TypeScript (including React and Node), Python, Rust. Platform packs: WordPress/WooCommerce, Shopify apps (Remix, Express, Prisma), Tauri. Plus one cross-cutting pack for LLM API integrations. Build order: (1) PHP + WordPress/WooCommerce, (2) JS/TS, (3) Shopify apps, (4) LLM API integrations, (5) Rust + Tauri, (6) Python.
+- Alternatives considered: The brief's original list (Next.js/React, Supabase, Firebase, Express, FastAPI, Flask/Django) — mostly unused by the owner. One flat pack per framework — would duplicate shared language patterns across packs.
+- Consequences: [R-06](PROJECT-UPDATE-BRIEF.md#r-06--stack-hunt-packs-v210--f-03) scope changes accordingly. Platform packs reference their base pack instead of repeating it. The vibe profile ([R-04](PROJECT-UPDATE-BRIEF.md#r-04--add-a-vibe-code-triage-profile-v210--f-01-f-02)) should be checked against WordPress failure modes (nonces, capability checks, `wp_ajax_nopriv_*`, REST `permission_callback`, `$wpdb->prepare`, output escaping). If a pack reveals risks that generic controls can't express, propose platform-specific controls as a MINOR change.
+- Related: [Q-04](OPENQUESTIONS.md#q-04), [A-005](ASSUMPTIONS.md#a-005), [A-011](ASSUMPTIONS.md#a-011).

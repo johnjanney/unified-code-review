@@ -1,9 +1,10 @@
 # Finding template
 
-Framework 2.1.0. A finding is a defect, or a credible suspicion of one, found during a
+A finding is a defect, or a credible suspicion of one, found during a
 review. Each finding is an object in the ledger's `findings` array, and each control row
-that it affects lists the finding's `id` in `finding_ids`. From framework 2.1.0 the
-validator checks the required fields below (validator check V4; decision D-025).
+that it affects lists the finding's `id` in `finding_ids`. Every FAIL row must link at
+least one finding, and every linked ID must exist (V5). The validator checks the required
+fields below (V4; decision D-025).
 
 ## Fields
 
@@ -37,8 +38,8 @@ Point to the file and line, and describe the value ("a live API key").
 
 Link the controls the defect actually fails, even when they are outside the profile you
 are running. A profile lists the controls a review must cover; it does not limit which
-controls a finding can name. Set those out-of-profile rows to `FAIL` with the finding ID,
-as you would for any other control. Browse a category with
+controls a finding can name. Add a row for each out-of-profile control, set it to `FAIL`,
+and link the finding ID, as you would for any other control. Browse a category with
 `python3 tools/catalog.py --category LOGIC` to find the closest match.
 
 Pairs that are easy to confuse:

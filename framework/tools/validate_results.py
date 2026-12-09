@@ -10,10 +10,11 @@ Exit codes:
   2  ledger could not be validated (missing/unreadable file, invalid JSON,
      top level not a JSON object, or unusable controls.json)
 
-Version awareness (D-026): a ledger must contain a row for every control that
-existed in the framework version it records (`framework_version`; missing means
-2.0.0). Controls added later (`added_in`) may be present but are not required.
-Finding structure (V4) is checked for ledgers from framework 2.1.0 onward.
+Ledger schema 3 (R-15, D-037): a ledger names its profile and catalog version
+and holds a row for every control in that profile, as of the framework version
+it records. Controls added later (`added_in`) or profile members that joined
+later (profile "joined") are not required. Ledgers made for another catalog
+major version are refused; convert 2.x ledgers with `tools/ledger.py upgrade`.
 """
 import datetime
 import json
@@ -23,8 +24,9 @@ import sys
 
 REQUIRED_KIND = {'C': 'SOURCE_REVIEW', 'T': 'LOCAL_TEST', 'R': 'LOCAL_RUNTIME',
                  'E': 'PROVIDED_EXTERNAL', 'H': 'HUMAN_DECISION'}
-RESOLVED_FINDING = ('FIXED', 'DISPROVED')
-FINDING_SCHEMA_FROM = (2, 1, 0)
+BLOCKING_SEVERITIES = ('CRITICAL', 'HIGH')
+GATE_PRIORITIES = ('P0', 'P1')
+LEDGER_SCHEMA_MAJOR = 3
 _VERSION = re.compile(r'(\d+)\.(\d+)(?:\.(\d+))?')
 
 
@@ -60,25 +62,30 @@ def parse_version(value):
     return int(m.group(1)), int(m.group(2)), int(m.group(3) or 0)
 
 
-def profile_controls(profiles, name, stacks, version=None):
+def profile_controls(profiles, catalog, name, stacks, version=None):
     """Ordered control IDs for a profile plus the given stacks, or None if unknown.
 
-    With a version tuple, members that joined the profile in a later framework
-    version (profile "joined" map, D-032) are left out, so older ledgers keep
-    the profile they were made with."""
+    "all_controls" profiles cover the whole catalog. With a version tuple,
+    controls added later (added_in) and members that joined the profile later
+    ("joined", D-032) are left out, so a ledger keeps the profile it was made with."""
     if not isinstance(profiles, dict):
         return None
     profile = profiles.get('profiles', {}).get(name)
     if not isinstance(profile, dict):
         return None
-    ids = list(profile.get('core', []))
+    if profile.get('all_controls'):
+        ids = [c['id'] for c in catalog['checks']]
+    else:
+        ids = list(profile.get('core', []))
     for stack in stacks:
         for cid in profile.get('stacks', {}).get(stack, {}).get('add', []):
             if cid not in ids:
                 ids.append(cid)
-    joined = profile.get('joined', {})
-    if version is not None and isinstance(joined, dict):
-        ids = [cid for cid in ids if (parse_version(joined.get(cid)) or (0, 0, 0)) <= version]
+    if version is not None:
+        added = {c['id']: parse_version(c.get('added_in')) or (0, 0, 0) for c in catalog['checks']}
+        joined = profile.get('joined', {}) if isinstance(profile.get('joined'), dict) else {}
+        ids = [cid for cid in ids if added.get(cid, (0, 0, 0)) <= version
+               and (parse_version(joined.get(cid)) or (0, 0, 0)) <= version]
     return ids
 
 
@@ -130,6 +137,8 @@ def _check_findings(catalog, controls, findings, errors):
 def validate(catalog, report, profiles=None):
     if not isinstance(report, dict):
         return ['ledger must be a JSON object']
+    if profiles is None:
+        profiles = load_profiles(Path(__file__).resolve().parent)
     errors = []
     controls = {c['id']: c for c in catalog['checks']}
     rows = report.get('results', [])
@@ -141,31 +150,51 @@ def validate(catalog, report, profiles=None):
     if any(not isinstance(i, str) for i in ids):
         return ['each result needs a string id']
 
-    catalog_version = parse_version(catalog.get('framework_version', '2.0.0')) or (2, 0, 0)
+    schema = parse_version(report.get('schema_version'))
+    if schema is None or schema[0] != LEDGER_SCHEMA_MAJOR:
+        return [f"ledger schema_version {report.get('schema_version')!r} is not {LEDGER_SCHEMA_MAJOR}.x; "
+                'convert a 2.x ledger with `python3 tools/ledger.py upgrade OLD.json --out NEW.json`']
+    catalog_major = (parse_version(catalog.get('schema_version')) or (0, 0, 0))[0]
+    ledger_catalog = parse_version(report.get('catalog_version'))
+    if ledger_catalog is None or ledger_catalog[0] != catalog_major:
+        errors.append(f"catalog_version {report.get('catalog_version')!r} does not match this catalog "
+                      f"({catalog.get('schema_version')}); validate it with a matching framework release")
+    catalog_version = parse_version(catalog.get('framework_version')) or (0, 0, 0)
     raw_version = report.get('framework_version')
-    ledger_version = (2, 0, 0) if raw_version is None else parse_version(raw_version)
+    ledger_version = parse_version(raw_version)
     if ledger_version is None:
         errors.append('framework_version must look like MAJOR.MINOR.PATCH')
-        ledger_version = (2, 0, 0)
+        ledger_version = catalog_version
     elif ledger_version > catalog_version:
         errors.append('ledger framework_version %s is newer than this catalog (%s); validate it with a matching framework release'
                       % (raw_version, catalog.get('framework_version')))
-    required = {cid for cid, c in controls.items()
-                if (parse_version(c.get('added_in', '2.0.0')) or (2, 0, 0)) <= ledger_version}
+
+    scope = report.get('scope')
+    if not isinstance(scope, dict):
+        return errors + ['scope must be an object']
+    name = scope.get('profile')
+    stacks = scope.get('stacks', [])
+    if not isinstance(stacks, list) or not all(isinstance(s, str) for s in stacks):
+        errors.append('scope.stacks must be an array of stack names')
+        stacks = []
+    profile = profiles.get('profiles', {}).get(name) if isinstance(profiles, dict) and isinstance(name, str) else None
+    if not isinstance(profile, dict):
+        return errors + ['scope.profile must name a profile in catalog/profiles.json']
+    known_stacks = profile.get('stacks', {})
+    for s in stacks:
+        if s not in known_stacks:
+            errors.append(f'unknown stack {s!r} for profile {name!r}')
+    required = profile_controls(profiles, catalog, name, [s for s in stacks if s in known_stacks], ledger_version)
 
     if len(ids) != len(set(ids)):
         errors.append('duplicate result IDs')
     unknown = sorted(set(ids) - set(controls))
-    missing = [cid for cid in controls if cid in required and cid not in set(ids)]
-    if unknown or missing:
-        errors.append('result IDs do not match catalog')
-        if missing:
-            errors.append('missing result rows: %d (first: %s)' % (len(missing), missing[0]))
-        if unknown:
-            errors.append('unknown result IDs: ' + ', '.join(unknown[:5]))
+    missing = [cid for cid in required if cid not in set(ids)]
+    if unknown:
+        errors.append('unknown result IDs: ' + ', '.join(unknown[:5]))
+    if missing:
+        errors.append(f"missing result rows for profile {name}: %d (first: %s)" % (len(missing), missing[0]))
 
-    scope = report.get('scope', {})
-    scope_ok = isinstance(scope, dict)
     for r in rows:
         cid = r['id']
         c = controls.get(cid)
@@ -183,9 +212,6 @@ def validate(catalog, report, profiles=None):
         if status == 'PASS':
             if not r.get('reviewed_version'):
                 errors.append(cid + ': PASS needs recorded version and scope commit')
-            elif not scope_ok:
-                if 'scope must be an object' not in errors:
-                    errors.append('scope must be an object')
             elif not scope.get('commit') or not scope.get('assessed_version'):
                 errors.append(cid + ': PASS needs recorded version and scope commit')
             elif r.get('reviewed_version') != scope.get('assessed_version'):
@@ -207,20 +233,27 @@ def validate(catalog, report, profiles=None):
                 if e.get('kind') == 'PROVIDED_EXTERNAL' and (not e.get('captured_at') or not e.get('target')):
                     errors.append(cid + ': external evidence needs date and target')
 
-    # Findings: iterable values keep their v2.0 meaning; non-iterables are errors.
-    try:
-        findings = list(report.get('findings', []))
-    except TypeError:
+    # Findings (V4).
+    findings = report.get('findings', [])
+    if not isinstance(findings, list):
         errors.append('findings must be an array')
-        findings = None
-    if findings is not None and ledger_version >= FINDING_SCHEMA_FROM:
-        if not isinstance(report.get('findings', []), list):
-            errors.append('findings must be an array')
-        _check_findings(catalog, controls, findings, errors)
-    unresolved = findings is None or any(
-        f.get('status') not in RESOLVED_FINDING for f in findings if isinstance(f, dict))
+        findings = []
+    _check_findings(catalog, controls, findings, errors)
+    finding_ids = {f.get('id') for f in findings if isinstance(f, dict) and isinstance(f.get('id'), str)}
 
-    # Decisions (V3).
+    # Result-to-finding links (V5).
+    for r in rows:
+        links = r.get('finding_ids', [])
+        if not isinstance(links, list) or not all(isinstance(x, str) for x in links):
+            errors.append(r['id'] + ': finding_ids must be an array of finding IDs')
+            continue
+        dangling = [x for x in links if x not in finding_ids]
+        if dangling:
+            errors.append(r['id'] + ': finding_ids name unknown findings ' + ', '.join(dangling))
+        if r.get('status') == 'FAIL' and not links:
+            errors.append(r['id'] + ': FAIL needs at least one linked finding')
+
+    # Decisions (V3) and the completion gate (D-017).
     decisions = catalog.get('decisions', {})
     local_decision = report.get('local_decision')
     external_decision = report.get('external_decision')
@@ -230,30 +263,19 @@ def validate(catalog, report, profiles=None):
         errors.append('external_decision must be one of ' + ', '.join(decisions.get('external', [])))
 
     by_id = {r['id']: r for r in rows}
-    local = [r for r in rows if r['id'] in controls and is_local(controls[r['id']])]
-    local_complete = all(r.get('status') in ('PASS', 'NOT_APPLICABLE') for r in local) and bool(local)
-    if local_decision == 'LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE' and (not local_complete or unresolved):
-        errors.append('local decision claims completion with unresolved local work or findings')
-    if local_decision == 'LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE':
-        name = scope.get('profile') if scope_ok else None
-        stacks = scope.get('stacks', []) if scope_ok else []
-        if not isinstance(stacks, list) or not all(isinstance(s, str) for s in stacks):
-            errors.append('scope.stacks must be an array of stack names')
-            stacks = []
-        known_stacks = {}
-        if isinstance(profiles, dict) and isinstance(name, str):
-            known_stacks = profiles.get('profiles', {}).get(name, {}).get('stacks', {})
-        wanted = profile_controls(profiles, name, [s for s in stacks if s in known_stacks], ledger_version)
-        if wanted is None:
-            errors.append('profile completion needs scope.profile naming a profile in profiles.json')
-        else:
-            for s in stacks:
-                if s not in known_stacks:
-                    errors.append(f'unknown stack {s!r} for profile {name!r}')
-            open_work = [cid for cid in wanted
-                         if by_id.get(cid, {}).get('status') not in ('PASS', 'NOT_APPLICABLE')]
-            if open_work or unresolved:
-                errors.append('local decision claims profile completion with unresolved profile work or findings')
+    if local_decision not in (None, 'LOCAL_REVIEW_INCOMPLETE') and local_decision in decisions.get('local', []):
+        if local_decision != profile.get('decision'):
+            errors.append(f"profile {name} completes with {profile.get('decision')}, not {local_decision}")
+        gate = [cid for cid in required if cid in controls and controls[cid]['priority'] in GATE_PRIORITIES
+                and is_local(controls[cid])]
+        open_work = [cid for cid in gate if by_id.get(cid, {}).get('status') not in ('PASS', 'NOT_APPLICABLE')]
+        blocking = [f.get('id') for f in findings if isinstance(f, dict) and f.get('status') == 'OPEN'
+                    and f.get('severity') in BLOCKING_SEVERITIES]
+        if open_work:
+            errors.append('local decision claims completion with P0/P1 local controls not PASS or NOT_APPLICABLE: '
+                          f'{len(open_work)} (first: {open_work[0]})')
+        if blocking:
+            errors.append('local decision claims completion with OPEN CRITICAL or HIGH findings: ' + ', '.join(map(str, blocking)))
 
     ext = [r for r in rows if r['id'] in controls and 'E' in mode_sets(controls[r['id']])[0]]
     if external_decision == 'EXTERNAL_EVIDENCE_COMPLETE_WITHIN_SCOPE' and any(

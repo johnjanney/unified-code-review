@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "controls.schema.json",
+  "title": "Control catalog, schema 3",
+  "description": "Documentation only; the tests in tests/ check catalog consistency.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "framework_version",
+    "categories",
+    "checks"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^3\\.[0-9]+$"
+    },
+    "framework_version": {
+      "type": "string"
+    },
+    "categories": {
+      "type": "array"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "priority",
+          "modes",
+          "requirement"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z]+-[0-9]+$"
+          },
+          "category": {
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "P0",
+              "P1",
+              "P2"
+            ]
+          },
+          "modes": {
+            "type": "object",
+            "required": [
+              "all",
+              "any"
+            ],
+            "properties": {
+              "all": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "C",
+                    "T",
+                    "R",
+                    "E",
+                    "H"
+                  ]
+                }
+              },
+              "any": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "C",
+                    "T",
+                    "R",
+                    "E",
+                    "H"
+                  ]
+                },
+                "description": "Alternatives: one is enough. Never exactly one entry."
+              }
+            }
+          },
+          "requirement": {
+            "type": "string"
+          },
+          "added_in": {
+            "type": "string",
+            "description": "Framework version that added the control."
+          }
+        }
+      }
+    }
+  }
+}

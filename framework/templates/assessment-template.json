@@ -1,12 +1,14 @@
 {
-  "schema_version": "2.0",
+  "schema_version": "3.0",
   "framework_version": "2.2.0",
+  "catalog_version": "3.0",
   "scope": {
     "repository": null,
     "commit": null,
     "assessed_version": null,
     "working_tree_fingerprint": null,
     "profile": "baseline",
+    "stacks": [],
     "started_at": null,
     "finished_at": null,
     "files_reviewed": [],

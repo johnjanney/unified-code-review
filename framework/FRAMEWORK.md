@@ -88,9 +88,9 @@ Do the steps sequentially in one agent session or in explicit review phases. Thi
 
 ## Decisions
 
-Report **LOCAL_REVIEW_INCOMPLETE** if an applicable local control lacks required evidence, is blocked, or failed. Report **LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE** only if all applicable local controls pass or have justified NOT_APPLICABLE results and no unresolved material candidate remains.
+Every ledger names its profile (and, for vibe-code triage, its stacks) in `scope` and holds a row for each of the profile's controls; [catalog/profiles.json](catalog/profiles.json) defines them. Rows for controls outside the profile may be added when a finding fails them.
 
-Report **LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE** only for a profile from profiles.json (such as vibe-code triage) when every control in that profile, including the selected stacks, passes or has a justified NOT_APPLICABLE result and no finding is unresolved. Name the profile and stacks in the ledger's scope. The validator checks this.
+A review is complete when every P0 and P1 control in its profile that local evidence can satisfy has PASS or a justified NOT_APPLICABLE result, and no finding is OPEN at CRITICAL or HIGH severity. P2 results and lower-severity findings are reported but do not block completion. The full-catalog profiles (baseline, change, release, incident) then report **LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE**; vibe-code triage reports **LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE**, which covers only its controls. Otherwise report **LOCAL_REVIEW_INCOMPLETE**. Every FAIL links at least one finding in `finding_ids`. The validator checks all of this; ledgers from 2.x are converted with `python3 tools/ledger.py upgrade OLD.json --out NEW.json`.
 
 Report external assurance separately: **EXTERNAL_EVIDENCE_INCOMPLETE** while any applicable external control is unresolved. Human approval and legal compliance are not granted by this framework. Neither decision means that all vulnerabilities were eliminated.
 

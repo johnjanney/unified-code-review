@@ -400,3 +400,20 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered: A separate `modes_any` field beside the old list — rejected: two fields to keep consistent, and readers would miss the second.
 - Consequences: Old PASS results for the six controls may no longer satisfy their evidence rule; the 2.x converter re-checks them. AUTHN-04 and CRYPTO-07, BROWSER-08 no longer count toward local completion.
 - Related: [D-034](#d-034), [F-07](PROJECT-UPDATE-BRIEF.md#32-medium).
+
+<a id="d-037"></a>
+## D-037 — Ledger schema 3: profile-sized ledgers, the P0+P1 gate, finding links, and the converter
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Claude Code (Opus 5.5), implementing [R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08), V5, and the converter accepted in [D-034](#d-034), with the gate of [D-017](#d-017)
+- Context: 2.x ledgers held a row for every catalog control whatever the profile, completion required every local control (P2 included) and no unresolved finding of any severity, and FAIL rows needed no finding.
+- Decision:
+  - Ledger `schema_version` 3.0 adds `catalog_version` (the controls.json `schema_version`, now 3.0). The validator refuses another ledger schema major (pointing to `ledger.py upgrade`) and another catalog major.
+  - `scope.profile` must name a profile in profiles.json, which now also defines the full-catalog profiles `baseline`, `change`, `release`, and `incident` (`"all_controls": true`); profiles.json schema 2.0. A ledger needs a row for every control in its profile and stacks, as of its `framework_version` (`added_in` and `joined` still apply). Rows for other catalog controls are allowed, so a finding can fail a control outside the profile.
+  - Completion: every P0 and P1 profile control that local evidence can satisfy is PASS or NOT_APPLICABLE, and no finding is OPEN at CRITICAL or HIGH. ACCEPTED_RISK findings do not block (they carry an owner and expiry). The decision must be the profile's own (`WITHIN_SCOPE` for full-catalog profiles, `WITHIN_PROFILE` for vibe).
+  - V5: `finding_ids` is an array of existing finding IDs; FAIL needs at least one.
+  - Findings (V4) are checked in every ledger; the 2.0-era free-form findings are no longer accepted.
+  - `tools/ledger.py upgrade` converts 2.x ledgers. It keeps the original `framework_version`, so a review keeps the profile it was made with; keeps findings, limitations, scope, and reviewed results outside the profile; drops untested rows outside it; adds rows the profile needs; resets PASS results whose evidence no longer meets the 3.0 modes to NOT_TESTED with a reason; withdraws completion claims the 3.0 rules do not support; records all of this in `limitations`; and lists anything to fix by hand (such as a FAIL without a finding).
+  - `framework/schemas/` holds JSON Schema documents for the ledger, profiles, and catalog; the stdlib validator stays authoritative.
+- Alternatives considered: Setting converted ledgers to the current framework version — rejected: completed 2.1.x triages would lose their completion only because LOGIC-08 joined later. Requiring each linked finding to list the control back — rejected for now: real ledgers (including the first real triage) link findings filed under a neighboring control.
+- Consequences: 2.x ledgers do not validate under 3.0 without conversion. The first real triage ledger converts cleanly (71 profile rows plus 4 reviewed rows outside the profile). Lower-severity OPEN findings can coexist with a completion decision; the report still lists them.
+- Related: [D-017](#d-017), [D-025](#d-025), [D-026](#d-026), [D-032](#d-032), [D-036](#d-036).

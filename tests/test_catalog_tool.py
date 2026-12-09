@@ -69,7 +69,7 @@ class TestCatalogTool(unittest.TestCase):
         validator = h.load_validator()
         code, out = run('--profile', 'vibe', '--stack', 'wordpress', '--stack', 'js-ts', '--format', 'ids')
         self.assertEqual(code, 0)
-        self.assertEqual(out.split(), validator.profile_controls(PROFILES, 'vibe', ['wordpress', 'js-ts']))
+        self.assertEqual(out.split(), validator.profile_controls(PROFILES, h.CATALOG, 'vibe', ['wordpress', 'js-ts']))
 
     def test_compact_output_is_small(self):
         _, out = run('--profile', 'vibe', '--stack', 'wordpress', '--stack', 'js-ts')

@@ -169,5 +169,88 @@ class TestTemplates(unittest.TestCase):
                 self.assertIn(f'`{value}`', text, value)
 
 
+
+def v2_ledger(profile='baseline', stacks=None, framework='2.1.1'):
+    """A completed 2.x-style ledger: every catalog control as a row, all PASS with v2 evidence."""
+    old_modes = {'TYPES-01': ['C'], 'CRYPTO-07': ['R'], 'BROWSER-08': ['R'], 'SECRET-07': ['C'],
+                 'AUTHN-04': ['T'], 'SURFACE-09': ['T']}
+    rows = []
+    for c in h.CATALOG['checks']:
+        modes = old_modes.get(c['id'], h.all_modes(c))
+        ev = [{'kind': h.MODE_KIND[m], 'reference': 'a.py:1', 'summary': 's', 'observed_result': 'ok',
+               'captured_at': '2026-12-01', 'target': 'staging'} for m in modes]
+        rows.append({'id': c['id'], 'status': 'PASS', 'evidence': ev, 'finding_ids': [],
+                     'reason': None, 'reviewed_version': 'abc123'})
+    scope = {'repository': 'example', 'commit': 'abc123', 'assessed_version': 'abc123', 'profile': profile}
+    if stacks is not None:
+        scope['stacks'] = stacks
+    return {'schema_version': '2.0', 'framework_version': framework, 'scope': scope,
+            'local_decision': 'LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE' if profile == 'baseline'
+            else 'LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE',
+            'external_decision': 'EXTERNAL_EVIDENCE_INCOMPLETE', 'limitations': ['old note'],
+            'findings': [], 'results': rows}
+
+
+class TestUpgrade(unittest.TestCase):
+    def upgrade(self, old):
+        return ledger_tool.upgrade_ledger(old, h.CATALOG, PROFILES, today='2026-12-09')
+
+    def test_baseline_ledger_resets_passes_whose_modes_changed(self):
+        new, notes = self.upgrade(v2_ledger())
+        self.assertEqual(V.validate(h.CATALOG, new, PROFILES), [])
+        self.assertEqual((new['schema_version'], new['catalog_version'], new['framework_version']),
+                         ('3.0', h.CATALOG['schema_version'], '2.1.1'))
+        reset = {r['id'] for r in new['results'] if r['status'] == 'NOT_TESTED'}
+        # TYPES-01 (now T), CRYPTO-07 and BROWSER-08 (now E), SECRET-07 (needs E or H), AUTHN-04 (needs H).
+        self.assertEqual(reset, {'TYPES-01', 'CRYPTO-07', 'BROWSER-08', 'SECRET-07', 'AUTHN-04'})
+        self.assertIn('evidence modes changed', next(r for r in new['results'] if r['id'] == 'TYPES-01')['reason'])
+        # TYPES-01 is a P1 local control, so the completion claim no longer holds.
+        self.assertEqual(new['local_decision'], 'LOCAL_REVIEW_INCOMPLETE')
+        self.assertEqual(new['limitations'][0], 'old note')
+        self.assertTrue(new['limitations'][-1].startswith('Converted on 2026-12-09 from ledger schema 2.0 (framework 2.1.1)'))
+        self.assertTrue(any('withdrawn' in n for n in notes))
+
+    def test_vibe_ledger_keeps_its_profile_and_completion(self):
+        old = v2_ledger('vibe', ['wordpress'])
+        new, notes = self.upgrade(old)
+        ids = [r['id'] for r in new['results']]
+        expected = V.profile_controls(PROFILES, h.CATALOG, 'vibe', ['wordpress'], (2, 1, 1))
+        self.assertEqual(ids[:len(expected)], expected)
+        self.assertNotIn('LOGIC-08', expected)  # joined in 2.2.0; a 2.1.1 review did not need it
+        self.assertEqual(new['local_decision'], 'LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE')
+        self.assertEqual(V.validate(h.CATALOG, new, PROFILES), [])
+
+    def test_missing_profile_rows_are_added_and_untested_extras_dropped(self):
+        old = v2_ledger('vibe', [], framework='2.2.0')
+        old['results'] = [r for r in old['results'] if r['id'] != 'LOGIC-08']
+        for r in old['results']:
+            if r['id'] == 'MAINT-01':
+                r.update(status='NOT_TESTED', evidence=[])
+        new, notes = self.upgrade(old)
+        ids = {r['id'] for r in new['results']}
+        self.assertIn('LOGIC-08', ids)
+        self.assertNotIn('MAINT-01', ids)
+        self.assertIn('IAC-01', ids)  # a reviewed result outside the profile is kept
+        self.assertEqual(new['local_decision'], 'LOCAL_REVIEW_INCOMPLETE')
+        self.assertTrue(any('LOGIC-08' in n for n in notes))
+
+    def test_unknown_profile_becomes_baseline_and_v3_input_is_refused(self):
+        new, notes = self.upgrade(v2_ledger('custom'))
+        self.assertEqual(new['scope']['profile'], 'baseline')
+        self.assertTrue(any("'custom'" in n for n in notes))
+        with self.assertRaises(SystemExit):
+            self.upgrade(new)
+
+    def test_command_reports_hand_fixes(self):
+        old = v2_ledger()
+        next(r for r in old['results'] if r['id'] == 'LOGIC-02').update(status='FAIL', reason='bad', evidence=[])
+        with tempfile.TemporaryDirectory() as tmp:
+            src, dst = Path(tmp) / 'old.json', Path(tmp) / 'new.json'
+            src.write_text(json.dumps(old))
+            code, out = run('upgrade', src, '--out', dst)
+            self.assertEqual(code, 1)
+            self.assertIn('LOGIC-02: FAIL needs at least one linked finding', out)
+            self.assertTrue(dst.is_file())
+
 if __name__ == '__main__':
     unittest.main()

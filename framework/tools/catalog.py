@@ -51,14 +51,18 @@ def load(name):
     return json.loads((FILES.get(name, FW / name)).read_text(encoding='utf-8'))
 
 
-def profile_ids(profiles, name, stacks):
+def profile_ids(profiles, name, stacks, catalog=None):
     profile = profiles['profiles'].get(name)
     if profile is None:
         raise SystemExit(f"unknown profile {name!r}; try --list")
-    ids = list(profile['core'])
     for stack in stacks:
         if stack not in profile['stacks']:
             raise SystemExit(f"unknown stack {stack!r} for profile {name!r}; try --list")
+    if profile.get('all_controls'):
+        ids = [c['id'] for c in (catalog or load('controls.json'))['checks']]
+    else:
+        ids = list(profile['core'])
+    for stack in stacks:
         for cid in profile['stacks'][stack]['add']:
             if cid not in ids:
                 ids.append(cid)
@@ -74,7 +78,7 @@ def select(catalog, profiles, args):
             raise SystemExit('unknown control IDs: ' + ', '.join(unknown))
         return [by_id[i] for i in args.id]
     if args.profile:
-        chosen = [by_id[i] for i in profile_ids(profiles, args.profile, args.stack or [])]
+        chosen = [by_id[i] for i in profile_ids(profiles, args.profile, args.stack or [], catalog)]
     elif args.category:
         known = {c['id'] for c in catalog['categories']}
         unknown = [c for c in args.category if c not in known]
@@ -126,7 +130,8 @@ def detail(catalog, c):
 def listing(catalog, profiles):
     out = ['Profiles:']
     for name, p in profiles['profiles'].items():
-        out.append(f"  {name}: {p['title']} ({len(p['core'])} core controls)")
+        size = f"all {len(catalog['checks'])} controls" if p.get('all_controls') else f"{len(p['core'])} core controls"
+        out.append(f"  {name}: {p['title']} ({size})")
         for s, info in p['stacks'].items():
             out.append(f"    --stack {s}: {info['title']} (+{len(info['add'])} controls; pack {info['hunt_pack']})")
     out.append('Categories:')

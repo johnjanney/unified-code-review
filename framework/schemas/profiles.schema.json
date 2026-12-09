@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "profiles.schema.json",
+  "title": "Review profiles, schema 2",
+  "description": "Documentation only; see tools/validate_results.py.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "framework_version",
+    "profiles"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "framework_version": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "profiles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "title",
+          "decision",
+          "core",
+          "stacks"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE",
+              "LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE"
+            ]
+          },
+          "all_controls": {
+            "type": "boolean",
+            "description": "Covers every control in controls.json."
+          },
+          "core": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "joined": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Framework version in which a member joined (D-032)."
+          },
+          "stacks": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "title",
+                "hunt_pack",
+                "add"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "hunt_pack": {
+                  "type": "string"
+                },
+                "add": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

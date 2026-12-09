@@ -40,7 +40,8 @@ confidence (CONFIRMED, LIKELY, POSSIBLE), and status. Keep confirmed and suspect
 findings apart. Test meaningful negative cases, including two identities and two
 tenants when applicable.
 
-For each control, record PASS, FAIL, NOT_APPLICABLE, NOT_TESTED, or BLOCKED.
+For each control, record PASS, FAIL, NOT_APPLICABLE, NOT_TESTED, or BLOCKED; link
+every FAIL to its finding.
 Supply the required evidence kinds. Do not invent scanner results, current CVEs,
 credential validity, numeric coverage, or deployed-system facts. When a fact cannot
 be established, write 'Not established by available evidence.' and preserve the

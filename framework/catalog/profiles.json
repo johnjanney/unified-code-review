@@ -1,8 +1,40 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "2.0",
   "framework_version": "2.2.0",
-  "notes": "Machine-readable review profiles. Each profile lists core controls in review order; each stack adds the controls its hunt pack feeds. Edit with docs/VERSIONING.md in mind: changing a profile's control list changes what LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE means. A member added after a profile was first released is listed in \"joined\" with the framework version it joined; ledgers made with an earlier version do not need it (D-032).",
+  "notes": "Machine-readable review profiles (catalog schema 3). Profiles with \"all_controls\": true cover every control in controls.json; the others list core controls in review order, and each stack adds the controls its hunt pack feeds. A ledger holds rows for exactly its profile's controls. Edit with docs/VERSIONING.md in mind: changing a profile's control list changes what its completion decision means. A member added after a profile was first released is listed in \"joined\" with the framework version it joined; ledgers made with an earlier version do not need it (D-032).",
   "profiles": {
+    "baseline": {
+      "title": "Baseline review",
+      "description": "Every applicable control in the full repository (FRAMEWORK.md, Review profiles).",
+      "decision": "LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE",
+      "all_controls": true,
+      "core": [],
+      "stacks": {}
+    },
+    "change": {
+      "title": "Change review",
+      "description": "Every applicable control, applied to a diff and the code it affects (FRAMEWORK.md, Review profiles).",
+      "decision": "LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE",
+      "all_controls": true,
+      "core": [],
+      "stacks": {}
+    },
+    "release": {
+      "title": "Release review",
+      "description": "A baseline or current baseline plus change review, with the release artifact verified (FRAMEWORK.md, Review profiles).",
+      "decision": "LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE",
+      "all_controls": true,
+      "core": [],
+      "stacks": {}
+    },
+    "incident": {
+      "title": "Incident or high-risk change",
+      "description": "Every applicable control, with the reassessments FRAMEWORK.md lists for incidents.",
+      "decision": "LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE",
+      "all_controls": true,
+      "core": [],
+      "stacks": {}
+    },
     "vibe": {
       "title": "Vibe-code triage",
       "description": "High-yield controls for code written mostly by AI agents, ordered by how likely and how damaging each failure is. Sized for one review session. A completed profile reports LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE, never a full-review decision.",

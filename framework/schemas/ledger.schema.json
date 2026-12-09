@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ledger.schema.json",
+  "title": "Evidence ledger, schema 3",
+  "description": "Documentation only. tools/validate_results.py is authoritative and also checks rules JSON Schema cannot express: rows for exactly the profile's controls, evidence kinds per control mode, finding links, and the completion gate.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "framework_version",
+    "catalog_version",
+    "scope",
+    "local_decision",
+    "external_decision",
+    "findings",
+    "results"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^3\\.[0-9]+$"
+    },
+    "framework_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$"
+    },
+    "catalog_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$"
+    },
+    "scope": {
+      "type": "object",
+      "required": [
+        "profile"
+      ],
+      "properties": {
+        "profile": {
+          "type": "string",
+          "description": "A profile in catalog/profiles.json."
+        },
+        "stacks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "repository": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "assessed_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "working_tree_fingerprint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "started_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "finished_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "files_reviewed": {
+          "type": "array"
+        },
+        "exclusions": {
+          "type": "array"
+        },
+        "available_execution": {
+          "type": [
+            "array",
+            "object"
+          ]
+        }
+      }
+    },
+    "local_decision": {
+      "enum": [
+        "LOCAL_REVIEW_INCOMPLETE",
+        "LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE",
+        "LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE"
+      ]
+    },
+    "external_decision": {
+      "enum": [
+        "EXTERNAL_EVIDENCE_INCOMPLETE",
+        "EXTERNAL_EVIDENCE_COMPLETE_WITHIN_SCOPE"
+      ]
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status",
+          "severity",
+          "severity_rationale",
+          "confidence",
+          "controls",
+          "location"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "FIXED",
+              "DISPROVED",
+              "ACCEPTED_RISK"
+            ]
+          },
+          "severity": {
+            "enum": [
+              "CRITICAL",
+              "HIGH",
+              "MEDIUM",
+              "LOW",
+              "INFO"
+            ]
+          },
+          "severity_rationale": {
+            "type": "string"
+          },
+          "confidence": {
+            "enum": [
+              "CONFIRMED",
+              "LIKELY",
+              "POSSIBLE"
+            ]
+          },
+          "controls": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]+-[0-9]+$"
+            }
+          },
+          "cwe": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^CWE-[0-9]+$"
+            }
+          },
+          "retest": {
+            "type": "string",
+            "description": "Required when status is FIXED."
+          },
+          "resolution": {
+            "type": "string",
+            "description": "Required when status is DISPROVED or ACCEPTED_RISK."
+          },
+          "risk_owner": {
+            "type": "string",
+            "description": "Required when status is ACCEPTED_RISK."
+          },
+          "risk_expires": {
+            "type": "string",
+            "format": "date",
+            "description": "Required when status is ACCEPTED_RISK."
+          }
+        }
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "evidence",
+          "finding_ids"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z]+-[0-9]+$"
+          },
+          "status": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "NOT_APPLICABLE",
+              "NOT_TESTED",
+              "BLOCKED"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "reference",
+                "summary"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "SOURCE_REVIEW",
+                    "LOCAL_TEST",
+                    "LOCAL_RUNTIME",
+                    "PROVIDED_EXTERNAL",
+                    "HUMAN_DECISION"
+                  ]
+                },
+                "reference": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "summary": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "observed_result": {
+                  "type": "string",
+                  "description": "Required for LOCAL_TEST and LOCAL_RUNTIME."
+                },
+                "captured_at": {
+                  "type": "string",
+                  "description": "Required for PROVIDED_EXTERNAL."
+                },
+                "target": {
+                  "type": "string",
+                  "description": "Required for PROVIDED_EXTERNAL."
+                }
+              }
+            }
+          },
+          "finding_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every ID must name a finding; FAIL needs at least one (V5)."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required for FAIL, NOT_APPLICABLE, and BLOCKED."
+          },
+          "reviewed_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required for PASS; must equal scope.assessed_version."
+          }
+        }
+      }
+    }
+  }
+}

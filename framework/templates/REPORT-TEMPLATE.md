@@ -48,8 +48,9 @@ retest, and status.
 
 ## 5. Control coverage
 
-Counts by status (PASS, FAIL, NOT_APPLICABLE, BLOCKED, NOT_TESTED), overall and for the
-profile, and the P0 controls that are not PASS or NOT_APPLICABLE.
+Counts by status (PASS, FAIL, NOT_APPLICABLE, BLOCKED, NOT_TESTED) for the profile, and
+for the whole ledger when it has rows outside the profile, and the P0 and P1 local controls
+that are not PASS or NOT_APPLICABLE (they block completion).
 
 ## 6. Unresolved candidates
 

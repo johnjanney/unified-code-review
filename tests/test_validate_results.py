@@ -29,8 +29,10 @@ class TestValidLedgers(unittest.TestCase):
 
     def test_resolved_findings_allow_local_completion(self):
         ledger = h.passing_ledger()
-        ledger['framework_version'] = '2.0.1'  # v2.0-style free-form findings
-        ledger['findings'] = [{'id': 'F1', 'status': 'FIXED'}, {'id': 'F2', 'status': 'DISPROVED'}]
+        base = {'title': 't', 'location': 'a.py:1', 'severity': 'HIGH', 'severity_rationale': 'r',
+                'confidence': 'CONFIRMED', 'controls': ['LOGIC-02']}
+        ledger['findings'] = [dict(base, id='F1', status='FIXED', retest='Test passes.'),
+                              dict(base, id='F2', status='DISPROVED', resolution='Server recomputes it.')]
         self.assertEqual(run(ledger), [])
 
     def test_external_and_human_controls_do_not_block_local_completion(self):
@@ -90,10 +92,10 @@ class TestResultRules(unittest.TestCase):
     def test_missing_and_unknown_ids(self):
         ledger = h.template()
         ledger['results'].pop(0)
-        self.assertIn('result IDs do not match catalog', run(ledger))
+        self.assertIn('missing result rows for profile baseline: 1 (first: SCOPE-01)', run(ledger))
         ledger = h.template()
         ledger['results'][0]['id'] = 'NOPE-01'
-        self.assertIn('result IDs do not match catalog', run(ledger))
+        self.assertIn('unknown result IDs: NOPE-01', run(ledger))
 
     def test_invalid_status(self):
         ledger = h.template()
@@ -165,12 +167,14 @@ class TestDecisionRules(unittest.TestCase):
     def test_local_completion_with_untested_local_control(self):
         ledger = h.passing_ledger()
         h.row(ledger, 'SCOPE-01').update(status='NOT_TESTED', evidence=[])
-        self.assertIn('local decision claims completion with unresolved local work or findings', run(ledger))
+        self.assertIn('local decision claims completion with P0/P1 local controls not PASS or NOT_APPLICABLE: 1 (first: SCOPE-01)',
+                      run(ledger))
 
     def test_local_completion_with_open_finding(self):
         ledger = h.passing_ledger()
-        ledger['findings'] = [{'id': 'F1', 'status': 'OPEN'}]
-        self.assertIn('local decision claims completion with unresolved local work or findings', run(ledger))
+        ledger['findings'] = [{'id': 'F1', 'status': 'OPEN', 'title': 't', 'location': 'a.py:1', 'severity': 'HIGH',
+                               'severity_rationale': 'r', 'confidence': 'LIKELY', 'controls': ['LOGIC-02']}]
+        self.assertIn('local decision claims completion with OPEN CRITICAL or HIGH findings: F1', run(ledger))
 
     def test_external_completion_with_unresolved_external_control(self):
         ledger = h.passing_ledger()
@@ -192,10 +196,10 @@ class TestCrashFixes(unittest.TestCase):
             errors = run(ledger)
             self.assertEqual(errors.count('scope must be an object'), 1)
 
-    def test_scope_not_object_without_pass_is_unchanged(self):
+    def test_scope_not_object_without_pass(self):
         ledger = h.template()
         ledger['scope'] = 'x'
-        self.assertEqual(run(ledger), [])
+        self.assertEqual(run(ledger), ['scope must be an object'])
 
     def test_non_iterable_findings(self):
         for bad in (None, 3, True):
@@ -203,7 +207,6 @@ class TestCrashFixes(unittest.TestCase):
             ledger['findings'] = bad
             errors = run(ledger)
             self.assertIn('findings must be an array', errors)
-            self.assertIn('local decision claims completion with unresolved local work or findings', errors)
 
     def test_unhashable_evidence_kind(self):
         ledger = h.passing_ledger()

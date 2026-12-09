@@ -1,6 +1,6 @@
 # Unified code review framework
 
-Version **3.0.0**. Created **18 November 2026**; v3.0.0 released **9 December 2026**.
+Version **3.1.0**. Created **18 November 2026**; v3.1.0 in development.
 
 ## Purpose and boundaries
 
@@ -86,13 +86,15 @@ Do the steps sequentially in one agent session or in explicit review phases. Thi
 
 **Vibe-code triage:** A fast, high-yield review of code written mostly by AI agents, sized for one session. Its controls are listed in [catalog/profiles.json](catalog/profiles.json): a core list plus additions for each stack in use (`wordpress`, `js-ts`, `shopify`, `llm`, `rust-tauri`, `python`). Print them with `python3 tools/catalog.py --profile vibe --stack <stack>` and start a ledger with `python3 tools/ledger.py init --profile vibe --stack <stack> ...`. Run the matching [hunt packs](hunt-packs/) to find leads. A completed triage reports **LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE**, never the full-review decision; it is not a substitute for a baseline review.
 
+**Performance (opt-in):** Every PERF control, measured following [PERFORMANCE.md](PERFORMANCE.md). Run it only when the user asks for a performance review: `python3 tools/catalog.py --profile performance`, then `python3 tools/ledger.py init --profile performance ...`. Unlike the other profiles, all of its local controls block completion, P2 included; it reports **LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE**. In other profiles the PERF controls are P2 and do not block completion, and any performance claim still needs measurements (PERF-08).
+
 **Incident or high-risk change:** Reassess affected credentials, access policies, dependencies, parsers, payment logic, migrations, and agent tool permissions. Do not rotate credentials or modify external systems without existing authorization.
 
 ## Decisions
 
 Every ledger names its profile (and, for vibe-code triage, its stacks) in `scope` and holds a row for each of the profile's controls; [catalog/profiles.json](catalog/profiles.json) defines them. Rows for controls outside the profile may be added when a finding fails them.
 
-A review is complete when every P0 and P1 control in its profile that local evidence can satisfy has PASS or a justified NOT_APPLICABLE result, and no finding is OPEN at CRITICAL or HIGH severity. P2 results and lower-severity findings are reported but do not block completion. The full-catalog profiles (baseline, change, release, incident) then report **LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE**; vibe-code triage reports **LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE**, which covers only its controls. Otherwise report **LOCAL_REVIEW_INCOMPLETE**. Every FAIL links at least one finding in `finding_ids`. The validator checks all of this; ledgers from 2.x are converted with `python3 tools/ledger.py upgrade OLD.json --out NEW.json`.
+A review is complete when every P0 and P1 control (every control, for a profile that sets `gate` to all priorities, such as performance) in its profile that local evidence can satisfy has PASS or a justified NOT_APPLICABLE result, and no finding is OPEN at CRITICAL or HIGH severity. P2 results and lower-severity findings are reported but do not block completion. The full-catalog profiles (baseline, change, release, incident) then report **LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE**; vibe-code triage reports **LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE**, which covers only its controls. Otherwise report **LOCAL_REVIEW_INCOMPLETE**. Every FAIL links at least one finding in `finding_ids`. The validator checks all of this; ledgers from 2.x are converted with `python3 tools/ledger.py upgrade OLD.json --out NEW.json`.
 
 Report external assurance separately: **EXTERNAL_EVIDENCE_INCOMPLETE** while any applicable external control is unresolved. Human approval and legal compliance are not granted by this framework. Neither decision means that all vulnerabilities were eliminated.
 

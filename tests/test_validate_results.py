@@ -108,7 +108,23 @@ class TestLocalToolEvidence(unittest.TestCase):
         ledger = h.passing_ledger()
         row = next(r for r in ledger['results'] if r['id'] == 'INTEL-01')
         row.update(status='NOT_TESTED', evidence=[], reviewed_version=None)
+        ledger['external_decision'] = 'EXTERNAL_EVIDENCE_INCOMPLETE'
         self.assertEqual(run(ledger), [])
+
+    def test_advisory_controls_still_count_as_external_work(self):
+        ledger = h.passing_ledger()
+        ledger['external_decision'] = 'EXTERNAL_EVIDENCE_COMPLETE_WITHIN_SCOPE'
+        self.assertEqual(run(ledger), [])
+        row = next(r for r in ledger['results'] if r['id'] == 'INTEL-01')
+        row.update(status='NOT_TESTED', evidence=[], reviewed_version=None)
+        self.assertIn('external decision claims completion with unresolved external work', run(ledger))
+
+    def test_controls_a_human_can_settle_are_not_external_work(self):
+        ledger = h.passing_ledger()
+        ledger['external_decision'] = 'EXTERNAL_EVIDENCE_COMPLETE_WITHIN_SCOPE'
+        row = next(r for r in ledger['results'] if r['id'] == 'SECRET-07')
+        row.update(status='NOT_TESTED', evidence=[], reviewed_version=None)
+        self.assertNotIn('external decision claims completion with unresolved external work', run(ledger))
 
 class TestResultRules(unittest.TestCase):
     def test_results_must_be_array(self):

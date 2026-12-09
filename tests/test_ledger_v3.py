@@ -48,6 +48,20 @@ def row(ledger, cid):
     return next(r for r in ledger['results'] if r['id'] == cid)
 
 
+def ledger_for(profile, status='NOT_TESTED'):
+    """A ledger for any profile, all rows NOT_TESTED (or PASS with evidence), decision incomplete."""
+    ledger = vibe_ledger(status=status) if profile == 'vibe' else None
+    if ledger is None:
+        ids = V.profile_controls(PROFILES, h.CATALOG, profile, [], V.parse_version(h.CATALOG['framework_version']))
+        ledger = h.template()
+        ledger['scope'].update(profile=profile, stacks=[], repository='example', commit='abc123', assessed_version='abc123')
+        ledger['results'] = [{'id': cid, 'status': status, 'evidence': h.evidence_for(cid) if status == 'PASS' else [],
+                              'finding_ids': [], 'reason': None, 'reviewed_version': 'abc123' if status == 'PASS' else None}
+                             for cid in ids]
+    ledger['local_decision'] = 'LOCAL_REVIEW_INCOMPLETE'
+    return ledger
+
+
 class TestVersions(unittest.TestCase):
     def test_schema_2_is_refused_with_upgrade_hint(self):
         ledger = h.template()
@@ -280,6 +294,43 @@ class TestProgressGate(unittest.TestCase):
             vibe = ledger.profile_ids(PROFILES, 'vibe', [], catalog=h.CATALOG)
             gate = [i for i in vibe if h.CONTROLS[i]['priority'] in ('P0', 'P1') and h.is_local(h.CONTROLS[i])]
             self.assertIn(f'P0/P1 local controls blocking completion: {len(gate)}', out.getvalue())
+
+
+class TestPerformanceProfile(unittest.TestCase):
+    """D-043, D-046: opt-in performance profile whose gate covers every priority."""
+
+    def test_new_perf_controls(self):
+        new = [c for c in h.CATALOG['checks'] if c.get('added_in') == '3.1.0']
+        self.assertEqual([c['id'] for c in new], [f'PERF-{n:02d}' for n in range(9, 16)])
+        self.assertTrue(all(c['priority'] == 'P2' for c in new))
+        self.assertEqual(h.CONTROLS['PERF-11']['modes'], {'all': ['C', 'R'], 'any': []})
+        self.assertEqual(h.CONTROLS['PERF-14']['modes'], {'all': ['T'], 'any': []})
+
+    def test_profile_lists_every_perf_control_and_gates_all_priorities(self):
+        prof = PROFILES['profiles']['performance']
+        perf = sorted(c['id'] for c in h.CATALOG['checks'] if c['category'] == 'PERF')
+        self.assertEqual(sorted(prof['core']), perf)
+        self.assertEqual(len(prof['core']), len(set(prof['core'])))
+        self.assertEqual(prof['gate'], ['P0', 'P1', 'P2'])
+        self.assertEqual(V.gate_priorities(prof), ('P0', 'P1', 'P2'))
+        self.assertEqual(V.gate_priorities(PROFILES['profiles']['vibe']), ('P0', 'P1'))
+        for name, p in PROFILES['profiles'].items():
+            if 'gate' in p:
+                self.assertTrue(set(p['gate']) <= {'P0', 'P1', 'P2'}, name)
+        self.assertNotIn('PERF-09', PROFILES['profiles']['vibe']['core'])
+
+    def test_p2_controls_block_a_performance_completion(self):
+        ledger = ledger_for('performance')
+        ledger['local_decision'] = 'LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE'
+        self.assertIn('local decision claims completion with P0/P1/P2 local controls not PASS or NOT_APPLICABLE: '
+                      '15 (first: PERF-09)', V.validate(h.CATALOG, ledger, PROFILES))
+
+    def test_older_ledgers_do_not_need_the_new_controls(self):
+        ledger = ledger_for('baseline')
+        ledger['framework_version'] = '3.0.0'
+        ledger['results'] = [r for r in ledger['results'] if not r['id'].startswith('PERF-1')
+                             and r['id'] != 'PERF-09']
+        self.assertEqual(V.validate(h.CATALOG, ledger, PROFILES), [])
 
 class TestSchemaDocuments(unittest.TestCase):
     """framework/schemas/*.schema.json document the formats; keep them in step with the catalog."""

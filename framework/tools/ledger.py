@@ -192,9 +192,10 @@ def cmd_progress(args):
     done = c['PASS'] + c['NOT_APPLICABLE']
     print(f'{label}: {done}/{len(ids)} controls done (PASS or NOT_APPLICABLE)')
     print('  ' + ', '.join(f'{s} {n}' for s, n in c.items()))
-    gate = [i for i in ids if controls[i]['priority'] in V.GATE_PRIORITIES and V.is_local(controls[i])
+    priorities = V.gate_priorities(profiles['profiles'].get(scope.get('profile')))
+    gate = [i for i in ids if controls[i]['priority'] in priorities and V.is_local(controls[i])
             and rows[i].get('status') not in DONE]
-    print(f'  P0/P1 local controls blocking completion: {len(gate)}'
+    print(f"  {'/'.join(priorities)} local controls blocking completion: {len(gate)}"
           + (f' ({", ".join(gate[:12])}{" ..." if len(gate) > 12 else ""})' if gate else ''))
     fs = findings_of(ledger)
     if fs:
@@ -314,10 +315,11 @@ def render_report(ledger, catalog, profiles):
     for name, sel in sets:
         c = counts(rows, sel)
         out.append(f'| {name} | ' + ' | '.join(str(c[s]) for s in STATUSES) + f' | {len(sel)} |')
-    gate = [i for i in ids if controls[i]['priority'] in ('P0', 'P1') and is_local(controls[i])
+    priorities = V.gate_priorities(profiles['profiles'].get(scope.get('profile')))
+    gate = [i for i in ids if controls[i]['priority'] in priorities and is_local(controls[i])
             and rows[i].get('status') not in DONE]
     out.append('')
-    out.append(f'P0/P1 local controls not PASS or NOT_APPLICABLE (they block completion): {len(gate)}'
+    out.append(f"{'/'.join(priorities)} local controls not PASS or NOT_APPLICABLE (they block completion): {len(gate)}"
                + (f" ({', '.join(gate[:20])}{' ...' if len(gate) > 20 else ''})" if gate else '') + '.')
     failing = [i for i in all_ids if rows[i].get('status') in ('FAIL', 'BLOCKED')]
     if failing:

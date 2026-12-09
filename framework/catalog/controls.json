@@ -1,6 +1,6 @@
 {
   "schema_version": "3.0",
-  "framework_version": "3.0.0",
+  "framework_version": "3.1.0",
   "title": "Unified agent-led security and quality framework",
   "catalog_intro": [
     "This is the single control catalog for the workflow in FRAMEWORK.md. It preserves the original 264 master IDs, adapts scanner-specific requirements to agent-led review, and adds objectives found in the Aikido material. The JSON preserves the original wording for comparison. No entry claims exact vendor rule equivalence.",
@@ -5028,6 +5028,175 @@
       "agent_method": "Inspect algorithmic work and measure representative local behavior with existing runtime facilities.",
       "vendor_equivalence": "NOT_CLAIMED",
       "coverage_limit": "Agent review is bounded by inspected scope, context, available inputs, and executed tests."
+    },
+    {
+      "id": "PERF-09",
+      "category": "PERF",
+      "priority": "P2",
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
+      "requirement": "Find N+1 query patterns and filters or sorts that lack a supporting index.",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "V23",
+        "R25"
+      ],
+      "agent_method": "Trace queries issued inside loops, per-item lazy loads, and per-row ORM or $wpdb calls; compare WHERE and ORDER BY columns with the indexes declared in migrations or schema files.",
+      "required_evidence": "File/line references for each query site and the index definitions checked.",
+      "basis": "Added in framework 3.1.0 to extend performance coverage (PROJECT-UPDATE-BRIEF R-17, D-043); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "Index use depends on data volume and the query planner; reading code cannot confirm it.",
+      "added_in": "3.1.0"
+    },
+    {
+      "id": "PERF-10",
+      "category": "PERF",
+      "priority": "P2",
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
+      "requirement": "Keep blocking or synchronous I/O and CPU-heavy work off async event loops and UI threads.",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "V23",
+        "R25"
+      ],
+      "agent_method": "Look for synchronous file, network, crypto, or compression calls and long loops in request handlers, async functions, Tauri commands, and UI code.",
+      "required_evidence": "File/line references for each blocking call and the thread or loop it runs on.",
+      "basis": "Added in framework 3.1.0 to extend performance coverage (PROJECT-UPDATE-BRIEF R-17, D-043); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "Whether a call blocks long enough to matter depends on runtime load.",
+      "added_in": "3.1.0"
+    },
+    {
+      "id": "PERF-11",
+      "category": "PERF",
+      "priority": "P2",
+      "modes": {
+        "all": [
+          "C",
+          "R"
+        ],
+        "any": []
+      },
+      "requirement": "Keep frontend bundle and asset weight in check: avoid unnecessary client-side JavaScript and unoptimized images.",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "V23",
+        "R25"
+      ],
+      "agent_method": "Inspect client entry points, heavy imports, and image formats; measure the sizes of an existing local production build following PERFORMANCE.md.",
+      "required_evidence": "Inspected paths plus measured build-output sizes with the commands used.",
+      "basis": "Added in framework 3.1.0 to extend performance coverage (PROJECT-UPDATE-BRIEF R-17, D-043); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "Sizes from a local build may differ from what a CDN serves.",
+      "added_in": "3.1.0"
+    },
+    {
+      "id": "PERF-12",
+      "category": "PERF",
+      "priority": "P2",
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
+      "requirement": "Avoid unnecessary re-renders and render long lists with virtualization or pagination.",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "V23",
+        "R25"
+      ],
+      "agent_method": "Inspect component state, effect dependencies, inline object or function props, and lists rendered without limits.",
+      "required_evidence": "File/line references for each render hot spot.",
+      "basis": "Added in framework 3.1.0 to extend performance coverage (PROJECT-UPDATE-BRIEF R-17, D-043); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "Render cost depends on data size and device; reading code finds candidates only.",
+      "added_in": "3.1.0"
+    },
+    {
+      "id": "PERF-13",
+      "category": "PERF",
+      "priority": "P2",
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
+      "requirement": "Keep startup and serverless cold-start work small.",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "V23",
+        "R25"
+      ],
+      "agent_method": "Inspect module-level work, eager imports, connection setup, and plugin or app bootstrapping that runs on every request or cold start.",
+      "required_evidence": "File/line references for startup work.",
+      "basis": "Added in framework 3.1.0 to extend performance coverage (PROJECT-UPDATE-BRIEF R-17, D-043); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "Cold-start time depends on the platform; reading code finds candidates only.",
+      "added_in": "3.1.0"
+    },
+    {
+      "id": "PERF-14",
+      "category": "PERF",
+      "priority": "P2",
+      "modes": {
+        "all": [
+          "T"
+        ],
+        "any": []
+      },
+      "requirement": "Check long-running processes for memory growth.",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "V23",
+        "R25"
+      ],
+      "agent_method": "Run a representative local workload repeatedly following PERFORMANCE.md and compare peak memory across runs.",
+      "required_evidence": "Commands, run count, and peak memory for each run.",
+      "basis": "Added in framework 3.1.0 to extend performance coverage (PROJECT-UPDATE-BRIEF R-17, D-043); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "Local workloads may not reproduce production traffic patterns.",
+      "added_in": "3.1.0"
+    },
+    {
+      "id": "PERF-15",
+      "category": "PERF",
+      "priority": "P2",
+      "modes": {
+        "all": [
+          "C"
+        ],
+        "any": []
+      },
+      "requirement": "Find cost hot paths: cloud calls, paid APIs, and LLM tokens spent per request.",
+      "original_requirement": null,
+      "original_modes": [],
+      "source_ids": [
+        "V23",
+        "R25"
+      ],
+      "agent_method": "Trace calls to metered services and model APIs on hot paths; check prompt size, retries, caching, and per-request fan-out. Extends PERF-07.",
+      "required_evidence": "File/line references for each metered call and its trigger.",
+      "basis": "Added in framework 3.1.0 to extend performance coverage (PROJECT-UPDATE-BRIEF R-17, D-043); no proprietary detector reproduction.",
+      "vendor_equivalence": "NOT_CLAIMED",
+      "coverage_limit": "Actual cost depends on provider pricing and traffic; reading code cannot confirm it.",
+      "added_in": "3.1.0"
     },
     {
       "id": "TYPES-01",

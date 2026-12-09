@@ -1,6 +1,6 @@
 {
   "schema_version": "3.0",
-  "framework_version": "3.0.0",
+  "framework_version": "3.1.0",
   "catalog_version": "3.0",
   "scope": {
     "repository": null,
@@ -1473,6 +1473,62 @@
     },
     {
       "id": "PERF-08",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "PERF-09",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "PERF-10",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "PERF-11",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "PERF-12",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "PERF-13",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "PERF-14",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "PERF-15",
       "status": "NOT_TESTED",
       "evidence": [],
       "finding_ids": [],

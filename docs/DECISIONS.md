@@ -494,3 +494,17 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered: WPScan API with the owner's token (recommended) — not chosen by the owner. Both the API and the CLI — not chosen. Skipping WPScan entirely — not chosen.
 - Consequences: [Q-13](OPENQUESTIONS.md#q-13)'s answer (B) is superseded by this decision. The CLI's own metadata update contacts WPScan's servers and should run outside the review session.
 - Related: [D-015](#d-015), [D-039](#d-039), [D-041](#d-041).
+
+<a id="d-046"></a>
+## D-046 — Performance profile and per-profile completion gates
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Claude Code (Opus 5.5), implementing [D-043](#d-043)
+- Context: D-043 puts the code-reading performance controls in every full review and makes the measured ones an opt-in add-on. Five of the eight existing PERF controls already need measurement and sit in every full-catalog profile at P2, so the catalog cannot hold the measured controls apart without breaking older ledgers. A profile made only of P2 controls would also pass the P0+P1 gate of [D-017](#d-017) with no work done.
+- Decision:
+  - PERF-09 to PERF-15 join the catalog at P2 with `added_in` 3.1.0 (modes as in R-17: PERF-11 `C,R`, PERF-14 `T`, the rest `C`). Being P2, none of them blocks completion in the full-catalog profiles or the existing gate; older ledgers do not need them.
+  - The opt-in add-on is a `performance` profile in profiles.json listing all fifteen PERF controls in review order, with the measurement procedure in `framework/PERFORMANCE.md` (baseline against change, one warm-up then at least five runs, median and spread, built-in timers only, local targets only, environment recorded).
+  - A profile may set `gate`, the priorities whose local controls block completion; the default stays P0 and P1. The performance profile sets all three. The validator, `ledger.py progress`, and the report follow the profile's gate.
+  - The vibe profile is unchanged.
+- Alternatives considered: Leaving the measured controls out of the catalog and listing them only in the add-on — rejected: every other profile reads the catalog, and five measured PERF controls are already in it. A separate "performance" flag on full-catalog ledgers — rejected: a profile fits the existing tools and decisions.
+- Consequences: Adding a profile and controls with `added_in` is MINOR ([VERSIONING.md](VERSIONING.md)). Full-catalog ledgers made with 3.1.0 have seven more rows, all P2.
+- Related: [D-017](#d-017), [D-037](#d-037), [D-043](#d-043).

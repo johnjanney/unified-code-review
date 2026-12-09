@@ -96,7 +96,7 @@ class TestTemplate(unittest.TestCase):
         self.assertEqual(h.TEMPLATE['framework_version'], stamped)
         self.assertEqual(h.CATALOG['framework_version'], stamped)
         self.assertEqual(h.load_json('catalog/profiles.json')['framework_version'], stamped)
-        for pack in sorted((h.FW / 'hunt-packs').glob('*.md')) + [h.FW / 'SCANNERS.md']:
+        for pack in sorted((h.FW / 'hunt-packs').glob('*.md')) + [h.FW / 'SCANNERS.md', h.FW / 'PERFORMANCE.md']:
             header = re.search(r'^Framework ([0-9.]+)\.', pack.read_text(encoding='utf-8'), re.M)
             self.assertIsNotNone(header, pack.name)
             self.assertEqual(header.group(1), stamped, pack.name)

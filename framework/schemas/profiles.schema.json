@@ -83,6 +83,17 @@
                 }
               }
             }
+          },
+          "gate": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "P0",
+                "P1",
+                "P2"
+              ]
+            },
+            "description": "Priorities whose local controls block completion; default P0 and P1."
           }
         }
       }

@@ -48,6 +48,20 @@ def is_local(check):
     return set(req) <= LOCAL_MODES and (not alt or bool(set(alt) & LOCAL_MODES))
 
 
+def gate_priorities(profile):
+    """Priorities whose local controls must be done before a profile completes (D-017, D-046)."""
+    gate = profile.get('gate') if isinstance(profile, dict) else None
+    if isinstance(gate, list) and gate and all(g in ('P0', 'P1', 'P2') for g in gate):
+        return tuple(gate)
+    return GATE_PRIORITIES
+
+
+def needs_external(check):
+    """Controls only user-supplied evidence (E) or a Tier 2 lookup standing in for it (L) can settle."""
+    req, alt = mode_sets(check)
+    return 'E' in req or ('E' in alt and set(alt) <= {'E', 'L'})
+
+
 def modes_text(check):
     req, alt = mode_sets(check)
     return ','.join(req + (['(' + ' or '.join(alt) + ')'] if alt else []))
@@ -270,18 +284,19 @@ def validate(catalog, report, profiles=None):
     if local_decision not in (None, 'LOCAL_REVIEW_INCOMPLETE') and local_decision in decisions.get('local', []):
         if local_decision != profile.get('decision'):
             errors.append(f"profile {name} completes with {profile.get('decision')}, not {local_decision}")
-        gate = [cid for cid in required if cid in controls and controls[cid]['priority'] in GATE_PRIORITIES
+        priorities = gate_priorities(profile)
+        gate = [cid for cid in required if cid in controls and controls[cid]['priority'] in priorities
                 and is_local(controls[cid])]
         open_work = [cid for cid in gate if by_id.get(cid, {}).get('status') not in ('PASS', 'NOT_APPLICABLE')]
         blocking = [f.get('id') for f in findings if isinstance(f, dict) and f.get('status') == 'OPEN'
                     and f.get('severity') in BLOCKING_SEVERITIES]
         if open_work:
-            errors.append('local decision claims completion with P0/P1 local controls not PASS or NOT_APPLICABLE: '
-                          f'{len(open_work)} (first: {open_work[0]})')
+            errors.append(f"local decision claims completion with {'/'.join(priorities)} local controls "
+                          f'not PASS or NOT_APPLICABLE: {len(open_work)} (first: {open_work[0]})')
         if blocking:
             errors.append('local decision claims completion with OPEN CRITICAL or HIGH findings: ' + ', '.join(map(str, blocking)))
 
-    ext = [r for r in rows if r['id'] in controls and 'E' in mode_sets(controls[r['id']])[0]]
+    ext = [r for r in rows if r['id'] in controls and needs_external(controls[r['id']])]
     if external_decision == 'EXTERNAL_EVIDENCE_COMPLETE_WITHIN_SCOPE' and any(
             r.get('status') not in ('PASS', 'NOT_APPLICABLE') for r in ext):
         errors.append('external decision claims completion with unresolved external work')

@@ -2,7 +2,7 @@
 
 # Unified agent-led security and quality controls
 
-Framework version 3.0.0. Controls added after the original catalog carry `added_in` in controls.json (11 in 2.1.0); ledgers made with an earlier framework version need not list them.
+Framework version 3.1.0. Controls added after the original catalog carry `added_in` in controls.json (11 in 2.1.0, 7 in 3.1.0); ledgers made with an earlier framework version need not list them.
 
 This is the single control catalog for the workflow in FRAMEWORK.md. It preserves the original 264 master IDs, adapts scanner-specific requirements to agent-led review, and adds objectives found in the Aikido material. The JSON preserves the original wording for comparison. No entry claims exact vendor rule equivalence.
 
@@ -410,6 +410,13 @@ Sources: [V23](https://docs.deepsource.com/docs/product/full-codebase-review) [R
 - [ ] **PERF-06** [P2; T] Compare important latency and memory behavior with the baseline.
 - [ ] **PERF-07** [P1; T] Limit costly AI, email, SMS, and export operations per identity.
 - [ ] **PERF-08** [P2; C] Avoid claiming a performance improvement without measurement.
+- [ ] **PERF-09** [P2; C] Find N+1 query patterns and filters or sorts that lack a supporting index.
+- [ ] **PERF-10** [P2; C] Keep blocking or synchronous I/O and CPU-heavy work off async event loops and UI threads.
+- [ ] **PERF-11** [P2; C,R] Keep frontend bundle and asset weight in check: avoid unnecessary client-side JavaScript and unoptimized images.
+- [ ] **PERF-12** [P2; C] Avoid unnecessary re-renders and render long lists with virtualization or pagination.
+- [ ] **PERF-13** [P2; C] Keep startup and serverless cold-start work small.
+- [ ] **PERF-14** [P2; T] Check long-running processes for memory growth.
+- [ ] **PERF-15** [P2; C] Find cost hot paths: cloud calls, paid APIs, and LLM tokens spent per request.
 
 ## TYPES. Types, language correctness, and lint
 

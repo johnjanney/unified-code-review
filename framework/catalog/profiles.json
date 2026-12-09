@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
-  "framework_version": "3.0.0",
-  "notes": "Machine-readable review profiles (catalog schema 3). Profiles with \"all_controls\": true cover every control in controls.json; the others list core controls in review order, and each stack adds the controls its hunt pack feeds. A ledger holds rows for exactly its profile's controls. Edit with docs/VERSIONING.md in mind: changing a profile's control list changes what its completion decision means. A member added after a profile was first released is listed in \"joined\" with the framework version it joined; ledgers made with an earlier version do not need it (D-032).",
+  "framework_version": "3.1.0",
+  "notes": "Machine-readable review profiles (catalog schema 3). Profiles with \"all_controls\": true cover every control in controls.json; the others list core controls in review order, and each stack adds the controls its hunt pack feeds. A ledger holds rows for exactly its profile's controls. Edit with docs/VERSIONING.md in mind: changing a profile's control list changes what its completion decision means. A member added after a profile was first released is listed in \"joined\" with the framework version it joined; ledgers made with an earlier version do not need it (D-032). A profile may set \"gate\" to the priorities whose local controls must be PASS or NOT_APPLICABLE before it completes; the default is P0 and P1 (D-017, D-046).",
   "profiles": {
     "baseline": {
       "title": "Baseline review",
@@ -192,6 +192,34 @@
           ]
         }
       }
+    },
+    "performance": {
+      "title": "Performance review",
+      "description": "Opt-in review of performance and cost: every PERF control, with measurement following PERFORMANCE.md. All of its controls block completion, not only P0 and P1. Reports LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE.",
+      "decision": "LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE",
+      "gate": [
+        "P0",
+        "P1",
+        "P2"
+      ],
+      "core": [
+        "PERF-09",
+        "PERF-02",
+        "PERF-01",
+        "PERF-10",
+        "PERF-03",
+        "PERF-05",
+        "PERF-07",
+        "PERF-15",
+        "PERF-11",
+        "PERF-12",
+        "PERF-13",
+        "PERF-04",
+        "PERF-14",
+        "PERF-06",
+        "PERF-08"
+      ],
+      "stacks": {}
     }
   }
 }

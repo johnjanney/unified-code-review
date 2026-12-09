@@ -5,6 +5,8 @@ All notable changes to this framework are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versioning: SemVer 2.0.0 (see [VERSIONING.md](VERSIONING.md))
 
 ## [Unreleased]
+### Changed
+- Docs: owner answered Q-14 (add LOGIC-08 to the vibe profile in v2.2.0); D-032 recorded.
 
 ## [2.1.1] - 2026-12-09
 ### Fixed

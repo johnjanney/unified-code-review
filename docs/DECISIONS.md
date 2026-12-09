@@ -339,3 +339,13 @@ This file is an append-only log of significant decisions made by the coding agen
 - Consequences: Ledgers made with 2.1.0 still validate under 2.1.1. Hunt output can change between PATCH releases, so record the framework version with any saved hunt output.
 - Related: [D-027](#d-027), [D-030](#d-030).
 
+<a id="d-032"></a>
+## D-032 — LOGIC-08 joins the vibe profile in v2.2.0, with version-aware profile membership
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner (answered [Q-14](OPENQUESTIONS.md#q-14) with option A, 2026-12-09); method by Claude Code (Opus 5.5)
+- Context: The first real vibe-code triage found a failed write reported as success. The matching control, LOGIC-08, was outside the vibe profile, so the profile did not ask reviewers to look for it.
+- Decision: In v2.2.0, LOGIC-08 joins the vibe core profile, after LOGIC-07, and each hunt pack gets a hunt that feeds it (unchecked write and request results, swallowed errors). Profile membership becomes version-aware in the same way as controls ([D-026](#d-026)): a control added to a profile records the framework version it joined, and the validator and tools apply only the members that existed at the ledger's `framework_version`. Older ledgers that claimed `LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE` therefore stay valid, which keeps the change MINOR.
+- Alternatives considered: Linking LOGIC-08 from findings only (option B) — not chosen by the owner. Adding it without version-aware membership — rejected: completed 2.1.x profile ledgers would stop validating, which is a MAJOR change.
+- Consequences: The vibe core grows from 55 to 56 controls. LOGIC-08 is T-mode, so a complete profile review needs one more local test. `profiles.json` gains an optional field for when each member joined.
+- Related: [D-027](#d-027), [D-031](#d-031).
+

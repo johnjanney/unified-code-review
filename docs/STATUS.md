@@ -27,7 +27,7 @@ Last updated: 2026-12-09 · Current version: v2.1.1 (annotated tag on `main`) ·
 
 ## Next up (ordered)
 
-1. **v2.2.0:** hunt packs for Shopify apps, LLM API integrations, Rust + Tauri, and Python, with their stack additions in profiles.json ([D-018](DECISIONS.md#d-018)); LOGIC-08 in the vibe profile if the owner answers [Q-14](OPENQUESTIONS.md#q-14) with A.
+1. **v2.2.0:** hunt packs for Shopify apps, LLM API integrations, Rust + Tauri, and Python, with their stack additions in profiles.json ([D-018](DECISIONS.md#d-018)); LOGIC-08 in the vibe profile with a hunt in each pack ([D-032](DECISIONS.md#d-032)).
 2. **macOS check:** run both hunt packs and the tools on a Mac ([A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
 3. **v3.0.0** (MAJOR): evidence-mode fixes ([R-13](PROJECT-UPDATE-BRIEF.md#r-13--fix-the-evidence-mode-model-v300--f-07)), a single source with generated views ([R-14](PROJECT-UPDATE-BRIEF.md#r-14--single-source-of-truth-plus-generated-views-v300--f-09)), ledger schema v3 with profile-sized ledgers and the P0+P1 gate ([R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08), [D-017](DECISIONS.md#d-017)), the repository restructure and central install ([R-16](PROJECT-UPDATE-BRIEF.md#r-16--restructure-the-repository-v300--f-10), [D-016](DECISIONS.md#d-016)), enforcement kits ([R-10](PROJECT-UPDATE-BRIEF.md#r-10--enforcement-kits-for-claude-code-and-codex-v300--f-04)), and V5.
 

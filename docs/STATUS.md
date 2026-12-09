@@ -1,38 +1,34 @@
 # Status
 
-Last updated: 2026-12-08 · Current version: v2.0.1 (annotated tag on `main`) · Branch: `main`
+Last updated: 2026-12-09 · Current version: v2.1.0 (annotated tag on `main`) · Branch: `main`
 
 ## Summary
 
-- v2.0.1 is a PATCH release: AGPL-3.0 license, LF line endings, `.gitignore`, maintainer instructions, validator crash fixes, and the first test suite (37 tests).
-- The catalog itself is unchanged since v2.0.0 (287 controls). It has still never been run against a real repository.
-- The roadmap-blocking questions Q-01–Q-04 and the license question Q-10 are answered ([D-015](DECISIONS.md#d-015)–[D-019](DECISIONS.md#d-019)).
-- Next: v2.1.0, the vibe-code release ([PROJECT-UPDATE-BRIEF.md](PROJECT-UPDATE-BRIEF.md), §5 step 3).
+- v2.1.0 is the vibe-code release (MINOR): 11 new controls for AI-generated code, the vibe-code triage profile, WordPress/WooCommerce and JS/TS hunt packs, finding and report templates, `tools/catalog.py` and `tools/ledger.py`, version-aware validation, and safe-execution and prompt-injection rules.
+- Well-formed 2.0.x ledgers still validate ([D-026](DECISIONS.md#d-026), [A-013](ASSUMPTIONS.md#a-013)).
+- The tools and hunt packs have run end to end on one real repository chosen by the owner (read-only), but no full review of a real repository has been completed yet.
+- Next: v2.2.0, hunt packs for Shopify apps, LLM API integrations, Rust + Tauri, and Python ([D-018](DECISIONS.md#d-018)).
 
 ## Current release contents
 
-- **Controls:** 287 across 35 categories (264 original master IDs + 23 new). Priorities: P0 37 · P1 230 · P2 20.
+- **Controls:** 298 across 36 categories (264 original master IDs, 23 added in 2.0, 11 added in 2.1.0). Priorities: P0 39 · P1 238 · P2 21.
 - **Mappings:** 178 Aikido tasks in `AIKIDO-CROSSWALK.md`.
-- **Profiles:** 4, described in prose in FRAMEWORK.md (baseline, change, release, incident/high-risk). No machine-readable subsets yet.
-- **Hunt packs:** 0. Planned per [D-018](DECISIONS.md#d-018): PHP + WordPress/WooCommerce first.
-- **Tools:** 1 (`validate_results.py`).
-- **Tests:** 37 (`python3 -m unittest discover -s tests`).
-- **Schemas:** catalog 2.0, ledger 2.0, framework 2.0.1.
+- **Profiles:** 5. Baseline, change, release, and incident/high-risk are prose in FRAMEWORK.md; vibe-code triage is machine-readable in `profiles.json` (55 core controls, `wordpress` +7, `js-ts` +12).
+- **Hunt packs:** 2. `hunt-packs/php-wordpress.md` (WP-01–WP-19), `hunt-packs/js-ts.md` (JS-01–JS-19).
+- **Templates:** 2. `templates/FINDING-TEMPLATE.md`, `templates/REPORT-TEMPLATE.md`.
+- **Tools:** 3. `validate_results.py`, `tools/catalog.py`, `tools/ledger.py`.
+- **Tests:** 89 (`python3 -m unittest discover -s tests`).
+- **Schemas:** catalog 2.0, ledger 2.0, profiles 1.0, framework 2.1.0.
 
 ## In progress
 
-- v2.1.0 scope accepted by the owner on 2026-12-08 ([D-024](DECISIONS.md#d-024)–[D-026](DECISIONS.md#d-026)); implementation not yet started (branch `feat/v2.1.0`).
+- Nothing.
 
-## Next up (ordered): v2.1.0
+## Next up (ordered)
 
-1. Vibe-code triage profile, WordPress-aware ([R-04](PROJECT-UPDATE-BRIEF.md#r-04--add-a-vibe-code-triage-profile-v210--f-01-f-02)), checked against WordPress failure modes ([D-018](DECISIONS.md#d-018)).
-2. New vibe-code controls with `added_in` version-aware validation ([D-026](DECISIONS.md#d-026)) ([R-05](PROJECT-UPDATE-BRIEF.md#r-05--new-controls-for-vibe-code-failure-modes-v210--f-03)).
-3. Hunt packs, first PHP + WordPress/WooCommerce, then JS/TS ([R-06](PROJECT-UPDATE-BRIEF.md#r-06--stack-hunt-packs-v210--f-03), [D-018](DECISIONS.md#d-018)).
-4. Report and finding templates with the 5-level severity scale ([D-025](DECISIONS.md#d-025)) ([R-07](PROJECT-UPDATE-BRIEF.md#r-07--report-finding-and-severity-model-v210-templates-v300-schema--f-08)), catalog query tool ([R-08](PROJECT-UPDATE-BRIEF.md#r-08--stop-telling-agents-to-read-controlsjson-v210--f-02)), ledger helper ([R-09](PROJECT-UPDATE-BRIEF.md#r-09--ledger-helper-v210--f-01)), wording fix ([R-09a](PROJECT-UPDATE-BRIEF.md#r-09a--wording-fix-v210--f-15)).
-5. Safe-execution protocol ([R-11](PROJECT-UPDATE-BRIEF.md#r-11--safe-execution-protocol-for-untrusted-repositories-v210--f-05)) and reviewer prompt-injection defense ([R-12](PROJECT-UPDATE-BRIEF.md#r-12--defend-the-reviewer-against-prompt-injection-v210--f-03-f-04)).
-6. Validator checks deferred from v2.0.1: decision values (V3) and findings structure (V4) ([D-020](DECISIONS.md#d-020)).
-
-All of the above were accepted on 2026-12-08 ([D-024](DECISIONS.md#d-024)). Packs for Shopify, LLM APIs, Rust + Tauri, and Python follow in v2.2.0.
+1. **First real review.** Run the vibe-code triage end to end on one real repository, then fix whatever it shows about the profile, the packs, and the tools. Needs the owner to pick the repository and allow the review.
+2. **v2.2.0:** hunt packs for Shopify apps, LLM API integrations, Rust + Tauri, and Python, with their stack additions in profiles.json ([D-018](DECISIONS.md#d-018)).
+3. **v3.0.0** (MAJOR): evidence-mode fixes ([R-13](PROJECT-UPDATE-BRIEF.md#r-13--fix-the-evidence-mode-model-v300--f-07)), a single source with generated views ([R-14](PROJECT-UPDATE-BRIEF.md#r-14--single-source-of-truth-plus-generated-views-v300--f-09)), ledger schema v3 with profile-sized ledgers and the P0+P1 gate ([R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08), [D-017](DECISIONS.md#d-017)), the repository restructure and central install ([R-16](PROJECT-UPDATE-BRIEF.md#r-16--restructure-the-repository-v300--f-10), [D-016](DECISIONS.md#d-016)), enforcement kits ([R-10](PROJECT-UPDATE-BRIEF.md#r-10--enforcement-kits-for-claude-code-and-codex-v300--f-04)), and V5.
 
 ## Blocked
 
@@ -43,24 +39,25 @@ All of the above were accepted on 2026-12-08 ([D-024](DECISIONS.md#d-024)). Pack
 
 ## Known issues
 
-- **Validator:** V1 and V2 fixed in v2.0.1. Open: V3 decision values unchecked; V4 findings contents unchecked; V5 `finding_ids` not cross-checked (v3.0.0); V6 ledger must list all 287 controls (v3.0.0). V7: tests now exist, but `package-validation.json` `validator_checks_passed` remains unreproducible. V8: fingerprint recipe documented in INSTRUCTIONS.md.
-- **F-01:** full reviews rarely reach "complete" (gate fix decided in [D-017](DECISIONS.md#d-017), ships in v3.0.0).
-- **F-02:** controls.json is about 416 KB (about 100k tokens); agents should read CONTROLS.md.
-- **F-03:** vibe-code failure modes missing (v2.1.0).
+- **Validator:** V1–V4 fixed (V3 and V4 in 2.1.0). Open: V5 `finding_ids` not cross-checked and FAIL needs no linked finding (v3.0.0); V6 every ledger still lists every control up to its version (v3.0.0). V7: `package-validation.json` `validator_checks_passed` remains unreproducible.
+- **F-01:** full reviews rarely reach "complete" (gate fix decided in [D-017](DECISIONS.md#d-017), ships in v3.0.0). The vibe profile decision is the interim answer for a fast review.
 - **F-07:** evidence-mode mismatches (v3.0.0).
-- **F-09:** three hand-maintained catalog copies. Tests now catch drift; generating them is planned (R-14).
-- Resolved in v2.0.1: F-12 (CRLF), F-13 (no .gitignore), F-14 (no LICENSE).
+- **F-09:** catalog copies are still hand-maintained (controls.json, CONTROLS.md, template, package counts); tests catch drift; generation planned (R-14).
+- Resolved in 2.1.0: F-02 (agents pointed at `tools/catalog.py`), F-03 (vibe-code controls and packs), F-08 (finding and severity model), F-15 (wording).
 
 ## Verification state
 
-- **Tests:** 37 passing on Python 3.10.12, WSL (2026-12-08). The crash-fix tests fail against the v2.0.0 validator, as intended; all rule tests pass against it.
-- **Validator behavior:** unchanged from v2.0.0 for every ledger v2.0.0 could process (differential fuzzing: 18,000 mutated ledgers, 0 mismatches, 0 crashes).
-- **Platforms:** WSL/Linux ✓ (tests, validator, Linux fingerprint command); macOS ✗ (not tested; see [A-012](ASSUMPTIONS.md#a-012)). The full INSTRUCTIONS.md walkthrough has not been run on either platform.
+- **Tests:** 89 passing on Python 3.10.12, WSL (2026-12-09).
+- **Compatibility:** the v2.0.1 template and a completed v2.0.1-style ledger validate under 2.1.0. A fuzz comparison with the v2.0.1 validator (about 10,000 mutated ledgers) found newly rejected ledgers only where decision values were invented or `framework_version` was invalid or newer than the catalog.
+- **Hunt packs:** every pattern compiles under `grep -E` and matches its invented examples (test). All commands ran read-only on one owner-designated repository with GNU grep 3.7 in a clean bash; patterns were tuned there to reduce false alarms. The repository was not modified, and nothing from it is in this repository.
+- **INSTRUCTIONS.md walkthrough:** install, ledger init, catalog, next, progress, fingerprint, validate, report, and a hunt ran on WSL in a throwaway repository (2026-12-09).
+- **Platforms:** WSL/Linux ✓; macOS ✗ (not tested; see [A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014)).
 - **Benchmark corpus:** none (planned for v3.1.0, [R-18](PROJECT-UPDATE-BRIEF.md#r-18--benchmark-corpus-v310)).
 
 ## Recent changes
 
-- **[2.0.1] (2026-12-08):** license, line endings, .gitignore, maintainer instructions, validator crash fixes, test suite, project docs. See [CHANGELOG.md](CHANGELOG.md).
+- **[2.1.0] (2026-12-09):** vibe-code release. See [CHANGELOG.md](CHANGELOG.md).
+- **[2.0.1] (2026-12-08):** license, line endings, .gitignore, maintainer instructions, validator crash fixes, test suite, project docs.
 - **[2.0.0] (2026-11-18):** initial unified catalog. Tagged retroactively on 2026-12-08.
 
 ---

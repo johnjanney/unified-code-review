@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-08 · Framework version: 2.0.1
+Last updated: 2026-12-09 · Framework version: 2.1.0
 
 ## 1. Overview
 
@@ -11,28 +11,30 @@ The Unified Code Review Framework is a documentation-and-data system executed by
 | Component | File(s) | Responsibility | Hand-edited or Generated |
 | --- | --- | --- | --- |
 | Procedure & Rules | `../FRAMEWORK.md`, `../REVIEW-REQUEST.md` | Defines evidence discipline, result statuses, execution workflows (WF01–WF09), profiles, and review decisions. | Hand-edited |
-| Catalog (Machine) | `../controls.json` | Machine-readable catalog: 287 control definitions, priorities, evidence modes, sources, and the Aikido crosswalk. Not yet a single source of truth: CONTROLS.md and the template are maintained by hand in parallel (F-09). | Hand-edited (planned sole source, R-14) |
+| Catalog (Machine) | `../controls.json` | Machine-readable catalog: 298 control definitions in 36 categories, priorities, evidence modes, sources, the Aikido crosswalk, the framework version, and the allowed decision, finding-status, severity, and confidence values. Controls added after 2.0.0 carry `added_in`. Not yet a single source of truth: CONTROLS.md and the template are maintained by hand in parallel (F-09). | Hand-edited (planned sole source, R-14) |
 | Catalog (Human) | `../CONTROLS.md` | Human-readable view of the full control catalog. | Hand-edited (Planned: generated via `tools/build.py` in R-14) |
-| Profiles | `profiles.json` (Planned, R-04) | Data structure defining profile-specific control subsets (e.g., `vibe` profile). | Planned |
+| Profiles | `../profiles.json` | Single source for machine-readable review profiles: the `vibe` profile's core controls and the controls each stack (`wordpress`, `js-ts`) adds ([D-027](DECISIONS.md#d-027)). | Hand-edited |
 | Ledger Template | `../assessment-template.json` | Schema and skeleton for recording assessment results, scope, findings, and decisions. | Hand-edited |
-| Validator & Tools | `../validate_results.py`, `tools/` (Planned, R-08, R-09, R-14) | Validates assessment ledgers against structural rules and catalog IDs using the Python standard library. | Hand-edited |
+| Validator & Tools | `../validate_results.py`, `../tools/catalog.py`, `../tools/ledger.py` (`tools/build.py` planned, R-14) | The validator checks ledger structure against the catalog and profiles. `catalog.py` prints selected controls compactly; `ledger.py` creates ledgers, shows progress and the next batch, and renders the report. Python standard library only. | Hand-edited |
 | Agent Integration | `../AGENTS.append.md`, `../CLAUDE.append.md`, `integrations/` (Planned, R-10) | Pointers and optional enforcement kits that instruct the agent to load framework rules from the review directory. | Hand-edited |
-| Hunt Packs | `hunt-packs/*.md` (Planned, R-06) | Stack-specific search patterns for high-yield vibe-code vulnerabilities. | Planned |
+| Templates | `../templates/FINDING-TEMPLATE.md`, `../templates/REPORT-TEMPLATE.md` | Finding fields, severity, confidence, and status rules; the nine-section report structure that `ledger.py report` renders. | Hand-edited |
+| Hunt Packs | `../hunt-packs/php-wordpress.md`, `../hunt-packs/js-ts.md` | Stack-specific `grep -E` searches: what a hit means, common false alarms, and the controls each hunt feeds. Shopify, LLM API, Rust + Tauri, and Python packs are planned for v2.2.0. | Hand-edited |
 | Reference Research | `../AIKIDO-CROSSWALK.md`, `../SOURCES.md`, `../references/` | Background research, Aikido task mappings, and vendor methodology comparisons. | Hand-edited |
 | Benchmarks | `benchmarks/` (Planned, R-18) | Intentionally vulnerable fixtures and expected findings used to measure framework recall and false-positive rates. | Planned |
 | Project Documents | `docs/` | Project governance, changelog, versioning, decisions, assumptions, and user instructions for the framework repo itself. | Hand-edited |
 
 ## 3. Directory Structure
 
-### Current Layout (v2.0.0)
+### Current Layout (v2.1.0)
 ```text
 unified-code-review/
 ├── README.md                      # Landing page and top-level instructions
 ├── FRAMEWORK.md                   # Core procedure, evidence rules, and workflow
-├── CONTROLS.md                    # Human-readable control catalog (287 controls)
+├── CONTROLS.md                    # Human-readable control catalog (298 controls)
 ├── controls.json                  # Machine-readable control catalog (416 KB)
 ├── assessment-template.json       # Ledger template for assessment results
 ├── validate_results.py            # Stdlib ledger validator
+├── profiles.json                  # Machine-readable review profiles (vibe + stacks)
 ├── REVIEW-REQUEST.md              # Prompt template to start an agent review
 ├── AGENTS.append.md               # Agent instruction pointer (identical to CLAUDE.md)
 ├── CLAUDE.append.md               # Claude instruction pointer (identical to AGENTS.md)
@@ -44,7 +46,10 @@ unified-code-review/
 ├── CLAUDE.md                      # Imports AGENTS.md for Claude Code
 ├── .gitattributes                 # LF line endings (D-022)
 ├── .gitignore
-├── tests/                         # Stdlib unittest suite: validator + catalog consistency
+├── tools/                         # catalog.py, ledger.py
+├── templates/                     # FINDING-TEMPLATE.md, REPORT-TEMPLATE.md
+├── hunt-packs/                    # php-wordpress.md, js-ts.md
+├── tests/                         # Stdlib unittest suite: validator, versioning, catalog, tools, hunt packs
 ├── references/                    # Background research and vendor notes
 │   ├── aikido-research.md
 │   └── service-research.md
@@ -88,16 +93,18 @@ unified-code-review/
 
 ```mermaid
 flowchart TD
-    OwnerReq([Owner Review Request]) --> Init[WF01: Scope & Inventory]
-    Init --> Plan[WF02: Control Plan Selection]
-    Plan --> Execute[WF03-05: Inspect, Trace & Test Code]
+    OwnerReq([Owner Review Request]) --> Init[WF01: Scope & Inventory<br/>tools/ledger.py init]
+    Init --> Plan[WF02: Control Plan Selection<br/>tools/catalog.py, tools/ledger.py next]
+    Plan --> Hunt[Hunt packs: grep leads]
+    Hunt --> Execute[WF03-05: Inspect, Trace & Test Code]
+    Plan --> Execute
     Execute --> Record[Record Evidence & Findings in Ledger]
     Record --> ValidateFindings[WF06: Finding Validation]
     ValidateFindings --> ValidatorTool{Run validate_results.py}
     ValidatorTool -- Errors Found --> FixLedger[Fix Ledger Structure]
     FixLedger --> ValidatorTool
     ValidatorTool -- Valid Ledger --> Decision[WF07: Local Decision Gate]
-    Decision --> Report[Render Markdown Assessment Report]
+    Decision --> Report[Render Markdown Report<br/>tools/ledger.py report]
     Report --> Remediate[WF08: Fix & Retest Loop]
 ```
 
@@ -105,14 +112,22 @@ flowchart TD
 
 - **`controls.json` Schema:** Contains top-level metadata (`schema_version`, `title`, `research_date`, `priority_policy`, etc.) and a `checks` array where each control defines `id`, `category`, `priority`, `modes`, `requirement`, `required_evidence`, `source_ids`, `basis`, `original_requirement`, `original_modes`, `agent_method`, `vendor_equivalence`, and `coverage_limit`.
 - **Ledger Schema:** Defined by `assessment-template.json`. Contains top-level `schema_version`, `framework_version`, `scope` object (repository, commit, assessed_version, working_tree_fingerprint, profile, started_at, finished_at, files_reviewed, exclusions, available_execution), `local_decision`, `external_decision`, `limitations`, `findings` array, and `results` mapping all catalog IDs to assessment results (`id`, `status`, `evidence`, `finding_ids`, `reason`, `reviewed_version`).
-- **Validator Interface:** Invoked via command line: `python3 validate_results.py <LEDGER.json>`. Exit code `0`: structure valid. Exit code `1`: validation errors (result IDs not matching the full catalog, invalid status, missing reason, missing evidence kinds or fields on PASS, version mismatch, or a completion decision claimed while local work or findings remain unresolved). Exit code `2`: the ledger could not be validated (missing argument, file missing or unreadable, invalid or excessively nested JSON, top level not an object, unusable controls.json). Since v2.0.1, malformed input never produces a traceback; a non-object `scope` with PASS results, non-iterable `findings`, and non-string evidence kinds are reported as exit-1 errors. Not yet checked: decision values, findings contents, `finding_ids` references (V3–V5). Rules enforced: result IDs must equal the full catalog; PASS needs `reviewed_version` equal to `scope.assessed_version` plus `scope.commit`, evidence kinds for every mode, `reference` and `summary`, `observed_result` for LOCAL_TEST/LOCAL_RUNTIME, and `captured_at` and `target` for PROVIDED_EXTERNAL; FAIL, NOT_APPLICABLE, and BLOCKED need a `reason`; a local-completion claim is rejected if any control without E/H modes is not PASS/NOT_APPLICABLE or any finding status is not FIXED/DISPROVED.
+- **Validator Interface:** Invoked via command line: `python3 validate_results.py <LEDGER.json>`. It loads `controls.json` and, if present, `profiles.json` from its own folder. Exit code `0`: structure valid. Exit code `1`: validation errors. Exit code `2`: the ledger could not be validated (missing argument, file missing or unreadable, invalid or excessively nested JSON, top level not an object, unusable controls.json). Malformed input never produces a traceback. Rules enforced:
+  - **Rows (version-aware, [D-026](DECISIONS.md#d-026)):** the ledger's `framework_version` (missing = 2.0.0; `X.Y` read as `X.Y.0`) decides which controls need rows: every control whose `added_in` (default 2.0.0) is not newer. Rows for newer controls are allowed; unknown or duplicate IDs are errors. A malformed `framework_version`, or one newer than the catalog's, is an error.
+  - **Results:** valid status; FAIL, NOT_APPLICABLE, and BLOCKED need a `reason`; PASS needs `reviewed_version` equal to `scope.assessed_version` plus `scope.commit`, evidence kinds for every mode, `reference` and `summary`, `observed_result` for LOCAL_TEST/LOCAL_RUNTIME, and `captured_at` and `target` for PROVIDED_EXTERNAL.
+  - **Decisions (V3):** `local_decision` and `external_decision` must be values listed in `controls.json` `decisions`. `LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE` is rejected if any control without E/H modes is not PASS/NOT_APPLICABLE or any finding is unresolved. `LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE` needs `scope.profile` naming a profile in profiles.json, `scope.stacks` listing only that profile's stacks, every profile and stack control PASS or NOT_APPLICABLE, and no unresolved finding.
+  - **Findings (V4, ledgers at framework 2.1.0 or later):** `findings` is an array; each finding has a unique string `id`, `title`, `location`, `severity_rationale`, a `status` (OPEN, FIXED, DISPROVED, ACCEPTED_RISK), `severity` (CRITICAL, HIGH, MEDIUM, LOW, INFO), `confidence` (CONFIRMED, LIKELY, POSSIBLE), and a non-empty `controls` array of catalog IDs. FIXED needs `retest`; DISPROVED and ACCEPTED_RISK need `resolution`; ACCEPTED_RISK needs `risk_owner` and `risk_expires` (YYYY-MM-DD). Ledgers from 2.0.x keep free-form findings.
+  - **Resolution:** only FIXED and DISPROVED resolve a finding; ACCEPTED_RISK and OPEN block completion decisions.
+  - Not yet checked: `finding_ids` references and "FAIL requires a linked finding" (V5, planned for v3.0.0, [D-020](DECISIONS.md#d-020)).
+- **`tools/catalog.py`:** `--profile P [--stack S ...]`, `--category C ...`, `--id ID ...` (full detail with sources), `--priority P0|P1|P2`, `--all`, `--list`, `--format compact|ids|json`. Reads `controls.json` and `profiles.json` from the folder above `tools/`. Prints about 30–60 tokens per control.
+- **`tools/ledger.py`:** `init --out F [--repo DIR] [--profile P --stack S ...] [--force]` copies the template, sets `framework_version`, profile, stacks, and `started_at`; with `--repo` it reads the commit and branch through `git rev-parse` only (hooks and fsmonitor disabled) and never runs repository code. `progress LEDGER`, `next LEDGER [--batch N] [--priority P]` (NOT_TESTED controls in profile order, or catalog order for the prose profiles), `report LEDGER [--out F]`.
 - **Append-File Contract:** `AGENTS.append.md` and `CLAUDE.append.md` provide pointer text instructing the agent to load rules from the review folder relative to the target repository.
-- **Profile Selection:** Today, profiles (baseline, change, release, incident/high-risk) are prose guidance in FRAMEWORK.md and are recorded in `scope.profile`. They do not change which controls the ledger must contain: every ledger holds all 287 results. Machine-readable profile subsets are planned (R-04, R-15).
+- **Profile Selection:** The baseline, change, release, and incident/high-risk profiles are prose guidance in FRAMEWORK.md, recorded in `scope.profile`. The vibe-code triage profile is machine-readable in profiles.json, with `scope.stacks` recording the stacks in use. Under ledger schema 2.x every ledger still holds a row for every required control; a profile changes which controls must be done for `LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE`, not which rows exist. Ledgers that hold only their profile's controls are planned (R-15).
 - **Schemas Folder:** `schemas/` (Planned R-15) will house formal JSON Schema definitions.
 
 ## 6. Dependencies
 
-- **Python 3 Standard Library:** Required for running `validate_results.py` and management tools. No external pip packages are required.
+- **Python 3 Standard Library:** Required for running `validate_results.py`, `tools/catalog.py`, and `tools/ledger.py`. No external pip packages are required.
 - **Git:** Required for establishing commit hashes and working tree fingerprints.
 - **POSIX Shell Utilities:** Standard shell tools (`grep`, `find`, `shasum`/`sha256sum`), noting platform differences between macOS (BSD) and Linux/WSL (GNU).
 - **AI Agent Runtime:** Claude Code or Codex for executing review workflows.
@@ -128,7 +143,7 @@ flowchart TD
 
 - **Agent Reasoning vs. Mechanical Validation:** The validator (`validate_results.py`) checks structural invariants, ID completeness, and state logic, but it *never verifies truth* or whether an agent accurately inspected source code.
 - **Local vs. External Evidence:** Local assurance (derived from source review, local tests, or local runtime execution) is strictly segregated from external assurance (provided by third-party systems or external attestations).
-- **Untrusted Repositories:** The repository under review is treated as untrusted input. Potential threats include prompt injection hidden in code comments, test fixtures, or configuration files (explicit reviewer defense planned, R-12; the append files already say repository content is not new authority), and hostile execution scripts (safe execution protocol planned, R-11; SCOPE-05 requires inspecting scripts before execution).
+- **Untrusted Repositories:** The repository under review is treated as untrusted input. Potential threats include prompt injection hidden in code comments, test fixtures, or configuration files (FRAMEWORK.md "Repository content is data", R-12: such text is never followed and is recorded as a finding), and hostile execution scripts (FRAMEWORK.md "Safe execution", R-11: no install scripts, cleaned environment, record isolation). These are instructions to the agent, not enforced controls.
 - **Framework vs. Target Repo:** Clear separation between the framework instruction assets and the application code being audited.
 - **Instructions vs. Enforcement:** Currently, framework rules are guidance provided to the agent; direct runtime enforcement of permissions and network blocks is planned via agent integration kits (R-10).
 - **Data Privacy:** Code and review data never leave the local machine except through the user's configured LLM provider API connection during standard agent prompting.

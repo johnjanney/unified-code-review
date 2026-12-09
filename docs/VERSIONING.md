@@ -1,6 +1,6 @@
 # Versioning
 
-Last updated: 2026-12-08 · Framework version: 2.0.1
+Last updated: 2026-12-09 · Framework version: 2.1.0
 
 ## 1. Scheme
 
@@ -32,7 +32,8 @@ The "API" of this framework consists of control IDs, evidence and status semanti
   - New controls, categories, profiles, hunt packs, templates, tools, or tags are added.
   - New optional ledger fields are introduced.
   - Stricter validation of data that was previously unchecked is enforced, provided no previously valid well-formed ledger is rejected.
-  - *Note on Catalog Additions under v2.x:* Under ledger schema v2.x, adding any new control invalidates existing full ledgers because the validator requires every catalog ID to be present. Therefore, adding a control is a **MAJOR** change until ledger schema v3 (which introduces profile subsets with a pinned catalog version) is implemented. Once v3 is active, adding controls becomes **MINOR**.
+  - *Note on catalog additions (since 2.1.0, [D-026](DECISIONS.md#d-026)):* a new control carries `added_in` with the release that adds it. The validator requires rows only for controls whose `added_in` is not newer than the ledger's `framework_version`, so older ledgers stay valid and adding a control is **MINOR**. A new control without `added_in` would invalidate older ledgers and would be **MAJOR**.
+  - *Note on stricter validation:* a ledger is "well-formed" when it uses only the values FRAMEWORK.md defines (statuses, evidence kinds, decision values) and a valid `framework_version`. 2.1.0's decision-value check (V3) rejects only ledgers that were not well-formed in this sense ([A-013](ASSUMPTIONS.md#a-013)).
 - **PATCH:**
   - Wording clarifications that do not alter a requirement's meaning.
   - Typo fixes and documentation updates.
@@ -42,11 +43,14 @@ The "API" of this framework consists of control IDs, evidence and status semanti
 ## 4. Where the version lives
 
 The framework version number is declared in several locations across the repository:
-- `FRAMEWORK.md` ("Version **2.0.1**")
+- `FRAMEWORK.md` ("Version **2.1.0**")
 - `assessment-template.json` (`framework_version`)
+- `controls.json` (`framework_version`; the validator compares ledgers against it)
+- `profiles.json` (`framework_version`)
+- The header line of each hunt pack in `hunt-packs/`
 - Git annotated tags
 
-`controls.json` `schema_version` and `assessment-template.json` `schema_version` are the **catalog** and **ledger** schema versions, not the framework version; they change only when those formats change (see the table above). A dedicated `framework_version` field in controls.json is planned. `tests/test_catalog_consistency.py` checks that FRAMEWORK.md and the template agree.
+`controls.json` `schema_version` and `assessment-template.json` `schema_version` are the **catalog** and **ledger** schema versions, not the framework version; they change only when those formats change (see the table above). `tests/test_catalog_consistency.py` checks that FRAMEWORK.md and the template agree, and `tests/test_catalog_tool.py` that profiles.json matches controls.json.
 
 *Note on two-part vs three-part numbering:* Current internal labels use "2.0" (two-part). Starting with the first tagged release, version numbers adopt the strict three-part "2.0.0" SemVer form. A release checklist step ensures all version references agree prior to tagging.
 

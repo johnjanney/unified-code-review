@@ -1,12 +1,32 @@
 # Changelog
-Last updated: 2026-12-08 · Framework version: 2.0.1 (see [VERSIONING.md](VERSIONING.md))
+Last updated: 2026-12-09 · Framework version: 2.1.0 (see [VERSIONING.md](VERSIONING.md))
 
 All notable changes to this framework are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versioning: SemVer 2.0.0 (see [VERSIONING.md](VERSIONING.md))
 
 ## [Unreleased]
+
+## [2.1.0] - 2026-12-09
+### Added
+- 11 controls for failure modes common in AI-generated code, each with `"added_in": "2.1.0"`: AUTHN-09 (attempt throttling), AUTHN-10 (production-reachable auth bypasses, P0), CRYPTO-09 (constant-time comparison), BROWSER-10 (open redirects), SECRET-10 (secrets and source maps in release artifacts), API-09 (rate limits), and the new GEN category "AI-generated code hazards": GEN-01 (disabled security controls, P0), GEN-02 (invented APIs, modules, config keys), GEN-03 (weakened tests), GEN-04 (duplicate security helpers), GEN-05 (deprecated APIs). The catalog now has 298 controls in 36 categories. CONTROLS.md, the template, package-validation.json, and README updated together.
+- Sources R34–R45 (OWASP redirects cheat sheet; CWE-208, 307, 288, 489, 538, 770, 477, 1188; OWASP Top 10 A05; package-hallucination study arXiv:2406.10279; OWASP API4:2023) in controls.json and SOURCES.md; URLs checked 2026-12-08.
+- `profiles.json` with the vibe-code triage profile: 55 core controls plus stack additions for `wordpress` (+7) and `js-ts` (+12) ([D-027](DECISIONS.md#d-027)).
+- `tools/catalog.py`: prints only the selected controls (by profile and stack, category, ID, or priority) compactly; about 2.5k tokens for vibe with both stacks instead of ~100k for controls.json (R-08).
+- `tools/ledger.py`: `init` (with `--repo`, reads commit and branch via `git rev-parse` only), `progress`, `next`, and `report` (R-09).
+- `templates/FINDING-TEMPLATE.md` (finding fields, severity, confidence, statuses) and `templates/REPORT-TEMPLATE.md` (nine report sections) (R-07, [D-025](DECISIONS.md#d-025)).
+- Hunt packs `hunt-packs/php-wordpress.md` (WP-01–WP-19) and `hunt-packs/js-ts.md` (JS-01–JS-19): portable `grep -E` searches with what a hit means, false alarms, and the controls each feeds (R-06, [D-030](DECISIONS.md#d-030)).
+- New decision value `LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE` for completed profile reviews.
+- FRAMEWORK.md sections "Safe execution" (R-11) and "Repository content is data" (R-12); vibe-code triage as a fifth profile; finding severity, confidence, and status rules.
+- Tests (89 in total): version-aware validation, finding checks, v2.0.1 compatibility, profiles and both tools, report headings against the template, agent-facing text rules, and every hunt-pack pattern run through `grep -E` against its examples.
+
 ### Changed
-- Recorded the owner's acceptance of the v2.1.0 scope (D-024), the 5-level finding severity scale (Q-07 → D-025), and version-aware ledger validation via `added_in` (D-026) (2026-12-08).
+- Validator: rows are required according to the ledger's `framework_version` and each control's `added_in` ([D-026](DECISIONS.md#d-026)); decision values are checked (V3); findings in 2.1.0 ledgers are checked against the finding template (V4, [D-029](DECISIONS.md#d-029)). `ACCEPTED_RISK` blocks completion decisions. Error messages now name the first missing row and unknown IDs. Well-formed 2.0.x ledgers still validate ([A-013](ASSUMPTIONS.md#a-013)).
+- controls.json gains `framework_version` and the lists of allowed decision, finding-status, severity, and confidence values.
+- FRAMEWORK.md, REVIEW-REQUEST.md, AGENTS.append.md, and CLAUDE.append.md point agents at `tools/catalog.py` or CONTROLS.md instead of controls.json (R-08), and add the safe-execution and prompt-injection rules.
+- "Not found in documents." replaced by "Not established by available evidence." in framework files (R-09a). The research records in `references/` keep the original phrase, which there describes document research.
+- Adoption instructions now copy `tools/`, `templates/`, `hunt-packs/`, and `profiles.json` ([D-028](DECISIONS.md#d-028)).
+- VERSIONING.md: adding a control with `added_in` is MINOR; the version now also lives in controls.json, profiles.json, and the hunt-pack headers.
+- Docs: decisions D-024–D-030 (D-024–D-026 recorded 2026-12-08 when the owner accepted the v2.1.0 scope and answered Q-07); assumptions A-013 and A-014; ARCHITECTURE.md, INSTRUCTIONS.md, and STATUS.md updated.
 
 ## [2.0.1] - 2026-12-08
 ### Added
@@ -40,7 +60,8 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/johnjanney/unified-code-review/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/johnjanney/unified-code-review/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/johnjanney/unified-code-review/releases/tag/v2.0.0
 

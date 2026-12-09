@@ -99,6 +99,7 @@ class TestDecisionValues(unittest.TestCase):
 class TestFindingStructure(unittest.TestCase):
     def test_v20_ledgers_keep_free_form_findings(self):
         ledger = h.template()
+        ledger['framework_version'] = '2.0.1'
         ledger['findings'] = [{'status': 'OPEN'}, 'note']
         self.assertEqual(V.validate(CAT21, ledger), [])
 
@@ -197,6 +198,26 @@ class TestProfileDecision(unittest.TestCase):
         ledger['findings'] = [{'status': 'OPEN'}]
         self.assertIn('local decision claims profile completion with unresolved profile work or findings',
                       V.validate(h.CATALOG, ledger, PROFILES))
+
+
+class TestV20Compatibility(unittest.TestCase):
+    """VERSIONING: no well-formed v2.0.x ledger may be rejected by a MINOR release."""
+    @staticmethod
+    def as_v201(ledger):
+        ledger['framework_version'] = '2.0.1'
+        ledger['results'] = [r for r in ledger['results'] if 'added_in' not in h.CONTROLS[r['id']]]
+        return ledger
+
+    def test_v201_template_still_valid(self):
+        self.assertEqual(V.validate(h.CATALOG, self.as_v201(h.template())), [])
+
+    def test_v201_completed_ledger_still_valid(self):
+        self.assertEqual(V.validate(h.CATALOG, self.as_v201(h.passing_ledger())), [])
+
+    def test_two_part_version_accepted(self):
+        ledger = self.as_v201(h.template())
+        ledger['framework_version'] = '2.0'
+        self.assertEqual(V.validate(h.CATALOG, ledger), [])
 
 
 if __name__ == '__main__':

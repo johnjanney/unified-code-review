@@ -1,6 +1,6 @@
 # Decisions
 
-Last updated: 2026-12-08 · Framework version: 2.0.1
+Last updated: 2026-12-09 · Framework version: 2.1.0
 
 This file is an append-only log of significant decisions made by the coding agent or the owner about this framework, with the reasoning, so later sessions don't reopen them. Never edit an Accepted entry's decision text. Supersede it with a new entry. Log a decision when it changes behavior, schema, policy, or structure, or when a reasonable maintainer could have chosen differently.
 
@@ -253,7 +253,7 @@ This file is an append-only log of significant decisions made by the coding agen
 
 <a id="d-024"></a>
 ## D-024 — Scope of v2.1.0: owner accepts R-04–R-09a, R-11, R-12, and validator checks V3/V4
-- Date: 2026-12-08 · Status: Accepted
+- Date: 2026-12-08 · Status: Accepted (its "`vibe` tag on existing controls" detail superseded by [D-027](#d-027), 2026-12-09)
 - Decided by: Owner, during the v2.1.0 walkthrough; recommendations by Claude Code (Opus 5.5)
 - Context: Under [D-014](#d-014), each recommendation in the brief needs owner acceptance. The owner reviewed the v2.1.0 candidates in four groups.
 - Decision: v2.1.0 will contain:
@@ -288,3 +288,44 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered: Defer new controls to v3.0.0, when ledgers list only their profile's controls — rejected, because it delays coverage of AI-specific failures, the project's top priority.
 - Consequences: Adding controls becomes a MINOR change under ledger schema 2.x as well; update VERSIONING.md §3 when this is implemented. Ledgers must state an accurate `framework_version`. A ledger without one is treated as 2.0.0, so it isn't required to include newer controls.
 - Related: [D-024](#d-024), [R-05](PROJECT-UPDATE-BRIEF.md#r-05--new-controls-for-vibe-code-failure-modes-v210--f-03), [VERSIONING.md](VERSIONING.md).
+
+<a id="d-027"></a>
+## D-027 — profiles.json is the only source of profile membership; no per-control `vibe` tag
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Claude Code (Opus 5.5), v2.1.0 implementation
+- Context: [D-024](#d-024) accepted R-04 and R-05 "plus a `vibe` tag on existing controls". The profile also needs per-stack additions and an order for review, which a tag on each control can't express. Keeping both a tag and a list would create a second copy to keep in sync ([F-09](PROJECT-UPDATE-BRIEF.md#32-medium)).
+- Decision: Profile membership lives only in `profiles.json`: each profile has an ordered `core` list and, per stack, an `add` list and its hunt pack. controls.json gets no `vibe` tag. The `vibe` profile has 55 core controls; `wordpress` adds 7 and `js-ts` adds 12. Profile controls must be satisfiable locally (no E or H modes), and every stack addition must be fed by a hunt in that stack's pack (both checked by tests). The prose profiles in FRAMEWORK.md (baseline, change, release, incident) stay full-catalog.
+- Alternatives considered: A `tags` array on each control — rejected: no order, no stack additions, and a second place to edit. Both a tag and a list — rejected: duplicate data.
+- Consequences: `tools/catalog.py`, `tools/ledger.py`, and the validator's `LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE` check read profiles.json. Changing a profile's lists changes what a profile decision means, so it is versioned like a catalog change ([VERSIONING.md](VERSIONING.md)).
+- Related: [D-024](#d-024), [R-04](PROJECT-UPDATE-BRIEF.md#r-04--add-a-vibe-code-triage-profile-v210--f-01-f-02), [R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08).
+
+<a id="d-028"></a>
+## D-028 — New tools and templates go in their v3.0.0 locations now
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Claude Code (Opus 5.5), v2.1.0 implementation
+- Context: The brief's R-07, R-08, and R-09 name `templates/` and `tools/` paths, and R-16 plans that layout for v3.0.0. Moving files adopters reference is MAJOR.
+- Decision: The new `catalog.py` and `ledger.py` go in `tools/`, the new templates in `templates/`, and hunt packs in `hunt-packs/`. `validate_results.py`, `controls.json`, and the other existing files stay where they are until v3.0.0.
+- Alternatives considered: Put the new files at the repository root and move them in v3.0.0 — rejected: adopters would have to change paths twice.
+- Consequences: Adopters copy three new folders plus profiles.json (INSTRUCTIONS.md updated). Tools find the catalog one folder up from `tools/`; v3.0.0 must update that when it moves the catalog.
+- Related: [R-16](PROJECT-UPDATE-BRIEF.md), [VERSIONING.md](VERSIONING.md).
+
+<a id="d-029"></a>
+## D-029 — Finding checks apply from framework 2.1.0; ACCEPTED_RISK stays unresolved
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Claude Code (Opus 5.5), v2.1.0 implementation of V3/V4 ([D-024](#d-024), [D-025](#d-025))
+- Context: v2.0 ledgers could hold free-form findings. Checking their structure in all ledgers would reject well-formed v2.0 ledgers, which VERSIONING.md forbids in a MINOR release.
+- Decision: The finding-structure check (V4) applies only to ledgers whose `framework_version` is 2.1.0 or later. Required fields: `id`, `title`, `controls`, `location`, `status`, `severity`, `severity_rationale`, `confidence`; FIXED also needs `retest`, DISPROVED and ACCEPTED_RISK need `resolution`, and ACCEPTED_RISK needs `risk_owner` and `risk_expires`. The other fields in the template are recommended, not required. The decision-value check (V3) applies to all ledgers, because FRAMEWORK.md has always defined those values ([A-013](ASSUMPTIONS.md#a-013)). As before, only FIXED and DISPROVED resolve a finding; ACCEPTED_RISK blocks completion decisions like OPEN.
+- Alternatives considered: Treat ACCEPTED_RISK as resolved — rejected: a decision that the review is complete must not hide a known defect; accepted risks are listed in the report's human-decisions section instead. Require every field of R-07 — rejected: fields such as `cwe` and `input_path` are not always knowable.
+- Consequences: Ledgers must state an accurate `framework_version`; `tools/ledger.py init` sets it. Whether some severities may coexist with a completion decision is left to ledger schema v3 ([D-017](#d-017), [R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08)).
+- Related: [D-020](#d-020), [D-025](#d-025), [D-026](#d-026).
+
+<a id="d-030"></a>
+## D-030 — Hunt packs: portable searches, calibrated on one owner-designated repository
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner (limited calibration to one named repository, 2026-12-08); method by Claude Code (Opus 5.5)
+- Context: Hunt packs ([R-06](PROJECT-UPDATE-BRIEF.md#r-06--stack-hunt-packs-v210--f-03)) must work on macOS and WSL without new tools, and their searches are only useful if real code doesn't drown them in false alarms.
+- Decision: Packs use `grep -E` with POSIX character classes only (no `grep -P`, no `\s`/`\w`/`\b`), wrapped in a `hunt` shell function that works in bash and zsh. Each hunt states what a hit means, common false alarms, and the controls it feeds; a hit is a lead, not a finding. Each primary pattern has an invented hit and non-hit example that tests run through `grep -E`. The patterns were calibrated read-only against the one repository the owner named; no code, names, or details from it are in this repository, and it was not changed.
+- Alternatives considered: A Python search tool — rejected for v2.1.0: grep is already on every target machine and agents use it natively. Calibrating against all of the owner's projects — rejected by the owner.
+- Consequences: Patterns may still miss code written in unusual styles; absence of hits is never a PASS. macOS behavior is assumed, not yet observed ([A-014](ASSUMPTIONS.md#a-014)).
+- Related: [D-018](#d-018), [D-024](#d-024).
+

@@ -1,5 +1,5 @@
 # Assumptions
-Last updated: 2026-12-08 · Framework version: 2.0.1
+Last updated: 2026-12-09 · Framework version: 2.1.0
 
 This file records every place where the coding agent proceeded on an assumption because the specification didn't answer the question. That way the owner can confirm or overturn each one. The agent adds an entry *at the moment* it makes an assumption, not afterward.
 
@@ -124,3 +124,22 @@ This file records every place where the coding agent proceeded on an assumption 
 - Basis: The code was written for that range, and the tests pass on Python 3.10.12 (WSL). The python3 that macOS Command Line Tools provide is in that range.
 - Impact if wrong: Users on older Pythons would get syntax errors. The fix is to state the minimum in INSTRUCTIONS.md or adjust the code.
 - Resolve via: Run the test suite on the oldest Python in use (e.g. macOS's system python3) · Resolution: _Pending_
+
+<a id="a-013"></a>
+## A-013 — Ledgers with invented decision values are not well-formed
+- Date: 2026-12-09 · Made by: Claude Code (Opus 5.5), v2.1.0 work · Status: Unconfirmed
+- Gap: VERSIONING.md allows stricter validation in a MINOR release only if no "previously valid well-formed ledger" is rejected, but doesn't define "well-formed".
+- Assumption: A ledger is well-formed only if it uses the decision values FRAMEWORK.md defines and a valid `framework_version`. So the V3 decision-value check, which rejects other values, is MINOR.
+- Basis: FRAMEWORK.md has always listed the decision values. Tests show the v2.0.1 template and a completed v2.0.1-style ledger still validate. In a fuzz run of about 10,000 mutated ledgers, every ledger that v2.0.1 accepted and 2.1.0 rejects had an invented decision value or an invalid or future `framework_version`.
+- Impact if wrong: Someone's existing ledger with a custom decision value would stop validating in a MINOR release; v2.1.0 would have needed to be v3.0.0.
+- Resolve via: Owner confirmation · Resolution: _Pending_
+
+<a id="a-014"></a>
+## A-014 — Hunt-pack commands work with macOS grep and zsh
+- Date: 2026-12-09 · Made by: Claude Code (Opus 5.5), v2.1.0 work · Status: Unconfirmed
+- Gap: The hunt packs must work on macOS and WSL, but they were run only on WSL (GNU grep 3.7, bash).
+- Assumption: The commands behave the same with macOS's BSD grep and in zsh.
+- Basis: Patterns use only POSIX extended regular expressions; a test rejects GNU-only escapes (`\s`, `\w`, `\b`, `\d` and similar) and `grep -P`. Options used (`-r -n -E -l -L -o -h -i -q -I`, `--include`, `--exclude-dir`) exist in both greps. The `hunt` helper is a shell function, which bash and zsh treat the same way.
+- Impact if wrong: Some searches would fail or miss hits on macOS.
+- Resolve via: Run each hunt pack on a Mac · Resolution: _Pending_
+

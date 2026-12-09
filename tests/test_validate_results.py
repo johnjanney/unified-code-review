@@ -29,6 +29,7 @@ class TestValidLedgers(unittest.TestCase):
 
     def test_resolved_findings_allow_local_completion(self):
         ledger = h.passing_ledger()
+        ledger['framework_version'] = '2.0.1'  # v2.0-style free-form findings
         ledger['findings'] = [{'id': 'F1', 'status': 'FIXED'}, {'id': 'F2', 'status': 'DISPROVED'}]
         self.assertEqual(run(ledger), [])
 

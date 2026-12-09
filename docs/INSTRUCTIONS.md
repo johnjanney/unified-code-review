@@ -83,6 +83,7 @@ The kits make the agent's own permission system enforce the review rules: no net
   python3 ~/tools/unified-code-review/framework/tools/install.py kit claude .
   ```
   Installs a `/ucr-review` skill (`~/.claude/skills/ucr-review/SKILL.md`) and a read-only `ucr-finding-verifier` agent (`~/.claude/agents/ucr-finding-verifier.md`), and merges review-only settings into the repository's `.claude/settings.local.json` (kept out of git by Claude Code; your own settings are kept). The settings deny web tools, network commands, package installs, `sudo`, and git commands that reach a remote, and turn on the sandbox (writes only to `review-output/`, no network). On WSL the sandbox needs `bubblewrap` and `socat` installed. Start a review with `/ucr-review vibe wordpress js-ts` (profile, then stacks), and check `/permissions` and `/sandbox` first.
+  The settings apply to every Claude Code session in that repository, including normal development (they block `git push`, package installs, and web tools). To install only the skill and agent, run `install.py kit claude --no-settings`; then add the settings with `install.py kit claude .` just before a review, and remove the kit's rules from `.claude/settings.local.json` afterwards.
   *Limits:* deny rules match command text, so `sh -c 'curl ...'` slips past them; the sandbox is the real network barrier.
 - **Codex:**
   ```bash

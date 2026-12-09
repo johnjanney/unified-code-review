@@ -18,11 +18,14 @@ Then, for each repository to review:
       change) and point the instruction files at the copy, for a repository
       that must be self-contained.
   python3 ~/tools/unified-code-review/framework/tools/install.py kit claude REPO
+  python3 ~/tools/unified-code-review/framework/tools/install.py kit claude --no-settings
   python3 ~/tools/unified-code-review/framework/tools/install.py kit codex
       Install the review kit for Claude Code (a /ucr-review skill and a verifier
       agent in ~/.claude, review-only settings in REPO/.claude/settings.local.json)
       or Codex (a ucr-review skill in ~/.agents/skills, a ucr-review profile in
-      ~/.codex). See framework/integrations/*/README.md.
+      ~/.codex). --no-settings installs only the Claude Code skill and agent;
+      the review settings apply to every session in REPO, so add them just
+      before a review. See framework/integrations/*/README.md.
   python3 ~/tools/unified-code-review/framework/tools/install.py check [REPO]
       Show this framework's version and, for REPO, which framework its
       pointer names.
@@ -207,18 +210,29 @@ def cmd_kit(args):
     integ = FW / 'integrations'
     skill = integ.joinpath('REVIEW-SKILL.md').read_text(encoding='utf-8')
     verifier = integ.joinpath('VERIFIER-PROMPT.md').read_text(encoding='utf-8')
+    if args.agent == 'codex' and args.no_settings:
+        raise SystemExit('--no-settings applies only to kit claude')
     if args.agent == 'claude':
-        if not args.repo:
-            raise SystemExit('kit claude needs the repository: install.py kit claude REPO')
-        repo = Path(args.repo).expanduser().resolve()
-        if not repo.is_dir():
-            raise SystemExit(f'{repo} is not a folder.')
+        if args.no_settings and args.repo:
+            raise SystemExit('kit claude --no-settings takes no repository')
+        if not args.no_settings and not args.repo:
+            raise SystemExit('kit claude needs the repository (install.py kit claude REPO), '
+                             'or --no-settings to install only the skill and agent')
+        repo = None
+        if args.repo:
+            repo = Path(args.repo).expanduser().resolve()
+            if not repo.is_dir():
+                raise SystemExit(f'{repo} is not a folder.')
         done = [
             (home / '.claude' / 'skills' / 'ucr-review' / 'SKILL.md', CLAUDE_SKILL_HEAD + skill),
             (home / '.claude' / 'agents' / 'ucr-finding-verifier.md', CLAUDE_AGENT_HEAD + verifier),
         ]
         for path, text in done:
             print(f'{path}: {write_file(path, text)}')
+        if repo is None:
+            print('Review settings: skipped (--no-settings). Add them to a repository just before reviewing it '
+                  'with: install.py kit claude REPO')
+            return 0
         settings_path = repo / '.claude' / 'settings.local.json'
         try:
             old = json.loads(settings_path.read_text(encoding='utf-8')) if settings_path.exists() else {}
@@ -257,6 +271,8 @@ def main(argv=None):
     g = sub.add_parser('kit', help='install the Claude Code or Codex review kit')
     g.add_argument('agent', choices=['claude', 'codex'])
     g.add_argument('repo', nargs='?', help='repository for the Claude Code settings')
+    g.add_argument('--no-settings', action='store_true',
+                   help='kit claude: install only the skill and agent, not the review settings')
     g.add_argument('--home', help=argparse.SUPPRESS)
     g.set_defaults(func=cmd_kit)
     k = sub.add_parser('check', help='show versions')

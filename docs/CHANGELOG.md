@@ -5,6 +5,8 @@ All notable changes to this framework are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versioning: SemVer 2.0.0 (see [VERSIONING.md](VERSIONING.md))
 
 ## [Unreleased]
+### Added
+- `install.py kit claude --no-settings` installs only the `/ucr-review` skill and `ucr-finding-verifier` agent, without the review-only repository settings (which apply to every Claude Code session in that repository). Planned for 3.1.0.
 
 ## [3.0.0] - 2026-12-09
 ### Changed

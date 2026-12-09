@@ -147,6 +147,20 @@ class TestKits(unittest.TestCase):
         with self.assertRaises(SystemExit):
             run('kit', 'claude', '--home', str(self.home))
 
+    def test_claude_kit_no_settings(self):
+        code, out = run('kit', 'claude', '--no-settings', '--home', str(self.home))
+        self.assertEqual(code, 0)
+        self.assertTrue((self.home / '.claude' / 'skills' / 'ucr-review' / 'SKILL.md').exists())
+        self.assertTrue((self.home / '.claude' / 'agents' / 'ucr-finding-verifier.md').exists())
+        self.assertIn('skipped (--no-settings)', out)
+        self.assertFalse((self.repo / '.claude').exists())
+        self.assertFalse(any(self.home.rglob('settings*.json')))
+        with self.assertRaises(SystemExit):
+            run('kit', 'claude', str(self.repo), '--no-settings', '--home', str(self.home))
+        with self.assertRaises(SystemExit):
+            run('kit', 'codex', '--no-settings', '--home', str(self.home))
+        self.assertFalse((self.repo / '.claude').exists())
+
     def test_codex_kit(self):
         code, _ = run('kit', 'codex', '--home', str(self.home))
         self.assertEqual(code, 0)

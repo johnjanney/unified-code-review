@@ -11,6 +11,11 @@ Installs with `python3 ~/tools/unified-code-review/framework/tools/install.py ki
 - `REPO/.claude/settings.local.json`: the rules in [settings.review.json](settings.review.json),
   merged into any existing file. Claude Code keeps `settings.local.json` out of git.
 
+The settings apply to every Claude Code session in REPO, not only reviews. To install just
+the skill and agent, run `install.py kit claude --no-settings`, and add the settings to a
+repository right before you review it with `install.py kit claude REPO`. Afterwards, remove
+the kit's rules from `REPO/.claude/settings.local.json` if you develop in that repository.
+
 What the settings do:
 
 - Deny WebFetch, WebSearch, network commands, package installs, `sudo`, and git commands

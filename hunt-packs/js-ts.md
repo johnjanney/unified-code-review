@@ -1,6 +1,6 @@
 # Hunt pack: JavaScript / TypeScript
 
-Framework 2.1.0. Covers Node servers (Express, Fastify), React, Remix / React Router,
+Framework 2.1.1. Covers Node servers (Express, Fastify), React, Remix / React Router,
 Next.js, Vite front ends, and the JavaScript inside WordPress plugins, Shopify apps, and
 desktop apps. Used with the `vibe` profile (`python3 tools/catalog.py --profile vibe --stack js-ts`),
 or on its own during any full review.
@@ -332,21 +332,26 @@ working tree.
 Feeds: GEN-02, DEP-04
 
 ```sh
-hunt_js -ohIE '^[[:space:]]*(import|export|[}])[^;]*[[:space:]]from[[:space:]]+.[@a-z][^ ;]*' | sed -E 's/^.*[[:space:]]from[[:space:]]+.//; s/.$//' | grep -vE '^(node:|~/|@/)' | sort -u | while read -r m; do case "$m" in @*) p=$(echo "$m" | cut -d/ -f1-2);; *) p=$(echo "$m" | cut -d/ -f1);; esac; grep -q "\"$p\"" package.json || echo "not in package.json: $p"; done
+js_imports() { grep -ahoE '^[[:space:]]*(import|export|[}])[^;]*[[:space:]]from[[:space:]]+.[@a-z][^ ;]*' "$1" | sed -E 's/^.*[[:space:]]from[[:space:]]+.//; s/.$//' | grep -vE '^(node:|~/|@/)' | grep -vE '^(assert|async_hooks|buffer|child_process|cluster|console|constants|crypto|dgram|diagnostics_channel|dns|domain|events|fs|http|http2|https|inspector|module|net|os|path|perf_hooks|process|punycode|querystring|readline|repl|stream|string_decoder|sys|timers|tls|trace_events|tty|url|util|v8|vm|wasi|worker_threads|zlib)(/|$)' | sed -E 's#^(@[^/]+/[^/]+|[^@/][^/]*).*#\1#' | sort -u; }
+js_manifests() { d=$(dirname "$1"); while :; do [ -f "$d/package.json" ] && printf '%s\n' "$d/package.json"; case "$d" in .|/) break;; esac; d=$(dirname "$d"); done; }
+hunt_js -lE '[[:space:]]from[[:space:]]+.[@a-z]' | while read -r f; do m=$(js_manifests "$f"); if [ -z "$m" ]; then echo "no package.json above: $f"; continue; fi; js_imports "$f" | while read -r p; do printf '%s\n' "$m" | tr '\n' '\0' | xargs -0 grep -qF "\"$p\"" || echo "not declared: $p (imported in $f)"; done; done | sort -u
 ```
 
 - Hit: `import { verifySession } from "@shopify/session-guard";`
 - Not a hit: `import { verifySession } from "./session.server";`
 
-Run this one from the folder that contains `package.json`; in a repository with several
-apps, run it once in each app's folder.
+Run it from the repository root. For each file, it checks the imports against every
+`package.json` from the file's folder up to the root, so it works in a repository with
+several apps and with workspace parents. Node built-ins are skipped with or without the
+`node:` prefix.
 
-What a hit means: a package that the code imports but `package.json` does not declare. It
-may be a Node built-in without the `node:` prefix (such as `crypto`), a package from a
-workspace parent, or a package an AI agent invented. Invented package names can be
+What a hit means: a package that the code imports but no `package.json` above it
+declares. It may be a package an AI agent invented, a package that is installed only by
+accident (pulled in by another dependency), or a path alias from the build configuration
+(check `tsconfig.json` `paths` and the bundler's `alias`). Invented package names can be
 registered later by an attacker, so never install one to "fix" the import. Check the
-lockfile and, for workspaces, the parent `package.json`. Also check that the functions
-used from each real package exist in its installed version (GEN-02).
+lockfile. `no package.json above` means the file is outside every package. Also check
+that the functions used from each real package exist in its installed version (GEN-02).
 
 ### JS-19 Cross-window messages
 

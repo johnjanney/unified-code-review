@@ -16,7 +16,7 @@ PACKS = sorted((h.ROOT / 'hunt-packs').glob('*.md'))
 GREP = shutil.which('grep')
 # Escapes that GNU grep accepts but POSIX ERE / BSD grep does not define.
 NON_PORTABLE = re.compile(r'\\[sSwWbBdD<>`\'}]')
-COMMAND = re.compile(r"(?:^|[|;(]\s*|\bdo\s+|\|\|\s*)(?:hunt|hunt_js|grep)((?:\s+-[A-Za-z]+|\s+--[a-z-]+='[^']*')*)\s+'([^']*)'")
+COMMAND = re.compile(r"(?:^|[|;(]\s*|\bdo\s+|\|\|\s*)(hunt_js|hunt|grep)((?:\s+-[A-Za-z]+|\s+--[a-z-]+='[^']*')*)\s+'([^']*)'")
 EXAMPLE = re.compile(r'^- (Hit|Not a hit|Matches \(the guard\)|Does not match): (`+) ?(.*?) ?\2$')
 
 
@@ -30,8 +30,8 @@ def sections(text):
 def commands(body):
     for block in re.findall(r'```sh\n(.*?)```', body, flags=re.S):
         for line in block.splitlines():
-            for opts, pattern in COMMAND.findall(line):
-                yield opts, pattern
+            for name, opts, pattern in COMMAND.findall(line):
+                yield name, opts, pattern
 
 
 def grep_matches(pattern, text, ignore_case=False):
@@ -75,7 +75,7 @@ class TestHuntPacks(unittest.TestCase):
             self.assertNotIn('grep -P', text)
             self.assertNotIn('--perl', text)
             for _, body in sections(text):
-                for _, pattern in commands(body):
+                for _, _, pattern in commands(body):
                     self.assertIsNone(NON_PORTABLE.search(pattern), f'{pack.name}: {pattern}')
 
     @unittest.skipUnless(GREP, 'grep not available')
@@ -84,13 +84,15 @@ class TestHuntPacks(unittest.TestCase):
             for title, body in sections(pack.read_text(encoding='utf-8')):
                 cmds = list(commands(body))
                 self.assertTrue(cmds, f'{title}: no search command found')
-                for opts, pattern in cmds:
+                for _, _, pattern in cmds:
                     grep_matches(pattern, 'x')  # raises if grep rejects the pattern
                 examples = [EXAMPLE.match(line) for line in body.splitlines()]
                 examples = [m for m in examples if m]
                 if not examples:
                     continue
-                opts, primary = cmds[0]
+                # The primary search is the first hunt/hunt_js call; helper
+                # functions defined before it may run other greps first.
+                _, opts, primary = next((c for c in cmds if c[0].startswith('hunt')), cmds[0])
                 icase = bool(re.search(r'(^|\s)-[A-Za-z]*i', opts))
                 for m in examples:
                     expected = m.group(1) in ('Hit', 'Matches (the guard)')
@@ -106,6 +108,87 @@ class TestHuntPacks(unittest.TestCase):
                 kinds = {m.group(1) for m in map(EXAMPLE.match, body.splitlines()) if m}
                 self.assertTrue(kinds & {'Hit', 'Matches (the guard)'}, title)
                 self.assertTrue(kinds & {'Not a hit', 'Does not match'}, title)
+
+
+
+BASH = shutil.which('bash')
+
+
+def hunt_script(pack_name, hunt_id):
+    """The pack's setup block plus the shell blocks of one hunt section."""
+    text = (h.ROOT / 'hunt-packs' / pack_name).read_text(encoding='utf-8')
+    setup = re.findall(r'```sh\n(.*?)```', text.split('\n### ', 1)[0], flags=re.S)
+    body = next(b for title, b in sections(text) if title.split()[0] == hunt_id)
+    return '\n'.join(setup + re.findall(r'```sh\n(.*?)```', body, flags=re.S))
+
+
+def write_tree(root, files):
+    for rel, content in files.items():
+        path = Path(root) / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding='utf-8')
+
+
+@unittest.skipUnless(BASH and GREP, 'bash and grep needed')
+class TestHuntRuns(unittest.TestCase):
+    """Run hunts end to end on small invented repositories (v2.1.1 fixes)."""
+
+    def run_hunt(self, pack_name, hunt_id, files):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            write_tree(tmp, files)
+            run = subprocess.run([BASH, '--noprofile', '--norc', '-c', hunt_script(pack_name, hunt_id)],
+                                 cwd=tmp, capture_output=True, text=True, timeout=60,
+                                 env={'PATH': '/usr/bin:/bin', 'LANG': 'C'})
+        self.assertEqual(run.stderr, '', hunt_id)
+        return run.stdout.splitlines()
+
+    def test_js18_checks_nearest_manifests_in_a_monorepo(self):
+        out = self.run_hunt('js-ts.md', 'JS-18', {
+            'package.json': '{"private": true, "devDependencies": {"typescript": "5.0.0"}}',
+            'apps/web/package.json': '{"dependencies": {"react": "18.0.0", "@acme/ui": "1.0.0"}}',
+            'apps/web/src/page.tsx': ('import React from "react";\n'
+                                      'import { Button } from "@acme/ui/button";\n'
+                                      'import { readFile } from "fs";\n'
+                                      'import { createHash } from "node:crypto";\n'
+                                      'import { Readable } from "stream";\n'
+                                      'import ts from "typescript";\n'
+                                      'import { local } from "./local";\n'
+                                      'import { verifyToken } from "made-up-auth-kit/verify";\n'),
+            'apps/api/package.json': '{"dependencies": {"express": "4.0.0"}}',
+            'apps/api/server.js': 'import express from "express";\nimport React from "react";\n',
+        })
+        self.assertEqual(out, [
+            'not declared: made-up-auth-kit (imported in ./apps/web/src/page.tsx)',
+            'not declared: react (imported in ./apps/api/server.js)',
+        ])
+
+    def test_js18_reports_files_outside_any_package(self):
+        out = self.run_hunt('js-ts.md', 'JS-18', {
+            'scripts/build.mjs': 'import esbuild from "esbuild";\n',
+            'app/package.json': '{"dependencies": {}}',
+        })
+        self.assertEqual(out, ['no package.json above: ./scripts/build.mjs'])
+
+    def test_wp19_lists_only_plain_calls_to_undefined_functions(self):
+        out = self.run_hunt('php-wordpress.md', 'WP-19', {
+            'acme-plugin/acme-plugin.php': (
+                '<?php\n'
+                'function acme_missing_woocommerce_notice() {}\n'
+                'function wp_acme_helper() { return 1; }\n'
+                "add_action( 'admin_notices', 'acme_missing_woocommerce_notice' );\n"
+                'acme_missing_woocommerce_notice();\n'
+                'wp_acme_helper();\n'
+                "$value = get_option( 'acme' );\n"
+                "$header = $request->get_header( 'authorization' );\n"
+                '$one = Acme_Registry::get_instance();\n'
+                '$fee = wc_get_cart_fee_total_safe( $cart );\n'),
+            'acme-plugin/tests/test-cache.php': (
+                '<?php\nclass Test_Cache {\n'
+                '    public function test_get_value_is_cached() { $this->assertTrue( is_cached() ); }\n}\n'),
+        })
+        names = sorted(line.split()[1] for line in out)
+        self.assertEqual(names, ['add_action', 'get_option', 'is_cached', 'wc_get_cart_fee_total_safe'])
 
 
 if __name__ == '__main__':

@@ -33,6 +33,25 @@ validator checks the required fields below (validator check V4; decision D-025).
 Never put secret values, personal data from the repository, or full tokens in a finding.
 Point to the file and line, and describe the value ("a live API key").
 
+### Choosing controls
+
+Link the controls the defect actually fails, even when they are outside the profile you
+are running. A profile lists the controls a review must cover; it does not limit which
+controls a finding can name. Set those out-of-profile rows to `FAIL` with the finding ID,
+as you would for any other control. Browse a category with
+`python3 tools/catalog.py --category LOGIC` to find the closest match.
+
+Pairs that are easy to confuse:
+
+| Defect | Control |
+|---|---|
+| Code returns success, or a stub value, from a branch that was never finished | LOGIC-07 |
+| A real operation fails (a database write, an API call, an email) but the caller is told it worked | LOGIC-08 |
+| A value the client sends decides a price, balance, or entitlement | LOGIC-02 |
+| A one-time action (redeem, refund, issue) can be repeated for extra benefit | LOGIC-04 |
+| A security control is turned off or weakened so the code works | GEN-01 |
+| A bypass switch, such as an environment flag or header, skips authentication | AUTHN-10 |
+
 ## Severity
 
 Severity is the harm if the defect is exploited, adjusted for how hard it is to exploit.

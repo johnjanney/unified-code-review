@@ -1,6 +1,6 @@
 # Hunt pack: PHP + WordPress / WooCommerce
 
-Framework 2.1.0. Used with the `vibe` profile (`python3 tools/catalog.py --profile vibe --stack wordpress`),
+Framework 2.1.1. Used with the `vibe` profile (`python3 tools/catalog.py --profile vibe --stack wordpress`),
 or on its own during any full review.
 
 A hunt pack is a list of searches. A hit is a **lead**, not a finding. Every lead is
@@ -375,11 +375,17 @@ an archive with `unzip -Z1` does not extract or run anything.
 Feeds: GEN-02, GEN-05
 
 ```sh
-hunt -ohE --include='*.php' '(wp|wc|woocommerce|get|update|add|delete|is|esc|sanitize)_[a-z0-9_]+[[:space:]]*\(' | sed -E 's/^[0-9]+://; s/[[:space:]]*\($//' | sort | uniq -c | sort -n | head -60
+hunt -hE --include='*.php' '(^|[^A-Za-z0-9_>:$])(wp|wc|woocommerce|get|update|add|delete|is|esc|sanitize)_[a-z0-9_]+[[:space:]]*\(' | sed -E 's/^[0-9]+://' | sed -E 's/(^|[^A-Za-z0-9_])function[[:space:]]+&?[A-Za-z0-9_]+/\1/g' | grep -oE '(^|[^A-Za-z0-9_>:$])(wp|wc|woocommerce|get|update|add|delete|is|esc|sanitize)_[a-z0-9_]+[[:space:]]*\(' | sed -E 's/^[^A-Za-z]//; s/[[:space:]]*\($//' | sort | grep -vxF -f <(hunt -ohE --include='*.php' 'function[[:space:]]+&?[A-Za-z0-9_]+' | sed -E 's/^.*function[[:space:]]+&?//' | sort -u) | uniq -c | sort -n | head -60
 ```
 
 - Hit: `$fee = wc_get_cart_fee_total_safe( $cart );`
 - Not a hit: `$fee = $cart->fees;`
+- Not a hit: `$header = $request->get_header( 'authorization' );`
+
+The search lists only plain function calls. It skips method calls (`->name(` and
+`::name(`), names that are only the end of a longer name (`acme_get_total(`), the names in
+function definitions, and functions the repository defines itself. It needs bash or zsh, because
+it uses `<( )`.
 
 What a hit means: the list starts with the least-used function names, where invented or
 misspelt functions usually appear. Check each unfamiliar name against the plugin's own

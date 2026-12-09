@@ -5,6 +5,8 @@ All notable changes to this framework are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versioning: SemVer 2.0.0 (see [VERSIONING.md](VERSIONING.md))
 
 ## [Unreleased]
+### Changed
+- Docs: owner accepted the v3.0.0 scope (R-10, R-13–R-16, V5, a 2.x-to-v3 ledger converter); D-034 recorded.
 
 ## [2.2.0] - 2026-12-09
 ### Added

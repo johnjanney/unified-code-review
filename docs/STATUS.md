@@ -22,7 +22,7 @@ Last updated: 2026-12-09 · Current version: v2.2.0 (annotated tag on `main`) ·
 
 ## In progress
 
-- Nothing.
+- **v3.0.0** on branch `feat/v3.0.0` (not released): scope accepted in [D-034](DECISIONS.md#d-034). Order: restructure (R-16), generated views (R-14), evidence modes (R-13), ledger schema v3 with V5 and the converter (R-15), agent kits (R-10), install script, docs, release.
 
 ## Next up (ordered)
 

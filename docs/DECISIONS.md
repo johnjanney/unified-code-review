@@ -358,3 +358,20 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered: One pack per framework (Django, Flask, FastAPI separately) — rejected: most hunts are shared, and separate packs would repeat them. Leaving AI-06 (approval for sensitive agent actions) in the `llm` stack — not possible: it needs human evidence, which profile controls must not. LLM-03 still feeds it.
 - Consequences: The vibe profile has six stacks. Adding a stack is MINOR: a ledger cannot list a stack its framework version does not have, so no completed ledger changes meaning. Shopify was calibrated read-only on the one repository the owner allowed; the other three packs only on invented code ([A-016](ASSUMPTIONS.md#a-016)).
 - Related: [D-018](#d-018), [D-027](#d-027), [D-032](#d-032).
+
+<a id="d-034"></a>
+## D-034 — Scope of v3.0.0: owner accepts R-10, R-13–R-16, and V5
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner, during the v3.0.0 walkthrough; recommendations by Claude Code (Opus 5.5)
+- Context: Under [D-014](#d-014), each recommendation in the brief needs owner acceptance. v3.0.0 is the planned MAJOR release.
+- Decision: v3.0.0 will contain:
+  - [R-13](PROJECT-UPDATE-BRIEF.md#r-13--fix-the-evidence-mode-model-v300--f-07): alternative evidence modes ("all of" and "any of") and corrected modes for TYPES-01, CRYPTO-07, BROWSER-08, SECRET-07, AUTHN-04, and SURFACE-09, after screening the whole catalog.
+  - [R-14](PROJECT-UPDATE-BRIEF.md#r-14--single-source-of-truth-plus-generated-views-v300--f-09): controls.json as the only hand-edited catalog file; `tools/build.py` generates CONTROLS.md, the ledger templates, and the catalog statistics; a test fails when generated files are stale.
+  - [R-15](PROJECT-UPDATE-BRIEF.md#r-15--ledger-schema-v3-v300--f-01-f-06-v6-f-08): ledger schema v3, holding only its profile's controls, with the P0+P1 completion gate of [D-017](#d-017), and JSON Schema files as documentation.
+  - V5: a FAIL result must link at least one finding, and every linked finding must exist.
+  - A converter from 2.x ledgers to schema v3, so earlier reviews stay usable.
+  - [R-16](PROJECT-UPDATE-BRIEF.md#r-16--restructure-the-repository-v300--f-10): the installable files move to `framework/`, research to `reference/`, with the central install of [D-016](#d-016) at `~/tools/unified-code-review` on macOS and WSL, plus a script that copies a chosen version into a repository.
+  - [R-10](PROJECT-UPDATE-BRIEF.md#r-10--enforcement-kits-for-claude-code-and-codex-v300--f-04): enforcement kits for Claude Code and Codex (review command, review-only permissions, optional finding-verifier agent), with syntax checked against each tool's current documentation.
+- Alternatives considered (by the owner): no converter; deferring R-13 and V5; using this repository as the central copy; deferring R-16; a Claude Code kit only; deferring R-10.
+- Consequences: 2.x ledgers stop validating under 3.0 except through the converter. Install paths change. Each item gets its own entry here and in the CHANGELOG when built.
+- Related: [D-016](#d-016), [D-017](#d-017), [D-024](#d-024).

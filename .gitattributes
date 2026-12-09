@@ -1,0 +1,8 @@
+# Normalize all text files to LF in the repository and in working trees,
+# on every platform (macOS, Linux/WSL, Windows). See docs/DECISIONS.md.
+* text=auto eol=lf
+*.md   text eol=lf
+*.json text eol=lf
+*.py   text eol=lf
+*.sh   text eol=lf
+LICENSE text eol=lf

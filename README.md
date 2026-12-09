@@ -20,3 +20,7 @@ python docs/code-assurance/validate_results.py PATH_TO_ASSESSMENT_RESULTS.json
 The validator checks record structure, required evidence fields, and unsupported completion claims. It does not scan application code, establish evidence truth, or enforce agent behavior. A valid blank template remains an incomplete assessment.
 
 Agent-led review can reproduce many review objectives. It cannot fully reproduce proprietary engines, current intelligence feeds, provider validation, remote monitoring, or runtime protection. Those limits are explicit. No repository was assessed during creation of the framework.
+
+## Project documentation
+
+Project-management documents for this framework repository are in [docs/](docs/). Start with [STATUS.md](docs/STATUS.md), [INSTRUCTIONS.md](docs/INSTRUCTIONS.md), and [CHANGELOG.md](docs/CHANGELOG.md). The [project update brief](docs/PROJECT-UPDATE-BRIEF.md) holds the current review and roadmap. Do not copy docs/ into target repositories.

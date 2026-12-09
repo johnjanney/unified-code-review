@@ -1,0 +1,108 @@
+# Assumptions
+Last updated: 2026-12-08 · Framework version: 2.0.0 (tag pending)
+
+This file records every place where the coding agent proceeded on an assumption because the specification didn't answer the question. That way the owner can confirm or overturn each one. The agent adds an entry *at the moment* it makes an assumption, not afterward.
+
+## Entry template
+
+```markdown
+## A-001 — <assumption>
+- Date: YYYY-MM-DD · Made by: <agent/session> · Status: Unconfirmed | Confirmed | Invalidated
+- Gap: <what the spec didn't say>
+- Assumption: <what was assumed>
+- Basis: <evidence that made it reasonable>
+- Impact if wrong: <what would need to change>
+- Resolve via: Q-0xx · Resolution: <date, outcome, linked D-xxx>
+```
+
+## Log
+
+<a id="a-001"></a>
+## A-001 — Solo user workflow
+- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), framework review session · Status: Unconfirmed
+- Gap: The framework instructions do not state whether reviews are performed by individual developers, teams, or automated CI systems.
+- Assumption: The primary users are solo developers or small teams reviewing their own or AI-generated code. There's no team workflow, CI integration, or multi-reviewer sign-off.
+- Basis: Owner's goal statement in [PROJECT-UPDATE-BRIEF.md](PROJECT-UPDATE-BRIEF.md) mentions a MacBook or PC with WSL and no subscriptions, implying local individual execution.
+- Impact if wrong: Multi-user features, concurrency controls, and CI integrations would need to be designed.
+- Resolve via: Owner confirmation · Resolution: _Pending_
+
+<a id="a-002"></a>
+## A-002 — Supported agent runtimes
+- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), framework review session · Status: Unconfirmed
+- Gap: The repository includes append files for both Claude Code and generic agents, but does not explicitly define which AI tools are formally supported.
+- Assumption: The supported agents are Claude Code and Codex, and both stay in scope (refer to [OPENQUESTIONS.md](OPENQUESTIONS.md#q-12)).
+- Basis: Existence of `CLAUDE.append.md`, `AGENTS.append.md`, and crosswalk references in the repository.
+- Impact if wrong: Documentation and integration kits might target tools that are not actively maintained or tested.
+- Resolve via: [Q-12](OPENQUESTIONS.md#q-12) · Resolution: _Pending_
+
+<a id="a-003"></a>
+## A-003 — Third-party tools versus third-party subscriptions
+- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), framework review session · Status: Unconfirmed
+- Gap: FRAMEWORK.md forbids third-party assessment products, but it is ambiguous whether local free/open-source scanner tools are permitted.
+- Assumption: "No third-party subscription" is the real constraint. The stricter "no third-party tools" in v2.0 was a design choice and can be revisited (refer to [Q-01](OPENQUESTIONS.md#q-01)).
+- Basis: Owner said "without needing to use third-party code-review service subscriptions" while FRAMEWORK.md says do not install or invoke additional assessment products.
+- Impact if wrong: Tooling recommendations might violate core framework policies.
+- Resolve via: [Q-01](OPENQUESTIONS.md#q-01) · Resolution: _Pending_
+
+<a id="a-004"></a>
+## A-004 — Operating system scope
+- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), framework review session · Status: Unconfirmed
+- Gap: Shell snippets and instructions do not specify whether Windows native shell environments are supported without WSL.
+- Assumption: Supported platforms are macOS and Linux/WSL; Windows without WSL is out of scope (refer to [Q-08](OPENQUESTIONS.md#q-08)).
+- Basis: Mention of WSL and MacBook in the owner's goal statement and reliance on POSIX shell utilities.
+- Impact if wrong: Windows users without WSL would encounter path, line-ending, and shell-script execution failures.
+- Resolve via: [Q-08](OPENQUESTIONS.md#q-08) · Resolution: _Pending_
+
+<a id="a-005"></a>
+## A-005 — Target application stacks
+- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), framework review session · Status: Unconfirmed
+- Gap: The catalog is broad but does not prioritize specific web or backend frameworks commonly produced by vibe-coding tools.
+- Assumption: Most reviewed repositories are web apps or APIs in JS/TS or Python, often with Supabase or Firebase back ends. This guided the priority of hunt packs and the vibe profile.
+- Basis: The catalog explicitly names Supabase (DATA, SURFACE-07) and the Aikido research targets vibe-coded apps / Lovable.
+- Impact if wrong: Hunt packs and vibe profiles might focus on the wrong stacks.
+- Resolve via: [Q-04](OPENQUESTIONS.md#q-04) · Resolution: _Pending_
+
+<a id="a-006"></a>
+## A-006 — Line ending significance and Windows origins
+- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), framework review session · Status: Unconfirmed
+- Gap: Repository files use CRLF line endings and previously contained `Zone.Identifier` alternate data streams.
+- Assumption: The CRLF line endings and Zone.Identifier files mean the v2.0 files were generated or downloaded on Windows. Line endings carry no meaning.
+- Basis: `file` reports CRLF line terminators on all text files and commit `2cb524e` contained `*:Zone.Identifier` files.
+- Impact if wrong: Normalizing line endings could disrupt custom local build pipelines.
+- Resolve via: None needed · Resolution: _Pending_
+
+<a id="a-007"></a>
+## A-007 — Package validation artifact status
+- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), framework review session · Status: Unconfirmed
+- Gap: `package-validation.json` claims checks passed, but no script or test in the repo reads or generates it.
+- Assumption: `package-validation.json` records how the v2.0 package was produced. It isn't a contract other tools depend on, so replacing it with a generated stats file is safe.
+- Basis: `package-validation.json` contains static counts and no code reads it.
+- Impact if wrong: Removing or replacing the file might break an undocumented verification process.
+- Resolve via: Owner confirmation · Resolution: _Pending_
+
+<a id="a-008"></a>
+## A-008 — Restructure impact on release history
+- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), framework review session · Status: Unconfirmed
+- Gap: The proposed directory restructure moves files into a `framework/` subdirectory, breaking paths for anyone copying the root folder.
+- Assumption: No v1.x tags or users depend on the current file paths, so the v3.0.0 restructure has no external migration burden beyond the owner's own repos.
+- Basis: No git tags exist and git history has only two commits (`d468486` and its parent).
+- Impact if wrong: Adopters relying on root-level paths would have broken setups after upgrading.
+- Resolve via: [Q-02](OPENQUESTIONS.md#q-02) · Resolution: _Pending_
+
+<a id="a-009"></a>
+## A-009 — Documentation language and style
+- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), framework review session · Status: Unconfirmed
+- Gap: Project instructions do not specify formatting or tone guidelines for project management documentation.
+- Assumption: Project documents are written in English, GitHub-flavored Markdown, for a single maintainer audience.
+- Basis: Owner's requests and structural consistency with existing markdown files.
+- Impact if wrong: Documentation style would be inconsistent with project expectations.
+- Resolve via: Owner confirmation · Resolution: _Pending_
+
+<a id="a-010"></a>
+## A-010 — Substitute project brief validity
+- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), framework review session · Status: Unconfirmed
+- Gap: The original prompt or brief that produced v2.0 is missing from the repository.
+- Assumption: The owner's goal statement of 2026-12-08 (recorded in [PROJECTBRIEF.md](PROJECTBRIEF.md)) is an accurate substitute for the missing original v2.0 brief until the original is supplied.
+- Basis: Provided directly in the review brief and confirmed by project context.
+- Impact if wrong: Framework evolution might drift from the true initial intent.
+- Resolve via: [Q-11](OPENQUESTIONS.md#q-11) · Resolution: _Pending_

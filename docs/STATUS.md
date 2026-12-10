@@ -24,7 +24,8 @@ Last updated: 2026-12-10 · Current version: v3.2.4 (annotated tag on `main`) ·
 - v3.2.4 (PATCH): the first real use of the Tier 2 tools and the performance profile, on this repository ([tier2-perf-3.2.3](../benchmarks/results/tier2-perf-3.2.3.md)). The offline tools pointed at 12 of 68 planted fixture flaws. Fixes: osv-scanner `--no-resolve` ([D-058](DECISIONS.md#d-058)) and other SCANNERS.md corrections, a PERFORMANCE.md timing note, a validator loop (PERF-01), and a cost claim in INSTRUCTIONS.md (PERF-08).
 - Unreleased (PATCH): [Q-17](OPENQUESTIONS.md#q-17) answered with option A: semgrep's community rules may be used locally, never bundled ([D-059](DECISIONS.md#d-059)). A CodeQL workflow (Python and workflows) skips the benchmark fixtures ([D-060](DECISIONS.md#d-060), [D-061](DECISIONS.md#d-061)).
 - CodeQL runs from the workflow (default setup off) and found nothing in framework code. The 19 fixture alerts are closed (10 fixed by the path filter, 9 dismissed as used in tests, naming answer-key entries), and the 75 Dependabot alerts on fixture manifests are dismissed as not used (2026-12-10). New advisories on fixture manifests will open new Dependabot alerts.
-- Next: the macOS check.
+- Python 3.8 is confirmed as the minimum ([A-012](ASSUMPTIONS.md#a-012)); a Tests workflow runs the suite on 3.8 and the newest 3.x.
+- Next: the macOS check, which the owner will run later on their Mac.
 
 ## Current release contents
 
@@ -45,7 +46,7 @@ Last updated: 2026-12-10 · Current version: v3.2.4 (annotated tag on `main`) ·
 
 ## Next up (ordered)
 
-1. **macOS check:** run the tools, hunts, and install on a Mac ([A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
+1. **macOS check (owner, later on their Mac):** run the tests, hunts, and install on a Mac ([A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)). The Python 3.8 floor is confirmed ([A-012](ASSUMPTIONS.md#a-012)).
 2. **Interactive kit checks:** the owner opens `/permissions` and `/sandbox` in Claude Code, types `/ucr-review`, and runs an interactive `codex --profile ucr-review` session, on WSL and macOS. The headless WSL runs are done ([A-017](ASSUMPTIONS.md#a-017), [D-049](DECISIONS.md#d-049)).
 3. **Python pack calibration:** the LLM and Rust/Tauri packs were run on owner-designated repositories and fixed. The Python pack waits for the owner to name a Python repository ([A-016](ASSUMPTIONS.md#a-016)).
 4. **Second pass measured:** on one real repository, a two-pass light review found 28 issues, including 17 of a plain review's 19, at 2.6 times its tokens ([second-pass-3.2.2](../benchmarks/results/second-pass-3.2.2.md)). The interactive check of `/ucr-review light second-pass` is part of item 2.
@@ -76,7 +77,7 @@ Last updated: 2026-12-10 · Current version: v3.2.4 (annotated tag on `main`) ·
 
 ## Verification state
 
-- **Tests:** 174 passing on Python 3.10.12, WSL (2026-12-10); hunt-pack tests use GNU grep 3.7.
+- **Tests:** 174 passing on Python 3.10.12, WSL, and on Python 3.8.20 in Docker (2026-12-10); hunt-pack tests use GNU grep 3.7. Not yet run on macOS.
 - **Tier 2 tools (2026-12-10, WSL on aarch64):** gitleaks 8.30.1, bandit 1.9.4, semgrep 1.189.0 with local community rules, osv-scanner 2.7.1, npm audit, and pip-audit 2.10.1 ran on this repository. They are installed at user level, outside any repository. PHPCS/WPCS and WPScan are not installed.
 - **Compatibility:**
   - The real 2.1.0 triage ledger converts with `ledger.py upgrade` to a valid schema 3.0 ledger (71 profile rows plus 4 reviewed outside the profile).

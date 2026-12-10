@@ -118,12 +118,12 @@ This file records every place where the coding agent proceeded on an assumption 
 
 <a id="a-012"></a>
 ## A-012 — Python 3.8 or later is enough for the tools and tests
-- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), v2.0.1 work · Status: Unconfirmed
+- Date: 2026-12-08 · Made by: Claude Code (Opus 5.5), v2.0.1 work · Status: Confirmed
 - Gap: No minimum Python version is specified.
 - Assumption: The validator and tests need only Python 3.8+ standard library features. They avoid newer syntax such as `match` statements and `X | Y` type unions.
 - Basis: The code was written for that range, and the tests pass on Python 3.10.12 (WSL). The python3 that macOS Command Line Tools provide is in that range.
 - Impact if wrong: Users on older Pythons would get syntax errors. The fix is to state the minimum in INSTRUCTIONS.md or adjust the code.
-- Resolve via: Run the test suite on the oldest Python in use (e.g. macOS's system python3) · Resolution: _Pending_
+- Resolve via: Run the test suite on the oldest Python in use (e.g. macOS's system python3) · Resolution: 2026-12-10 — confirmed: all 174 tests pass on Python 3.8.20 (Docker `python:3.8-slim` with git added; without git, 12 tests that replay fixture history fail). `.github/workflows/tests.yml` runs the suite on 3.8 and the newest 3.x. INSTRUCTIONS.md now states 3.8 or later. macOS's system python3 (3.9) is in range; running the suite on a Mac stays part of [A-014](#a-014)'s check.
 
 <a id="a-013"></a>
 ## A-013 — Ledgers with invented decision values are not well-formed

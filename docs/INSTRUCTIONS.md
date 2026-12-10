@@ -13,7 +13,7 @@ This framework guides an AI coding agent (such as Claude Code or Codex) through 
 
 ## 2. Prerequisites by platform
 
-To run a review, your machine needs a standard command-line environment, Python 3, and `git`.
+To run a review, your machine needs a standard command-line environment, Python 3.8 or later, and `git`.
 
 ### macOS
 - **Prerequisites installation:** Run the following command in Terminal to install the Xcode Command Line Tools (which provides `git` and `python3`):

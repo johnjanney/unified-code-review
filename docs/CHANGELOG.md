@@ -10,8 +10,10 @@ PATCH: an owner answer recorded in the documentation, and repository CI. No cont
 
 ### Added
 - `.github/workflows/codeql.yml` and `.github/codeql/codeql-config.yml`: CodeQL scans the repository on GitHub but skips `benchmarks/fixtures/`, whose 19 alerts were the planted flaws and nearby code ([D-060](DECISIONS.md#d-060)). It checks Python and the workflow files; there is no JavaScript or TypeScript outside the fixtures ([D-061](DECISIONS.md#d-061)).
+- `.github/workflows/tests.yml`: the test suite and `build.py --check` on Python 3.8 and the newest 3.x ([A-012](ASSUMPTIONS.md#a-012) confirmed).
 
 ### Changed
+- INSTRUCTIONS.md: the prerequisites state Python 3.8 or later ([A-012](ASSUMPTIONS.md#a-012)).
 - SCANNERS.md: semgrep's community rules may be used for the reviewer's own local use, never bundled or committed ([Q-17](OPENQUESTIONS.md#q-17) answered with option A, [D-059](DECISIONS.md#d-059); INTEL-05 and the controls semgrep hits feed).
 
 ## [3.2.4] - 2026-12-10

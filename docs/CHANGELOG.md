@@ -6,7 +6,9 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
-PATCH: new benchmark test cases and a scorer change; no catalog, profile, or schema change.
+## [3.1.1] - 2026-12-09
+
+PATCH: new benchmark test cases and a scorer change. No controls, profile membership, or schemas changed; only the version stamps moved to 3.1.1.
 
 ### Added
 - Two larger benchmark fixtures, each with an answer key (D-048):
@@ -134,7 +136,8 @@ MINOR: everything is additive. Ledgers made with 3.0.0 still validate; the new P
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.1.1...HEAD
+[3.1.1]: https://github.com/johnjanney/unified-code-review/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/johnjanney/unified-code-review/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/johnjanney/unified-code-review/compare/v2.2.0...v3.0.0
 [2.2.0]: https://github.com/johnjanney/unified-code-review/compare/v2.1.1...v2.2.0

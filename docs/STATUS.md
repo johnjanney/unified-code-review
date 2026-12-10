@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-09 · Current version: v3.1.0 (annotated tag on `main`), plus unreleased PATCH work · Branch: `main`
+Last updated: 2026-12-09 · Current version: v3.1.1 (annotated tag on `main`) · Branch: `main`
 
 ## Summary
 
@@ -11,7 +11,7 @@ Last updated: 2026-12-09 · Current version: v3.1.0 (annotated tag on `main`), p
   - Performance controls PERF-09–PERF-15 and the opt-in `performance` profile with `framework/PERFORMANCE.md` and per-profile `gate` ([R-17](PROJECT-UPDATE-BRIEF.md#r-17--expand-performance-coverage-v310--f-11), [D-043](DECISIONS.md#d-043), [D-046](DECISIONS.md#d-046)).
   - Benchmark of four deliberately vulnerable sample apps with answer keys and `benchmarks/score.py` ([R-18](PROJECT-UPDATE-BRIEF.md#r-18--benchmark-corpus-v310), [D-042](DECISIONS.md#d-042), [D-047](DECISIONS.md#d-047)).
   - Four hunt-pack fixes the benchmark exposed (LLM-03, LLM-04, LLM-06, JS-05).
-- Unreleased (PATCH): two larger benchmark fixtures, `wp-store-credit` and `ts-team-api`, and review copies without the banner ([D-048](DECISIONS.md#d-048)). Results are in `benchmarks/results/v3.1.0-hard.md`.
+- v3.1.1 (PATCH): two larger benchmark fixtures, `wp-store-credit` and `ts-team-api`, and review copies without the banner ([D-048](DECISIONS.md#d-048)). Results are in `benchmarks/results/v3.1.0-hard.md`.
 - Next: macOS check, then running the kits in both agents.
 
 ## Current release contents
@@ -25,7 +25,7 @@ Last updated: 2026-12-09 · Current version: v3.1.0 (annotated tag on `main`), p
 - **Framework documents:** `FRAMEWORK.md`, `REVIEW-REQUEST.md`, `CONTROLS.md` (generated), `SCANNERS.md`, `PERFORMANCE.md`.
 - **Agent kits:** 2 (Claude Code, Codex) in `framework/integrations/`.
 - **Tests:** 158 (`python3 -m unittest discover -s tests`).
-- **Schemas:** catalog 3.0, ledger 3.0, profiles 2.0 (optional `gate` field added), framework 3.1.0. JSON Schema documents are in `framework/schemas/`.
+- **Schemas:** catalog 3.0, ledger 3.0, profiles 2.0 (optional `gate` field added), framework 3.1.1. JSON Schema documents are in `framework/schemas/`.
 
 ## In progress
 
@@ -87,7 +87,7 @@ Last updated: 2026-12-09 · Current version: v3.1.0 (annotated tag on `main`), p
 
 ## Recent changes
 
-- **Unreleased:** larger benchmark fixtures, banner-free review copies, and their results ([D-048](DECISIONS.md#d-048)).
+- **[3.1.1] (2026-12-09):** larger benchmark fixtures, banner-free review copies, and their results ([D-048](DECISIONS.md#d-048)).
 
 - **[3.1.0] (2026-12-09):** Tier 2 scanner pack and `LOCAL_TOOL` evidence, kit `--advisories` and `--no-settings`, performance controls and opt-in profile, benchmark and first measurement, four hunt-pack fixes.
 - **[3.0.0] (2026-12-09):** restructure and central install, generated catalog views, evidence modes, ledger schema 3 with the P0+P1 gate and V5, the 2.x converter, and Claude Code and Codex kits.

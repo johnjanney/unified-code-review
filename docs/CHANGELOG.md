@@ -6,6 +6,10 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-09
+
+PATCH: light reviews look for correctness defects too, plus benchmark results. No controls, profiles, schemas, or tools changed.
+
 ### Added
 - Benchmark results [variance-3.2.0](../benchmarks/results/variance-3.2.0.md). Repeat light and plain runs on `py-facility-desk` all found 8 of 8: light reviews used 1.05 to 1.27 times a plain review's tokens, and two runs of the same review differed by up to 26,500 tokens. On a real repository the owner cleared (not named), a light and a plain review found no CRITICAL or HIGH issues. The light review found the same security and configuration issues as the plain review, but far fewer correctness defects (9 findings against 19). Answer key `py-facility-desk` 1.3.0 adds four real minor problems the repeat runs reported.
 
@@ -210,7 +214,8 @@ MINOR: everything is additive. Ledgers made with 3.0.0 still validate; the new P
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.2.0...HEAD
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.2.1...HEAD
+[3.2.1]: https://github.com/johnjanney/unified-code-review/compare/v3.2.0...v3.2.1
 [3.2.0]: https://github.com/johnjanney/unified-code-review/compare/v3.1.6...v3.2.0
 [3.1.6]: https://github.com/johnjanney/unified-code-review/compare/v3.1.5...v3.1.6
 [3.1.5]: https://github.com/johnjanney/unified-code-review/compare/v3.1.4...v3.1.5

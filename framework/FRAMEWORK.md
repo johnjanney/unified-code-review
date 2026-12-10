@@ -1,6 +1,6 @@
 # Unified code review framework
 
-Version **3.2.0**. Created **18 November 2026**; v3.2.0 released **9 December 2026**.
+Version **3.2.1**. Created **18 November 2026**; v3.2.1 released **9 December 2026**.
 
 ## Purpose and boundaries
 

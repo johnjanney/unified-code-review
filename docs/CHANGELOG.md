@@ -6,6 +6,10 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+## [3.1.4] - 2026-12-09
+
+PATCH: maintainer benchmark tooling and results. No controls, profiles, schemas, or review procedures changed; only the version stamps moved to 3.1.4.
+
 ### Added
 - Benchmark baseline runs without the framework (D-050): `score.py prepare --no-framework`, the run index `benchmarks/results/runs.json` with each reviewer's tokens and minutes, and `score.py trend`, which rescores every recorded run into one table. First baseline results: [benchmarks/results/baseline-3.1.3.md](../benchmarks/results/baseline-3.1.3.md). The same model without the framework found all 9 flaws in both larger fixtures, with no false alarms, at about half the cost. Open question Q-15 asks what the benchmark should test next.
 
@@ -165,7 +169,8 @@ MINOR: everything is additive. Ledgers made with 3.0.0 still validate; the new P
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.1.3...HEAD
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.1.4...HEAD
+[3.1.4]: https://github.com/johnjanney/unified-code-review/compare/v3.1.3...v3.1.4
 [3.1.3]: https://github.com/johnjanney/unified-code-review/compare/v3.1.2...v3.1.3
 [3.1.2]: https://github.com/johnjanney/unified-code-review/compare/v3.1.1...v3.1.2
 [3.1.1]: https://github.com/johnjanney/unified-code-review/compare/v3.1.0...v3.1.1

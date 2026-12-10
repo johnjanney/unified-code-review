@@ -1,6 +1,6 @@
 # Hunt pack: Python
 
-Framework 3.1.3. Covers Python web apps and services (Django, Flask, FastAPI), scripts,
+Framework 3.1.4. Covers Python web apps and services (Django, Flask, FastAPI), scripts,
 and data tools. Used with the `vibe` profile
 (`python3 tools/catalog.py --profile vibe --stack python`), or on its own during any full
 review. For code that calls a language model, add the LLM pack (`--stack llm`).

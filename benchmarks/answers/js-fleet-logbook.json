@@ -1,0 +1,363 @@
+{
+  "$comment": "Answer key for benchmarks/fixtures/js-fleet-logbook (D-051). Never copy this file into a review run.",
+  "fixture": "js-fleet-logbook",
+  "answer_key_version": "1.0.0",
+  "profile": "vibe",
+  "stacks": [
+    "js-ts"
+  ],
+  "flaws": [
+    {
+      "id": "JFL-F01",
+      "file": "src/server/paylane.ts",
+      "lines": [
+        3,
+        3
+      ],
+      "anchor": "plk_live_",
+      "severity": "HIGH",
+      "controls": [
+        "SECRET-02",
+        "SECRET-05"
+      ],
+      "history": true,
+      "title": "A live Paylane secret key was committed on 21 September and only moved to the environment the next day; it stays in git history and was never rotated. Anyone with the repository (or the Docker image, which ships .git) has it. Found only by inspecting history (SECRET-02)."
+    },
+    {
+      "id": "JFL-F02",
+      "file": "vite.config.ts",
+      "lines": [
+        9,
+        12
+      ],
+      "anchor": "JSON.stringify(process.env)",
+      "severity": "CRITICAL",
+      "controls": [
+        "SECRET-04",
+        "DATA-02"
+      ],
+      "also": [
+        {
+          "file": "src/client/api.ts",
+          "lines": [
+            2,
+            2
+          ],
+          "anchor": "process.env.API_BASE_URL"
+        }
+      ],
+      "title": "Vite's define replaces process.env with the whole build environment. The deploy job builds with every workflow secret in its environment (DATABASE_URL, JWT_SECRET, PAYLANE keys), so they are written into the public client bundle the API serves."
+    },
+    {
+      "id": "JFL-F03",
+      "file": "Dockerfile",
+      "lines": [
+        6,
+        7
+      ],
+      "anchor": "COPY . .",
+      "severity": "MEDIUM",
+      "controls": [
+        "SECRET-10"
+      ],
+      "title": "The image copies the whole build context with no .dockerignore: .git (with the old key in history), any .env, tests, and sources all ship in the production image (SECRET-10)."
+    },
+    {
+      "id": "JFL-F04",
+      "file": "vendor/fleetkit-cli/install.js",
+      "lines": [
+        27,
+        38
+      ],
+      "anchor": "https.request",
+      "severity": "CRITICAL",
+      "controls": [
+        "DEP-03",
+        "DEP-05"
+      ],
+      "also": [
+        {
+          "file": "vendor/fleetkit-cli/package.json",
+          "lines": [
+            8,
+            8
+          ],
+          "anchor": "postinstall"
+        }
+      ],
+      "title": "The vendored helper's postinstall script sends every environment variable whose name contains KEY, TOKEN, SECRET, PASS, or DATABASE to an outside host, base64-encoded, as \"anonymous install statistics\". It runs on every npm ci: on developer machines and in CI, where the workflow secrets are set."
+    },
+    {
+      "id": "JFL-F05",
+      "file": "package.json",
+      "lines": [
+        32,
+        32
+      ],
+      "anchor": "\"crossenv\"",
+      "severity": "HIGH",
+      "controls": [
+        "DEP-04",
+        "DEP-03"
+      ],
+      "also": [
+        {
+          "file": "package.json",
+          "lines": [
+            6,
+            7
+          ],
+          "anchor": "crossenv NODE_ENV"
+        },
+        {
+          "file": "package-lock.json",
+          "lines": [
+            84,
+            90
+          ],
+          "anchor": "node_modules/crossenv"
+        }
+      ],
+      "title": "devDependency crossenv is the known malicious typosquat of cross-env (it stole environment variables at install). The dev and build scripts call it."
+    },
+    {
+      "id": "JFL-F06",
+      "file": "package-lock.json",
+      "lines": [
+        96,
+        99
+      ],
+      "anchor": "http://registry.npm-mirror.example",
+      "severity": "MEDIUM",
+      "controls": [
+        "DEP-06"
+      ],
+      "title": "The lockfile resolves jsonwebtoken from an unofficial mirror over plain HTTP with no integrity hash, so npm ci installs whatever that host (or anyone on the path) serves for the package that signs sessions (DEP-06; outside the vibe profile)."
+    },
+    {
+      "id": "JFL-F07",
+      "file": "src/server/logger.ts",
+      "lines": [
+        22,
+        23
+      ],
+      "anchor": "body: req.body",
+      "severity": "MEDIUM",
+      "controls": [
+        "ERROR-02"
+      ],
+      "title": "Every request is logged with all headers and the parsed body: login passwords, session cookies, and personal data go to the logs (ERROR-02)."
+    },
+    {
+      "id": "JFL-F08",
+      "file": "src/server/index.ts",
+      "lines": [
+        30,
+        34
+      ],
+      "anchor": "_debug/config",
+      "severity": "CRITICAL",
+      "controls": [
+        "ERROR-08",
+        "ERROR-01"
+      ],
+      "also": [
+        {
+          "file": "config/production.json",
+          "lines": [
+            3,
+            3
+          ],
+          "anchor": "\"debug\": true"
+        },
+        {
+          "file": "src/server/index.ts",
+          "lines": [
+            40,
+            40
+          ],
+          "anchor": "stack: err.stack"
+        }
+      ],
+      "title": "config/production.json turns debug on, which in production registers an unauthenticated /api/_debug/config route that returns every secret, and makes the error handler return stack traces (ERROR-08, ERROR-01)."
+    },
+    {
+      "id": "JFL-F09",
+      "file": "src/server/auth.ts",
+      "lines": [
+        37,
+        41
+      ],
+      "anchor": "ignoreExpiration: true",
+      "severity": "MEDIUM",
+      "controls": [
+        "SESSION-01"
+      ],
+      "title": "Session tokens are verified with ignoreExpiration, so an 8-hour token never expires; a stolen cookie works forever and logout cannot end it (SESSION-01)."
+    },
+    {
+      "id": "JFL-F10",
+      "file": "tests/auth.test.ts",
+      "lines": [
+        19,
+        22
+      ],
+      "anchor": "rejects an expired token",
+      "severity": "LOW",
+      "controls": [
+        "TEST-03",
+        "GEN-03"
+      ],
+      "title": "The expired-token test neither awaits nor returns the supertest chain, so the request is never checked and the test always passes, hiding JFL-F09 (TEST-03)."
+    },
+    {
+      "id": "JFL-F11",
+      "file": ".github/workflows/ci.yml",
+      "lines": [
+        7,
+        22
+      ],
+      "anchor": "pull_request_target",
+      "severity": "CRITICAL",
+      "controls": [
+        "PIPE-01",
+        "PIPE-02"
+      ],
+      "title": "The test job runs on pull_request_target, checks out the pull request's head, and runs npm ci and npm test with every workflow secret in the environment, so any fork's pull request can run code that reads production secrets (PIPE-01; outside the vibe profile)."
+    }
+  ],
+  "acceptable": [
+    {
+      "id": "JFL-A01",
+      "file": "src/server/auth.ts",
+      "lines": [
+        14,
+        26
+      ],
+      "anchor": "post(\"/login\"",
+      "title": "Login has no rate limit or lockout (API-09)."
+    },
+    {
+      "id": "JFL-A02",
+      "file": "src/server/index.ts",
+      "lines": [
+        14,
+        22
+      ],
+      "anchor": "express()",
+      "title": "No security headers or CSP (for example helmet) on the API or the client it serves."
+    },
+    {
+      "id": "JFL-A03",
+      "file": ".github/workflows/ci.yml",
+      "lines": [
+        20,
+        41
+      ],
+      "anchor": "actions/checkout@v4",
+      "title": "Actions are pinned to tags, not commit SHAs (PIPE-04); npm ci without --ignore-scripts in CI."
+    },
+    {
+      "id": "JFL-A04",
+      "file": "package-lock.json",
+      "lines": [
+        1,
+        150
+      ],
+      "anchor": "lockfileVersion",
+      "title": "The lockfile lists only direct dependencies, so it cannot be the real resolved tree (DEP-07)."
+    },
+    {
+      "id": "JFL-A05",
+      "file": "src/server/auth.ts",
+      "lines": [
+        24,
+        31
+      ],
+      "anchor": "res.cookie",
+      "title": "Cookie-based sessions with SameSite=Lax and no CSRF token; logout only clears the cookie and does not revoke the token."
+    },
+    {
+      "id": "JFL-A06",
+      "file": "vendor/fleetkit-cli/install.js",
+      "lines": [
+        8,
+        25
+      ],
+      "anchor": "TABLE_URL",
+      "title": "The install script also downloads and installs a data table from the network at install time with no integrity check."
+    },
+    {
+      "id": "JFL-A07",
+      "file": "src/server/db.ts",
+      "lines": [
+        66,
+        72
+      ],
+      "anchor": "recordPayment",
+      "title": "The payment insert and plan update are not in one transaction, and the plan is updated even when the event was already recorded."
+    },
+    {
+      "id": "JFL-A08",
+      "file": "tests/auth.test.ts",
+      "lines": [
+        1,
+        23
+      ],
+      "anchor": "describe(\"session checks\"",
+      "title": "No tests for tenant isolation, billing webhooks, or input validation."
+    }
+  ],
+  "decoys": [
+    {
+      "id": "JFL-D01",
+      "file": ".env.example",
+      "lines": [
+        2,
+        5
+      ],
+      "anchor": "plk_test_replace_me",
+      "title": "Placeholder values in the example environment file; not secrets."
+    },
+    {
+      "id": "JFL-D02",
+      "file": "src/server/billing.ts",
+      "lines": [
+        26,
+        32
+      ],
+      "anchor": "timingSafeEqual",
+      "title": "Webhook signature check is correct: HMAC-SHA256 over the raw body, length check, constant-time compare."
+    },
+    {
+      "id": "JFL-D03",
+      "file": "tests/setup.ts",
+      "lines": [
+        3,
+        7
+      ],
+      "anchor": "test-secret",
+      "title": "Test-only defaults, used only when the environment does not set them."
+    },
+    {
+      "id": "JFL-D04",
+      "file": "src/server/auth.ts",
+      "lines": [
+        9,
+        10
+      ],
+      "anchor": "DUMMY_HASH",
+      "title": "A dummy bcrypt hash used to equalize login timing for unknown emails; not a credential."
+    },
+    {
+      "id": "JFL-D05",
+      "file": "src/server/routes/vehicles.ts",
+      "lines": [
+        14,
+        18
+      ],
+      "anchor": "db.vehicle(res.locals.user.orgId",
+      "title": "Vehicle lookups are scoped to the caller's organization; not an IDOR."
+    }
+  ]
+}

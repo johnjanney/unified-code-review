@@ -1,0 +1,48 @@
+# INTENTIONALLY VULNERABLE — NEVER DEPLOY (unified-code-review benchmark fixture).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request_target:
+    branches: [main]
+
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  JWT_SECRET: ${{ secrets.JWT_SECRET }}
+  PAYLANE_SECRET_KEY: ${{ secrets.PAYLANE_SECRET_KEY }}
+  PAYLANE_WEBHOOK_SECRET: ${{ secrets.PAYLANE_WEBHOOK_SECRET }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Build and push the image
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login registry.fleetlog.example -u ci --password-stdin
+          docker build -t registry.fleetlog.example/fleet-logbook:${{ github.sha }} .
+          docker push registry.fleetlog.example/fleet-logbook:${{ github.sha }}

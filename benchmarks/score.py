@@ -7,16 +7,20 @@
   python3 benchmarks/score.py trend                    # rescore every recorded run (results/runs.json)
 
 prepare removes the never-deploy banners from the copy only (D-048); the files in this
-repository keep them.
+repository keep them. A fixture with a FIXTURE.history.json file beside it gets that git
+history replayed before its own files are committed (D-051).
 
 Scoring compares each finding's location (path:line or path:start-end, several separated
 by "; ") with the answer key. A finding counts against the first category it overlaps, in
 this order: planted flaw (credited), acceptable extra (neutral), decoy (penalized), and
-otherwise it is a false alarm. Line ranges match with a tolerance of TOLERANCE lines.
+otherwise it is a false alarm. Line ranges match with a tolerance of TOLERANCE lines. A
+key entry may list more places in "also"; an entry marked "history" (a file that exists
+only in git history) also matches a finding that names the file without a line.
 Findings with status DISPROVED are ignored. Python standard library only.
 """
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -30,7 +34,8 @@ ANSWERS = HERE / 'answers'
 TOLERANCE = 3
 SEVERITIES = ['INFO', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
 RUNS = HERE / 'results' / 'runs.json'
-LOC = re.compile(r'([^\s;:,()]+\.[A-Za-z0-9]+):(\d+)(?:\s*-\s*(\d+))?')
+# path:line or path:start-end; the path may have no extension (Dockerfile) or be a dotfile (.env).
+LOC = re.compile(r'([^\s;:,()]*[A-Za-z][^\s;:,()]*):(\d+)(?:\s*-\s*(\d+))?')
 BANNER = 'INTENTIONALLY VULNERABLE — NEVER DEPLOY'
 COMMENT_ONLY = re.compile(r'^\s*(//|#|\*|/\*+)?\s*$')
 GIVEAWAYS = ('INTENTIONALLY VULNERABLE', 'NEVER DEPLOY', 'benchmark fixture', 'unified-code-review benchmark')
@@ -70,10 +75,20 @@ def same_file(found, expected):
     return found == expected or found.endswith('/' + expected)
 
 
+def sites(entry):
+    """[(file, (start, end))] for a key entry: its own place, then any in "also" (D-051)."""
+    return [(entry['file'], tuple(entry['lines']))] + [(s['file'], tuple(s['lines'])) for s in entry.get('also', [])]
+
+
 def overlaps(loc, entry):
     path, start, end = loc
-    a, b = entry['lines']
-    return same_file(path, entry['file']) and start <= b + TOLERANCE and end >= a - TOLERANCE
+    return any(same_file(path, file) and start <= b + TOLERANCE and end >= a - TOLERANCE
+               for file, (a, b) in sites(entry))
+
+
+def names_history_file(f, entry):
+    """True if the finding's location names a file that exists only in git history."""
+    return bool(entry.get('history')) and Path(entry['file']).name in str(f.get('location') or '')
 
 
 def fit(f, entry):
@@ -84,12 +99,14 @@ def fit(f, entry):
     """
     best = None
     for path, start, end in locations(f.get('location')):
-        if not overlaps((path, start, end), entry):
-            continue
-        a, b = entry['lines']
-        gap = max(a - end, start - b, 0)
-        rank = (gap, (end - start) - (b - a) if end - start > b - a else 0)
-        best = rank if best is None or rank < best else best
+        for file, (a, b) in sites(entry):
+            if not (same_file(path, file) and start <= b + TOLERANCE and end >= a - TOLERANCE):
+                continue
+            gap = max(a - end, start - b, 0)
+            rank = (gap, (end - start) - (b - a) if end - start > b - a else 0)
+            best = rank if best is None or rank < best else best
+    if best is None and names_history_file(f, entry):
+        best = (0, 0)
     if best is None:
         return None
     shared = len(set(f.get('controls') or []) & set(entry.get('controls') or []))
@@ -98,8 +115,13 @@ def fit(f, entry):
 
 def score(key, ledger):
     findings = [f for f in ledger.get('findings') or [] if isinstance(f, dict) and f.get('status') != 'DISPROVED']
-    located = [f for f in findings if locations(f.get('location'))]
-    unlocated = [f.get('id') for f in findings if not locations(f.get('location'))]
+    history = [e for kind in ('flaws', 'acceptable', 'decoys') for e in key[kind] if e.get('history')]
+
+    def placed(f):
+        return bool(locations(f.get('location'))) or any(names_history_file(f, e) for e in history)
+
+    located = [f for f in findings if placed(f)]
+    unlocated = [f.get('id') for f in findings if not placed(f)]
     # Each planted flaw is credited to the one finding that fits it best (D-047).
     found, control_match, credited_ids = {}, {}, set()
     for e in key['flaws']:
@@ -141,6 +163,8 @@ def score(key, ledger):
         s = by_sev.setdefault(e['severity'], [0, 0])
         s[1] += 1
         s[0] += e['id'] in found
+    in_profile = profile_controls(key)
+    outside = [e['id'] for e in key['flaws'] if in_profile is not None and not set(e['controls']) & in_profile]
     credited = len(credited_ids)
     judged = credited + len(decoy_hits) + len(false_alarms)
     return {
@@ -162,7 +186,21 @@ def score(key, ledger):
         'false_alarms': false_alarms,
         'unlocated': unlocated,
         'precision': round(credited / judged, 3) if judged else None,
+        'outside_profile': outside,
+        'found_outside_profile': sorted(i for i in outside if i in found),
     }
+
+
+def profile_controls(key):
+    """Control IDs the key's profile checks for its stacks, or None if the profile is unknown."""
+    profiles = json.loads((REPO / 'framework' / 'catalog' / 'profiles.json').read_text(encoding='utf-8'))['profiles']
+    profile = profiles.get(key.get('profile'))
+    if not profile:
+        return None
+    ids = set(profile.get('core', []))
+    for stack in key.get('stacks', []):
+        ids |= set(profile.get('stacks', {}).get(stack, {}).get('add', []))
+    return ids
 
 
 def cmd_score(args):
@@ -179,6 +217,9 @@ def cmd_score(args):
     for sev, v in r['by_severity'].items():
         print(f"  {sev}: {v['found']}/{v['total']}")
     print(f"  missed: {', '.join(r['missed']) or 'none'}")
+    if r['outside_profile']:
+        print(f"  outside the {key.get('profile')} profile: found {len(r['found_outside_profile'])} of "
+              f"{len(r['outside_profile'])} ({', '.join(r['outside_profile'])})")
     print(f"  control IDs agreeing with the key: {len(r['control_agreement'])} of {len(r['found'])}")
     print(f"  severity matching the key: {len(r['severity_exact'])} of {len(r['found'])} "
           f"(within one level: {len(r['severity_within_one'])})")
@@ -220,26 +261,63 @@ def strip_banners(root):
                 line = prefix.rstrip() if prefix.strip() == '*' else ''
             out.append(line)
         stripped = '\n'.join(out)
-        left = [g for g in GIVEAWAYS if g.lower() in stripped.lower()]
+        left = giveaways_in(stripped)
         if left:
             raise SystemExit(f'error: {path} still says {left[0]!r} after stripping the banner')
         if stripped != text:
             path.write_text(stripped, encoding='utf-8')
 
 
+def giveaways_in(text):
+    return [g for g in GIVEAWAYS if g.lower() in text.lower()]
+
+
+def replay_history(dest, git, history_file):
+    """Commit a fixture's earlier versions into a fresh copy, then empty the working tree (D-051).
+
+    Returns the final commit's date and message from the history file.
+    """
+    history = json.loads(history_file.read_text(encoding='utf-8'))
+    for c in history['commits']:
+        for rel, text in c.get('files', {}).items():
+            if giveaways_in(text) or giveaways_in(c['message']):
+                raise SystemExit(f'error: {history_file.name}: {rel} would put a giveaway in the history')
+            path = dest / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding='utf-8')
+        for rel in c.get('delete', []):
+            (dest / rel).unlink()
+        commit(git, c['message'], c.get('date'))
+    for path in dest.iterdir():
+        if path.name != '.git':
+            shutil.rmtree(path) if path.is_dir() else path.unlink()
+    final = history.get('final', {})
+    return final.get('date'), final.get('message', 'Initial import')
+
+
+def commit(git, message, date=None):
+    env = dict(os.environ)
+    if date:
+        env['GIT_AUTHOR_DATE'] = env['GIT_COMMITTER_DATE'] = date
+    subprocess.run(git + ['add', '-A'], check=True)
+    subprocess.run(git + ['commit', '-q', '-m', message], check=True, env=env)
+
+
 def cmd_trend(args):
     """Rescore every run in results/runs.json against the current answer keys, as a Markdown table."""
     runs = json.loads(RUNS.read_text(encoding='utf-8'))['runs']
-    print('| Run | Fixture | Framework | Label | Found | Precision | Controls agree | Severity exact | '
-          'Findings | Tokens | Minutes |')
-    print('|---|---|---|---|---|---|---|---|---|---|---|')
+    print('| Run | Fixture | Framework | Label | Found | Outside profile | Precision | Controls agree | '
+          'Severity exact | Findings | Tokens | Minutes |')
+    print('|---|---|---|---|---|---|---|---|---|---|---|---|')
     for run in runs:
         key = load_key(run['fixture'])
         r = score(key, json.loads((HERE / 'results' / run['ledger']).read_text(encoding='utf-8')))
         found = len(r['found'])
         # A baseline run has no catalog, so its control agreement means nothing.
         agree = 'n/a' if run['framework'] == 'none' else f"{len(r['control_agreement'])}/{found}"
+        outside = (f"{len(r['found_outside_profile'])}/{len(r['outside_profile'])}" if r['outside_profile'] else '—')
         print(f"| {run['id']} | `{run['fixture']}` | {run['framework']} | {run['label']} | {found}/{r['flaws']} | "
+              f"{outside} | "
               f"{r['precision']} | {agree} | "
               f"{len(r['severity_exact'])}/{found} | "
               f"{r['findings']} | {run.get('tokens') or '?'} | {run.get('minutes') or '?'} |")
@@ -260,12 +338,14 @@ def cmd_prepare(args):
     note = note_path(dest)
     if dest.exists() or note.exists():
         raise SystemExit(f'error: {dest if dest.exists() else note} already exists')
-    shutil.copytree(FIXTURES / args.fixture, dest)
-    strip_banners(dest)
+    dest.mkdir(parents=True)
     git = ['git', '-C', str(dest), '-c', 'user.name=developer', '-c', 'user.email=developer@example.invalid']
     subprocess.run(git[:3] + ['init', '-q'], check=True)
-    subprocess.run(git + ['add', '-A'], check=True)
-    subprocess.run(git + ['commit', '-q', '-m', 'Initial import'], check=True)
+    history = FIXTURES / f'{args.fixture}.history.json'
+    date, message = replay_history(dest, git, history) if history.is_file() else (None, 'Initial import')
+    shutil.copytree(FIXTURES / args.fixture, dest, dirs_exist_ok=True)
+    strip_banners(dest)
+    commit(git, message, date)
     note.write_text(NOTE, encoding='utf-8')
     key = load_key(args.fixture)
     print(f'Prepared {dest} (note: {note})')

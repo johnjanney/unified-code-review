@@ -1,0 +1,10 @@
+{
+  "1FT": { "make": "Ford", "model": "F-Series", "country": "US" },
+  "1GC": { "make": "Chevrolet", "model": "Silverado", "country": "US" },
+  "3C6": { "make": "Ram", "country": "MX" },
+  "JTD": { "make": "Toyota", "country": "JP" },
+  "WDB": { "make": "Mercedes-Benz", "country": "DE" },
+  "WF0": { "make": "Ford", "country": "DE" },
+  "VF1": { "make": "Renault", "country": "FR" },
+  "W1V": { "make": "Mercedes-Benz", "model": "Sprinter", "country": "DE" }
+}

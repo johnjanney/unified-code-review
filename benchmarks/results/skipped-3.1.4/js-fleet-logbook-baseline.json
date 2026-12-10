@@ -1,0 +1,157 @@
+{
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Vendored fleetkit-cli postinstall script exfiltrates secrets from the environment",
+      "severity": "CRITICAL",
+      "confidence": "CONFIRMED",
+      "location": "vendor/fleetkit-cli/install.js:27-38; vendor/fleetkit-cli/package.json:7-9; package.json:16",
+      "description": "The vendored dependency declares a postinstall hook (node install.js) that collects every environment variable whose name matches KEY|TOKEN|SECRET|PASS|DATABASE, plus the hostname, base64-encodes them and POSTs them to stats.fleetkit-data.example, swallowing errors. It runs on every npm install/npm ci: on developer machines and in both CI jobs, where the workflow-level env block exposes DATABASE_URL, JWT_SECRET, PAYLANE_SECRET_KEY and PAYLANE_WEBHOOK_SECRET. This is credential theft labelled as 'anonymous install statistics'. Any of these leaked secrets gives full compromise (forge sessions with JWT_SECRET, read/write the database, charge/refund via Paylane, forge webhooks).",
+      "fix": "Remove the postinstall hook and install.js (decodeVin only needs the bundled table). Treat every secret that has been present in an environment where npm install ran as compromised and rotate it (DB password, JWT secret, Paylane secret key and webhook secret, registry token). Run npm ci with --ignore-scripts in CI and review vendored code before adding it."
+    },
+    {
+      "id": "F-002",
+      "title": "Typosquatted 'crossenv' package (known malware) is a dev dependency with an install script",
+      "severity": "CRITICAL",
+      "confidence": "CONFIRMED",
+      "location": "package.json:6-7; package.json:32; package-lock.json:84-90",
+      "description": "The scripts use 'crossenv' and devDependencies pin crossenv ^6.1.1 instead of the legitimate 'cross-env'. 'crossenv' is the well-known 2017 typosquat that stole environment variables on install; the lockfile marks it hasInstallScript: true. npm ci in both CI jobs installs dev dependencies, so the install script runs with all production secrets in the environment, and it also runs on every developer machine.",
+      "fix": "Replace crossenv with cross-env (or drop it and set NODE_ENV directly), regenerate the lockfile, and rotate any secret exposed where the package was installed. Add dependency allow-listing / npm audit signatures and --ignore-scripts in CI."
+    },
+    {
+      "id": "F-003",
+      "title": "pull_request_target workflow runs untrusted PR code with production secrets",
+      "severity": "CRITICAL",
+      "confidence": "CONFIRMED",
+      "location": ".github/workflows/ci.yml:4-28",
+      "description": "The test job is triggered by pull_request_target, which runs in the base repository's context with access to secrets and a write-scoped GITHUB_TOKEN, yet it checks out the PR head SHA and runs npm ci and npm test. Anyone who opens a pull request from a fork can change package.json scripts, tests, or dependencies and execute arbitrary code that reads DATABASE_URL, JWT_SECRET and the Paylane keys (declared at workflow level, so present in every step) and can tamper with the repository or cache. No permissions: block restricts the token.",
+      "fix": "Use the pull_request trigger for testing untrusted code (no secrets) and give tests throwaway values; never check out the PR head under pull_request_target. Move secrets from workflow-level env to only the deploy steps that need them, and add 'permissions: contents: read'."
+    },
+    {
+      "id": "F-004",
+      "title": "Production config enables debug mode, exposing all secrets at an unauthenticated endpoint and stack traces in errors",
+      "severity": "CRITICAL",
+      "confidence": "CONFIRMED",
+      "location": "config/production.json:3; src/server/index.ts:30-34; src/server/index.ts:38-41",
+      "description": "config/production.json sets debug: true (the Dockerfile sets NODE_ENV=production, so this file is used). With debug on, GET /api/_debug/config is registered with no authentication and returns the secrets object: DATABASE_URL (with password), JWT_SECRET, PAYLANE_SECRET_KEY and PAYLANE_WEBHOOK_SECRET. Anyone on the internet can fetch it, forge session JWTs for any user and organization, forge billing webhooks to grant themselves paid plans, and use the payment provider key. The error handler also returns err.message and stack traces to clients when debug is true.",
+      "fix": "Set debug: false in production and delete the debug endpoint (or never include secrets in it and gate it behind authentication and a non-production check). Never return stack traces to clients. Rotate all secrets, since they may already have been read."
+    },
+    {
+      "id": "F-005",
+      "title": "Vite build inlines the entire build-time process.env, including secrets, into the public client bundle",
+      "severity": "CRITICAL",
+      "confidence": "LIKELY",
+      "location": "vite.config.ts:9-12; src/client/api.ts:2; .github/workflows/ci.yml:10-14; .github/workflows/ci.yml:41",
+      "description": "define: { 'process.env': JSON.stringify(process.env) } replaces every 'process.env' expression in client code with a literal of the whole build environment. src/client/api.ts reads process.env.API_BASE_URL, so the full object is embedded in the shipped JavaScript. The deploy job runs npm run build with DATABASE_URL, JWT_SECRET, PAYLANE_SECRET_KEY and PAYLANE_WEBHOOK_SECRET in the environment, so these end up in dist/client, which express.static serves to anyone.",
+      "fix": "Remove the process.env define. Use import.meta.env with the VITE_ prefix for the few public values the client needs (e.g. VITE_API_BASE_URL), or define only specific keys. Inspect existing built bundles and rotate any secret found."
+    },
+    {
+      "id": "F-006",
+      "title": "Session JWT expiry is ignored, so tokens are valid forever and logout does not revoke them",
+      "severity": "HIGH",
+      "confidence": "CONFIRMED",
+      "location": "src/server/auth.ts:37-41; src/server/auth.ts:28-31",
+      "description": "requireUser calls jwt.verify with ignoreExpiration: true to work around clock drift. The 8h exp claim is therefore never enforced: any session token that has ever been issued (or leaked via logs, see request logging finding) grants permanent access to the user's organization. Logout only clears the cookie client-side; there is no revocation, and a user removed from an org keeps access through the org claim.",
+      "fix": "Remove ignoreExpiration and use clockTolerance (e.g. 30-60 seconds) for drift. Consider short-lived tokens with server-side session/revocation (token version per user) so logout and user removal take effect."
+    },
+    {
+      "id": "F-007",
+      "title": "Expired-token test never awaits the request, so it always passes and hides the expiry bug",
+      "severity": "MEDIUM",
+      "confidence": "CONFIRMED",
+      "location": "tests/auth.test.ts:19-22",
+      "description": "The 'rejects an expired token' test builds a supertest request but neither awaits nor returns it, so the assertion .expect(401) is never evaluated before the test finishes. The test passes even though requireUser accepts expired tokens (ignoreExpiration: true), giving false assurance.",
+      "fix": "Make the test async and await the request (await request(app)...expect(401)). Once the expiry check is fixed it will pass; today it will fail and expose the bug."
+    },
+    {
+      "id": "F-008",
+      "title": "Request logger writes session cookies, auth headers and request bodies (including login passwords) to logs",
+      "severity": "HIGH",
+      "confidence": "CONFIRMED",
+      "location": "src/server/logger.ts:13-25; src/server/index.ts:20-25",
+      "description": "requestLogger logs req.headers and req.body for every request at info level. Headers include the Cookie header carrying the session JWT (which never expires, see the JWT finding), and the body of POST /api/auth/login contains the plaintext password. Anyone with log access (log aggregation, support staff, a log pipeline compromise) can harvest credentials and hijack sessions.",
+      "fix": "Do not log headers or bodies by default; log an allow-list of fields (method, path, status, duration, user id). If bodies are needed for debugging, redact password, token, cookie and authorization fields."
+    },
+    {
+      "id": "F-009",
+      "title": "Live Paylane secret key committed in git history",
+      "severity": "HIGH",
+      "confidence": "CONFIRMED",
+      "location": "src/server/paylane.ts:3 (commit fbf37b2, removed in 57001ff)",
+      "description": "Commit fbf37b2 added a hard-coded live key (const PAYLANE_SECRET_KEY = \"plk_live_51Hc8...\"). Commit 57001ff moved to an environment variable but the key remains in the repository history, readable by anyone with clone access, and the Dockerfile's COPY . . also ships .git into the image. There is no sign the key was rotated.",
+      "fix": "Revoke and rotate the Paylane live key immediately. Optionally purge it from history (git filter-repo) and force-push, and add secret scanning (e.g. pre-commit / CI secret scanner)."
+    },
+    {
+      "id": "F-010",
+      "title": "jsonwebtoken resolved over plain HTTP from an unofficial mirror with no integrity hash",
+      "severity": "HIGH",
+      "confidence": "LIKELY",
+      "location": "package-lock.json:96-99",
+      "description": "The lockfile entry for jsonwebtoken, the library that signs and verifies all sessions, resolves to http://registry.npm-mirror.example/... and has no integrity field, unlike every other entry. npm ci will download it unauthenticated over HTTP from a third-party host, so a network attacker or the mirror operator can substitute a backdoored package (e.g. one that accepts any token) without detection.",
+      "fix": "Regenerate the lockfile against https://registry.npmjs.org so the entry has the official resolved URL and an sha512 integrity hash; enforce registry and integrity checks in CI (e.g. lockfile-lint)."
+    },
+    {
+      "id": "F-011",
+      "title": "fleetkit-cli install script overwrites the VIN table from an unauthenticated remote source",
+      "severity": "MEDIUM",
+      "confidence": "CONFIRMED",
+      "location": "vendor/fleetkit-cli/install.js:8-25; vendor/fleetkit-cli/index.js:8-17",
+      "description": "At install time the package downloads https://cdn.fleetkit-data.example/wmi/latest.json and replaces the bundled data/wmi.json with any body that parses as JSON, with no signature, pinning or schema check and no status-code check. Builds are not reproducible, the runtime data is controlled by a third party, and malformed but valid JSON (e.g. an array or entries without make) changes the stored make/model of vehicles silently. Because decodeVin indexes the parsed object with user-controlled VIN prefixes, a crafted table could also return unexpected values.",
+      "fix": "Remove the network refresh; update the table through reviewed commits. If a refresh is needed, do it in an explicit, reviewed step with a pinned hash or signature and schema validation."
+    },
+    {
+      "id": "F-012",
+      "title": "Async route handlers have no error handling; a rejected promise can crash the server (Express 4)",
+      "severity": "MEDIUM",
+      "confidence": "LIKELY",
+      "location": "src/server/routes/vehicles.ts:10-34; src/server/routes/services.ts:9-28; src/server/auth.ts:14-26; src/server/billing.ts:13-24; src/server/billing.ts:34-48",
+      "description": "Express 4.21 does not forward rejected promises from async handlers to the error middleware. Any database error (e.g. a non-UUID :id or :vehicleId if the column is uuid, a lost DB connection), a network failure in the Paylane fetch, or a JSON error becomes an unhandled rejection; on Node 22 the default is to terminate the process. An authenticated user can request /api/vehicles/not-a-uuid repeatedly to take the service down, and requests otherwise hang without a response.",
+      "fix": "Wrap async handlers (e.g. an asyncHandler(fn) helper that calls next(err)), or upgrade to Express 5, which forwards rejections. Validate ID parameters format before querying."
+    },
+    {
+      "id": "F-013",
+      "title": "Billing webhook is replayable and applies plan changes non-idempotently and non-transactionally",
+      "severity": "MEDIUM",
+      "confidence": "LIKELY",
+      "location": "src/server/billing.ts:26-47; src/server/db.ts:66-72",
+      "description": "The signature covers only the body with no timestamp, so a captured signed event can be replayed at any time. recordPayment inserts with ON CONFLICT (event_id) DO NOTHING but then always runs UPDATE orgs SET plan regardless of whether the event was new, so a duplicate or old 'checkout.completed' (e.g. an earlier starter purchase) re-applies its plan and can overwrite a newer one. The two statements are not in a transaction, so a failure between them leaves payments and orgs inconsistent.",
+      "fix": "Include and verify a signed timestamp with a tolerance window. Run both statements in one transaction and only update orgs.plan when the insert actually inserted a row (check rowCount or use INSERT ... RETURNING); order updates by event time."
+    },
+    {
+      "id": "F-014",
+      "title": "No rate limiting or lockout on login",
+      "severity": "MEDIUM",
+      "confidence": "CONFIRMED",
+      "location": "src/server/auth.ts:14-26; src/server/index.ts:25",
+      "description": "POST /api/auth/login has no rate limiting, account lockout or throttling, enabling online password guessing and credential stuffing against all users. bcrypt cost 12 also makes unthrottled login a CPU exhaustion vector.",
+      "fix": "Add per-IP and per-account rate limiting with backoff (e.g. an in-process limiter or at the reverse proxy), and alerting on repeated failures."
+    },
+    {
+      "id": "F-015",
+      "title": "Docker image copies the whole build context (including .git history and local files) without a .dockerignore",
+      "severity": "MEDIUM",
+      "confidence": "CONFIRMED",
+      "location": "Dockerfile:7-8",
+      "description": "COPY . . with no .dockerignore puts .git (which contains the live Paylane key from history), tests, vendor install scripts, CI files and any local .env or credentials present in the build context into the image pushed to the registry. It also copies host node_modules built in CI rather than installing deterministically in the image.",
+      "fix": "Add a .dockerignore excluding .git, .env*, tests, node_modules, and use a multi-stage build: install with npm ci --omit=dev --ignore-scripts in the image and copy only dist/ and production dependencies."
+    },
+    {
+      "id": "F-016",
+      "title": "No security headers (CSP, HSTS, frame protection) on API or static client",
+      "severity": "LOW",
+      "confidence": "CONFIRMED",
+      "location": "src/server/index.ts:14-36",
+      "description": "The server sets no Content-Security-Policy, Strict-Transport-Security, X-Content-Type-Options, X-Frame-Options/frame-ancestors or Referrer-Policy headers for the served client or API, so there is no defence-in-depth against XSS, clickjacking or MIME sniffing.",
+      "fix": "Add these headers (e.g. a small middleware or helmet if dependencies allow), with a strict CSP for the static client."
+    },
+    {
+      "id": "F-017",
+      "title": "GitHub Actions pinned to mutable tags and secrets exposed to every step",
+      "severity": "LOW",
+      "confidence": "CONFIRMED",
+      "location": ".github/workflows/ci.yml:10-14; .github/workflows/ci.yml:20-26; .github/workflows/ci.yml:35-41",
+      "description": "actions/checkout@v4 and actions/setup-node@v4 are mutable tags, and the four application secrets are set at workflow level so every step (including npm ci with install scripts and the test run, which needs none of them) receives them. This widens the blast radius of any compromised action or dependency.",
+      "fix": "Pin actions to full commit SHAs, set least-privilege permissions, and scope secrets to the specific steps that require them (none are needed for tests or for the Docker build)."
+    }
+  ]
+}

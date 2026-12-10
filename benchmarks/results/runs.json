@@ -110,6 +110,28 @@
       "model": "Claude Opus 5.5",
       "tokens": 72367,
       "minutes": 2.4
+    },
+    {
+      "id": "skipped-3.1.4",
+      "fixture": "js-fleet-logbook",
+      "ledger": "skipped-3.1.4/js-fleet-logbook.json",
+      "framework": "3.1.4",
+      "label": "blind",
+      "date": "2026-12-09",
+      "model": "Claude Opus 5.5",
+      "tokens": 137611,
+      "minutes": 5.8
+    },
+    {
+      "id": "skipped-3.1.4",
+      "fixture": "js-fleet-logbook",
+      "ledger": "skipped-3.1.4/js-fleet-logbook-baseline.json",
+      "framework": "none",
+      "label": "blind",
+      "date": "2026-12-09",
+      "model": "Claude Opus 5.5",
+      "tokens": 69789,
+      "minutes": 1.7
     }
   ]
 }

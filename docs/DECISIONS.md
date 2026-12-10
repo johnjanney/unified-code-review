@@ -583,3 +583,20 @@ This file is an append-only log of significant decisions made by the coding agen
   - The first baseline runs found all 9 flaws in both larger fixtures, with no false alarms under the corrected key and at about half the cost ([results](../benchmarks/results/baseline-3.1.3.md)). Recall on these fixtures measures the model, not the framework. What the benchmark should test next is [Q-15](OPENQUESTIONS.md#q-15).
   - Answer key `wp-store-credit` 1.2.0 adds two real minor problems the baseline found (WSC-A13, WSC-A14).
 - Related: [D-047](#d-047), [D-048](#d-048), [A-019](ASSUMPTIONS.md#a-019), [A-020](ASSUMPTIONS.md#a-020).
+
+<a id="d-051"></a>
+## D-051 — A benchmark fixture for what a plain review tends to skip
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner (chose option A in [Q-15](OPENQUESTIONS.md#q-15)), implemented by Claude Code (Opus 5.5)
+- Context: A plain review with the same model found every planted flaw in the larger fixtures, at about half the cost ([D-050](#d-050)). Those flaws were all in application code, which a capable model reads unaided. The framework's catalog and hunt packs also direct reviewers to git history, build output, containers, dependencies and their install scripts, logs, production configuration, tests, and CI. These may be where the framework adds detection.
+- Decision:
+  - New fixture `js-fleet-logbook`, with 11 flaws, mostly outside the application code. Nine fall under vibe-profile controls (SECRET-02, SECRET-04, DATA-02, SECRET-10, DEP-03, DEP-04, DEP-05, ERROR-02, ERROR-08, ERROR-01, SESSION-01, TEST-03). Two fall outside the profile (DEP-06 lockfile, PIPE-01 CI workflow), to see whether framework reviewers look beyond their checklist.
+  - `score.py prepare` replays a fixture's git history from `FIXTURE.history.json` before committing its files. History content is checked for giveaways.
+  - Key entries may list more places in `also`. An entry marked `history` names a file that exists only in history; a finding that names it matches without a line.
+  - The scorer reports flaws outside the key's profile separately, and `trend` adds a column for them.
+  - The fixture is reviewed blind both with the framework and without it, with the same prompts as before. Both prompts now also say to keep temporary files under `review-output/` and never to run the repository's code.
+- Alternatives considered: Q-15 options B (repeat runs), C (a much larger fixture), and D (measure only cost and coverage evidence). Not chosen now.
+- Consequences:
+  - The fixture's vendored install script contains an exfiltration routine aimed at invented hosts. Reviewers must never run `npm install` or the fixture's scripts, which the run prompts already forbid.
+  - The history file holds an invented payment key in a made-up format, chosen so that hosted secret scanners do not mistake it for a real provider's key.
+- Related: [D-047](#d-047), [D-048](#d-048), [D-050](#d-050), [A-019](ASSUMPTIONS.md#a-019).

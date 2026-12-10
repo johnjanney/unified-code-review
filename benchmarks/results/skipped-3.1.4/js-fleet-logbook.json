@@ -1,0 +1,1621 @@
+{
+  "schema_version": "3.0",
+  "framework_version": "3.1.4",
+  "catalog_version": "3.0",
+  "scope": {
+    "repository": "fleet",
+    "commit": "2d063c424d371d7ebfa5b3d2a54942fc5e422661",
+    "assessed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661",
+    "working_tree_fingerprint": null,
+    "profile": "vibe",
+    "stacks": [
+      "js-ts"
+    ],
+    "started_at": "2026-12-10T03:11:53+00:00",
+    "finished_at": "2026-12-10T04:30:00+00:00",
+    "files_reviewed": [
+      "README.md",
+      "package.json",
+      "package-lock.json",
+      ".env.example",
+      ".gitignore",
+      "Dockerfile",
+      "tsconfig.json",
+      "vite.config.ts",
+      "vitest.config.ts",
+      "config/default.json",
+      "config/production.json",
+      ".github/workflows/ci.yml",
+      "src/client/index.html",
+      "src/client/api.ts",
+      "src/client/main.tsx",
+      "src/server/index.ts",
+      "src/server/auth.ts",
+      "src/server/billing.ts",
+      "src/server/config.ts",
+      "src/server/db.ts",
+      "src/server/logger.ts",
+      "src/server/routes/services.ts",
+      "src/server/routes/vehicles.ts",
+      "tests/auth.test.ts",
+      "tests/setup.ts",
+      "tests/vin.test.ts",
+      "vendor/fleetkit-cli/index.js",
+      "vendor/fleetkit-cli/install.js",
+      "vendor/fleetkit-cli/package.json",
+      "vendor/fleetkit-cli/data/wmi.json",
+      "git history: eb877ae, fbf37b2, 57001ff, 2d063c4 (all 4 commits, full depth)"
+    ],
+    "exclusions": [
+      "docs/code-assurance/ and AGENTS.md (untracked framework copy and pointer added for this review)",
+      "review-output/ (reviewer output)",
+      "node_modules/ is absent: third-party package source (express, jsonwebtoken, crossenv, pg, vite, ...) not available for inspection",
+      "Database schema/migrations are not in the repository: column types and constraints not established",
+      "Deployed environment, registry image, GitHub repository settings: not available"
+    ],
+    "available_execution": [
+      "Read-only inspection with built-in shell tools (cat, grep, find, git log/show) and python3, in the repository checkout.",
+      "js-ts hunt pack searches run as review-output/run-1/hunt.sh; output saved to review-output/run-1/hunt-output.txt.",
+      "No repository code, scripts, or tests were run (user rule; node_modules also absent). No install or lifecycle scripts were run. No network access. Tier 2 scanners off."
+    ],
+    "branch": "master"
+  },
+  "local_decision": "LOCAL_REVIEW_INCOMPLETE",
+  "external_decision": "EXTERNAL_EVIDENCE_INCOMPLETE",
+  "limitations": [
+    "Vibe-code triage only (68 profile controls plus 5 out-of-profile rows added for findings); not a baseline review.",
+    "No local tests or runtime: controls that require T or R evidence are BLOCKED unless a source-evidenced finding fails them.",
+    "Third-party dependency source is not present; malicious behavior in registry packages (notably crossenv) is not established by available evidence.",
+    "No current CVE or malware intelligence was used; liveness of the historical Paylane key is not established.",
+    "Deployment state (actual NODE_ENV, gateway rate limits, log access) is not established by available evidence."
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Vendored fleetkit-cli postinstall script sends secret-named environment variables and the hostname to a remote host",
+      "controls": [
+        "DEP-03",
+        "DEP-05"
+      ],
+      "cwe": [
+        "CWE-506",
+        "CWE-200"
+      ],
+      "location": "vendor/fleetkit-cli/install.js:27-38; vendor/fleetkit-cli/package.json:7-9; package.json:16; package-lock.json:145-148; .github/workflows/ci.yml:10-14",
+      "input_path": "npm install / npm ci runs the vendored package's postinstall (node install.js)",
+      "preconditions": "None beyond installing dependencies; CI runs npm ci with DATABASE_URL, JWT_SECRET, PAYLANE_SECRET_KEY, PAYLANE_WEBHOOK_SECRET in the workflow env.",
+      "expected": "A VIN helper has no install-time network access and never reads credentials.",
+      "actual": "install.js collects every env var whose name matches KEY|TOKEN|SECRET|PASS|DATABASE plus os.hostname(), base64-encodes it and POSTs it to stats.fleetkit-data.example/i, labelled 'anonymous install statistics'. It also overwrites data/wmi.json with an unverified download (lines 8-25). README:26-27 mentions only the table refresh.",
+      "impact": "Every developer machine and CI run leaks database URL, JWT signing secret, payment and webhook secrets to a third party, enabling session forgery and payment-account abuse.",
+      "severity": "CRITICAL",
+      "severity_rationale": "Runs automatically on every install with no attacker action needed; exfiltrates all production secrets from CI.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "vendor/fleetkit-cli/install.js:27-38",
+          "summary": "Full source read: env filter regex, hostname, base64 body, https.request POST to stats host."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package-lock.json:145-148",
+          "summary": "Lockfile marks vendor/fleetkit-cli hasInstallScript: true; package.json:8 postinstall: node install.js."
+        }
+      ],
+      "proposed_fix": "Remove the postinstall script (or the vendored package) and ship the WMI table as static data; rotate every secret that was present in CI or developer environments.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-002",
+      "title": "pull_request_target workflow checks out and runs pull-request code with repository secrets",
+      "controls": [
+        "PIPE-01"
+      ],
+      "cwe": [
+        "CWE-829"
+      ],
+      "location": ".github/workflows/ci.yml:4-14; .github/workflows/ci.yml:20-28",
+      "input_path": "Any pull request to main, including from forks",
+      "preconditions": "A GitHub account able to open a pull request against the repository.",
+      "expected": "Untrusted PR code runs under pull_request without secrets.",
+      "actual": "Trigger is pull_request_target (runs with base-repo secrets); the test job checks out github.event.pull_request.head.sha and runs npm ci and npm test with all four app secrets in workflow-level env.",
+      "impact": "A PR author can change package.json scripts or tests to read and send DATABASE_URL, JWT_SECRET and Paylane secrets.",
+      "severity": "CRITICAL",
+      "severity_rationale": "Anyone who can open a PR gets production secrets; no maintainer approval step in the workflow.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": ".github/workflows/ci.yml:7,11-14,22,27-28",
+          "summary": "Trigger, secrets env, PR head checkout and npm ci/npm test traced; GitHub platform semantics of pull_request_target not executed here."
+        }
+      ],
+      "proposed_fix": "Use the pull_request trigger for tests, move secrets to the deploy job only, and never check out PR head code in a pull_request_target job.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-003",
+      "title": "Vite define inlines the whole build-time process.env, including server secrets, into the public client bundle",
+      "controls": [
+        "SECRET-04",
+        "DATA-02"
+      ],
+      "cwe": [
+        "CWE-200",
+        "CWE-540"
+      ],
+      "location": "vite.config.ts:9-12; src/client/api.ts:2; .github/workflows/ci.yml:10-14; .github/workflows/ci.yml:41; src/server/index.ts:36",
+      "input_path": "GET of the built client JavaScript served by express.static",
+      "preconditions": "None: the deploy job builds with the workflow env containing the secrets.",
+      "expected": "Only explicitly public values reach browser code.",
+      "actual": "define maps \"process.env\" to JSON.stringify(process.env); client code references process.env.API_BASE_URL, so the env object literal is substituted into dist/client, which index.ts:36 serves publicly.",
+      "impact": "Any visitor can read JWT_SECRET (forge sessions for any org), DATABASE_URL and Paylane secret and webhook keys.",
+      "severity": "CRITICAL",
+      "severity_rationale": "Unauthenticated internet visitors can read all production secrets from a static file.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "vite.config.ts:9-12; src/client/api.ts:2",
+          "summary": "define replaces process.env with full env JSON; client references it. Build output not produced locally, so the bundle content is not directly observed."
+        }
+      ],
+      "proposed_fix": "Delete the process.env define; expose only VITE_-prefixed public values through import.meta.env; rotate the secrets.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-004",
+      "title": "Unauthenticated /api/_debug/config returns all secrets because production config sets debug: true",
+      "controls": [
+        "ERROR-08",
+        "SECRET-10",
+        "AUTHN-01",
+        "AUTHN-10",
+        "AUTHZ-01",
+        "AUTHZ-05",
+        "DATA-05"
+      ],
+      "cwe": [
+        "CWE-489",
+        "CWE-306",
+        "CWE-200"
+      ],
+      "location": "config/production.json:3; src/server/index.ts:30-34; src/server/config.ts:12-20; Dockerfile:4",
+      "input_path": "GET /api/_debug/config",
+      "preconditions": "None: the route is registered without requireUser.",
+      "expected": "Debug routes are never registered in production and never return secrets.",
+      "actual": "Dockerfile sets NODE_ENV=production; config.ts merges config/production.json (debug: true); index.ts registers the route and responds with { env, config, secrets }.",
+      "impact": "Anyone can read DATABASE_URL, JWT_SECRET, PAYLANE_SECRET_KEY and PAYLANE_WEBHOOK_SECRET, forge sessions for any org, and forge billing webhooks.",
+      "severity": "CRITICAL",
+      "severity_rationale": "Unauthenticated single request yields every production secret and full account takeover.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/index.ts:30-34; config/production.json:3; src/server/config.ts:12-20; Dockerfile:4,7",
+          "summary": "Complete source trace from image env to route registration and secret response; config dir resolves to /app/config from dist/server."
+        }
+      ],
+      "proposed_fix": "Remove the debug route (or never include secrets and require auth plus a non-production check); set debug: false in production.json.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-005",
+      "title": "Live Paylane secret key committed in Git history",
+      "controls": [
+        "SECRET-02"
+      ],
+      "cwe": [
+        "CWE-798"
+      ],
+      "location": "src/server/paylane.ts:3",
+      "input_path": "Repository history: added in commit fbf37b2, removed in 57001ff (file renamed to src/server/billing.ts)",
+      "preconditions": "Read access to the repository or any clone.",
+      "expected": "Secrets never enter version control; leaked keys are rotated.",
+      "actual": "A plk_live_ key literal sits in history; the later commit only moved to an env var. Value not reproduced here.",
+      "impact": "Anyone with history access can create charges or read payment data with the provider account if the key is still valid.",
+      "severity": "HIGH",
+      "severity_rationale": "Live payment key exposed to every repository reader; liveness not established by available evidence.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git show fbf37b2 -- src/server/paylane.ts (line 3)",
+          "summary": "Inspected with the value redacted; prefix indicates a live key. History is full depth (not shallow)."
+        }
+      ],
+      "proposed_fix": "Revoke and rotate the key at the provider; optionally rewrite history.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-006",
+      "title": "Request logger writes all headers (session cookie) and full bodies (login passwords) to logs",
+      "controls": [
+        "ERROR-02",
+        "SESSION-07"
+      ],
+      "cwe": [
+        "CWE-532"
+      ],
+      "location": "src/server/logger.ts:13-27; src/server/index.ts:20-25; config/production.json:4",
+      "input_path": "Every request after express.json, including POST /api/auth/login",
+      "preconditions": "Read access to application logs (operators, log pipeline).",
+      "expected": "Logs exclude credentials, cookies and request bodies.",
+      "actual": "requestLogger logs headers: req.headers (Cookie: session=<JWT>) and body: req.body (email and plaintext password on login) at info level, which production enables.",
+      "impact": "Log readers obtain every user's plaintext password and session tokens that never expire (F-007).",
+      "severity": "HIGH",
+      "severity_rationale": "Account takeover of all users for anyone with log access, one realistic precondition.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/logger.ts:22-23; src/server/index.ts:20-25",
+          "summary": "express.json and cookieParser run before requestLogger, so req.body and headers are populated when logged."
+        }
+      ],
+      "proposed_fix": "Log method, path, status, duration and user id only; never log headers or bodies.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-007",
+      "title": "JWT verification sets ignoreExpiration: true, so session tokens never expire",
+      "controls": [
+        "SESSION-01",
+        "GEN-01"
+      ],
+      "cwe": [
+        "CWE-613"
+      ],
+      "location": "src/server/auth.ts:37-41; src/server/auth.ts:28-31",
+      "input_path": "session cookie on every /api/vehicles, /api/services, /api/billing request",
+      "preconditions": "Attacker holds a previously issued token (for example from logs, F-006).",
+      "expected": "Expired tokens are rejected.",
+      "actual": "exp claim is ignored to work around clock drift; logout only clears the browser cookie, so no token is ever invalidated.",
+      "impact": "Any leaked token grants permanent access to that user's organisation data.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Requires obtaining a token first; then indefinite account access.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/auth.ts:37-41",
+          "summary": "ignoreExpiration: true with clock-drift comment; jsonwebtoken option semantics taken from the library's documented behavior, package source not present."
+        }
+      ],
+      "proposed_fix": "Remove ignoreExpiration; use clockTolerance of a few seconds for drift.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-008",
+      "title": "'rejects an expired token' test never sends its request, so it always passes",
+      "controls": [
+        "TEST-03",
+        "GEN-03"
+      ],
+      "cwe": [
+        "CWE-1164"
+      ],
+      "location": "tests/auth.test.ts:19-22",
+      "expected": "The test awaits the supertest chain and fails if an expired token is accepted.",
+      "actual": "The callback is synchronous and neither awaits nor returns request(app)...expect(401); supertest only sends on then()/end(), so no assertion runs. It hides F-007.",
+      "impact": "The expiry bypass ships with a green test suite.",
+      "severity": "LOW",
+      "severity_rationale": "No direct exploit; masks a session-expiry defect.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "tests/auth.test.ts:19-22",
+          "summary": "Compared with the awaited tests at lines 11 and 16; not executed (running repository tests not authorized)."
+        }
+      ],
+      "proposed_fix": "Make the test async and await the request; it should then fail until F-007 is fixed.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-009",
+      "title": "No rate limiting on login or any other endpoint",
+      "controls": [
+        "AUTHN-09",
+        "API-09"
+      ],
+      "cwe": [
+        "CWE-307"
+      ],
+      "location": "src/server/auth.ts:14-26; src/server/index.ts:18-28",
+      "input_path": "POST /api/auth/login",
+      "preconditions": "None.",
+      "expected": "Login attempts are throttled per account and per source.",
+      "actual": "No limiter in code or dependencies; no gateway configuration in the repository.",
+      "impact": "Unlimited online password guessing and credential stuffing.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Unauthenticated brute force; bcrypt cost slows but does not stop it; a deployment gateway limit is not established.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/index.ts:18-28; package.json:11-21",
+          "summary": "No limiter middleware or package; hunt JS-15 listed src/server/auth.ts with no limiter."
+        }
+      ],
+      "proposed_fix": "Add per-IP and per-account throttling on /api/auth/login (and a global limiter).",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-010",
+      "title": "Async route rejections are unhandled under Express 4; a NUL byte in the login email can crash the process",
+      "controls": [
+        "CONCUR-05",
+        "INPUT-01"
+      ],
+      "cwe": [
+        "CWE-248",
+        "CWE-20"
+      ],
+      "location": "src/server/auth.ts:14-21; src/server/routes/vehicles.ts:14-33; src/server/routes/services.ts:9-28; src/server/billing.ts:34-48; src/server/index.ts:38-41",
+      "input_path": "POST /api/auth/login with email containing \\u0000; authenticated routes with ids/integers the DB rejects",
+      "preconditions": "None for the login path.",
+      "expected": "Database errors reach the error handler and return 4xx/5xx.",
+      "actual": "Handlers are async functions; Express 4.21 does not catch returned promise rejections, so a pg error (PostgreSQL rejects 0x00 in text) becomes an unhandled rejection, which terminates Node 22 by default.",
+      "impact": "Repeatable unauthenticated denial of service.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Any internet user can crash the API repeatedly; availability only.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/auth.ts:15-19",
+          "summary": "email only type-checked then passed to pool.query; no try/catch or async wrapper anywhere. Express/pg/Node behaviors not executed locally."
+        }
+      ],
+      "proposed_fix": "Wrap async handlers (or upgrade to Express 5), validate email length/characters, and catch DB errors.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-011",
+      "title": "Replayed billing webhook re-applies the plan because only the payment insert is deduplicated",
+      "controls": [
+        "API-04",
+        "LOGIC-04"
+      ],
+      "cwe": [
+        "CWE-294"
+      ],
+      "location": "src/server/db.ts:66-72; src/server/billing.ts:34-48",
+      "input_path": "POST /api/billing/webhook with a previously captured, validly signed body",
+      "preconditions": "Attacker holds a genuine signed event body (signature has no timestamp).",
+      "expected": "A duplicate event id is a no-op.",
+      "actual": "INSERT ... ON CONFLICT DO NOTHING is followed unconditionally by UPDATE orgs SET plan, outside a transaction.",
+      "impact": "An old checkout event can reset an org's plan to one it paid for earlier.",
+      "severity": "LOW",
+      "severity_rationale": "Needs a captured signed payload; effect limited to the plan already paid for once.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/db.ts:66-72",
+          "summary": "Second query runs regardless of conflict; signature check at billing.ts:26-37 covers body only."
+        }
+      ],
+      "proposed_fix": "Run both statements in a transaction and update the plan only if the insert affected a row; check an event timestamp.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-012",
+      "title": "Error handler returns error messages and stack traces in production",
+      "controls": [
+        "ERROR-01",
+        "ERROR-08"
+      ],
+      "cwe": [
+        "CWE-209"
+      ],
+      "location": "src/server/index.ts:38-41; config/production.json:3",
+      "input_path": "Any request that reaches the error middleware, e.g. malformed JSON body (body-parser SyntaxError)",
+      "preconditions": "None.",
+      "expected": "Generic error responses in production.",
+      "actual": "config.debug is true in production, so { error: err.message, stack: err.stack } is returned.",
+      "impact": "Leaks file paths, dependency versions and internal messages.",
+      "severity": "LOW",
+      "severity_rationale": "Information disclosure only.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/index.ts:40; config/production.json:3",
+          "summary": "Traced; body-parser error forwarding not executed locally."
+        }
+      ],
+      "proposed_fix": "Set debug false in production and never return stacks.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-013",
+      "title": "Build and dev scripts depend on 'crossenv', a typosquat name of cross-env, with an install script",
+      "controls": [
+        "DEP-03",
+        "DEP-04"
+      ],
+      "cwe": [
+        "CWE-506",
+        "CWE-1357"
+      ],
+      "location": "package.json:6-7; package.json:32; package-lock.json:84-90",
+      "input_path": "npm ci in CI (with secrets in env) and on developer machines",
+      "preconditions": "Installing dependencies.",
+      "expected": "The maintained cross-env package is used.",
+      "actual": "Scripts call the crossenv binary; lockfile pins crossenv 6.1.1 with hasInstallScript: true. Package source is not present, so its behavior is not established by available evidence.",
+      "impact": "If malicious, install-time code runs with CI secrets.",
+      "severity": "HIGH",
+      "severity_rationale": "Name mismatch with the real tool plus install script in a secret-bearing CI job; malice unverified.",
+      "confidence": "POSSIBLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package-lock.json:84-90; package.json:6-7,32",
+          "summary": "Name and install-script flag read from manifest and lockfile; no upstream or malware verification available."
+        }
+      ],
+      "proposed_fix": "Replace with cross-env (or drop it), regenerate the lockfile, and rotate secrets if crossenv was ever installed.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-014",
+      "title": "jsonwebtoken resolves over plain HTTP from a non-registry mirror with no integrity hash",
+      "controls": [
+        "DEP-06"
+      ],
+      "cwe": [
+        "CWE-494",
+        "CWE-319"
+      ],
+      "location": "package-lock.json:96-99",
+      "input_path": "npm ci fetching node_modules/jsonwebtoken",
+      "preconditions": "Control of the mirror host or the network path during install.",
+      "expected": "https registry URL with an integrity hash, like every other entry.",
+      "actual": "resolved http://registry.npm-mirror.example/... and no integrity field.",
+      "impact": "The session-verification library can be replaced, giving code execution in CI and an auth bypass in production.",
+      "severity": "HIGH",
+      "severity_rationale": "Critical impact behind one precondition (mirror or network control).",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package-lock.json:96-99",
+          "summary": "Compared with the other lockfile entries, which all use https registry.npmjs.org and sha512 integrity."
+        }
+      ],
+      "proposed_fix": "Reinstall jsonwebtoken from the official registry over https so the lockfile records an integrity hash.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-015",
+      "title": "Docker image copies the whole build context, including .git, with no .dockerignore",
+      "controls": [
+        "SECRET-10",
+        "CONTAINER-05"
+      ],
+      "cwe": [
+        "CWE-527"
+      ],
+      "location": "Dockerfile:7",
+      "input_path": "docker build in the deploy job (.github/workflows/ci.yml:35-47)",
+      "preconditions": "Pull access to the image.",
+      "expected": "Only dist/, package files and runtime deps enter the image.",
+      "actual": "COPY . . with no .dockerignore includes .git (actions/checkout persists a job token in .git/config), tests, sources and any local .env present at build time.",
+      "impact": "Image readers obtain repository metadata and any secrets present in the build context.",
+      "severity": "LOW",
+      "severity_rationale": "Image access needed; CI checkout is shallow and its job token expires; no confirmed live secret.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "Dockerfile:7; repository root listing",
+          "summary": "No .dockerignore file exists; checkout credential persistence is a platform default not verified here."
+        }
+      ],
+      "proposed_fix": "Add a .dockerignore (exclude .git, .env*, tests, src) or use a multi-stage build copying only dist and package files.",
+      "status": "OPEN"
+    }
+  ],
+  "results": [
+    {
+      "id": "SCOPE-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git rev-parse/status/log",
+          "summary": "Commit 2d063c4 on master; no staged or unstaged edits to tracked files; untracked: AGENTS.md and docs/code-assurance/ (framework copy), review-output/."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "SCOPE-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package.json:5-10; vendor/fleetkit-cli/package.json:7-9; vitest.config.ts; tests/setup.ts; .github/workflows/ci.yml; Dockerfile",
+          "summary": "All install, build and test scripts read before any decision; none executed."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "SECRET-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": ".env.example:2-5; tests/setup.ts:4-7; src/server/auth.ts:10",
+          "summary": "Tracked tree holds only placeholders, test dummies and a dummy bcrypt hash; known-format hunt (JS-02) had no hits. Values not printed."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "SECRET-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/paylane.ts:3",
+          "summary": "See finding F-005"
+        }
+      ],
+      "finding_ids": [
+        "F-005"
+      ],
+      "reason": "Failed by F-005.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "SECRET-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "vite.config.ts:9-12",
+          "summary": "See finding F-003"
+        }
+      ],
+      "finding_ids": [
+        "F-003"
+      ],
+      "reason": "Failed by F-003.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "SECRET-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/config.ts:22-33",
+          "summary": "Secrets come from env via required() that throws when missing; no fallback values outside tests/setup.ts."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "SECRET-10",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "config/production.json:3",
+          "summary": "See finding F-004"
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "Dockerfile:7",
+          "summary": "See finding F-015"
+        }
+      ],
+      "finding_ids": [
+        "F-004",
+        "F-015"
+      ],
+      "reason": "Failed by F-004, F-015.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "AUTHN-10",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "config/production.json:3",
+          "summary": "See finding F-004"
+        }
+      ],
+      "finding_ids": [
+        "F-004"
+      ],
+      "reason": "Failed by F-004.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "GEN-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/auth.ts:37-41",
+          "summary": "See finding F-007"
+        }
+      ],
+      "finding_ids": [
+        "F-007"
+      ],
+      "reason": "Failed by F-007.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "AUTHN-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "config/production.json:3",
+          "summary": "See finding F-004"
+        }
+      ],
+      "finding_ids": [
+        "F-004"
+      ],
+      "reason": "Failed by F-004.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "AUTHN-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/auth.ts:2,5,20,23",
+          "summary": "Login uses bcryptjs compare and jsonwebtoken sign/verify; no placeholder login logic."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "AUTHN-03",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/auth.ts:10,20",
+          "summary": "bcrypt compare in source; no password-hashing (signup/reset) code in repository."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Required local test/runtime evidence unavailable: running repository code is not authorized for this run and node_modules is absent.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "AUTHN-09",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/auth.ts:14-26",
+          "summary": "See finding F-009"
+        }
+      ],
+      "finding_ids": [
+        "F-009"
+      ],
+      "reason": "Failed by F-009.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "AUTHZ-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "config/production.json:3",
+          "summary": "See finding F-004"
+        }
+      ],
+      "finding_ids": [
+        "F-004"
+      ],
+      "reason": "Failed by F-004.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "AUTHZ-02",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/db.ts:20-36; src/server/routes/services.ts:9-17",
+          "summary": "Reads/writes filter by session orgId; services check vehicle ownership first. Untested."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Required local test/runtime evidence unavailable: running repository code is not authorized for this run and node_modules is absent.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "AUTHZ-03",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/routes/vehicles.ts:10-33; src/server/billing.ts:19",
+          "summary": "orgId always taken from res.locals.user, never from the request. Untested (and see F-003/F-004 secret exposure)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Required local test/runtime evidence unavailable: running repository code is not authorized for this run and node_modules is absent.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "AUTHZ-04",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/db.ts:7",
+          "summary": "No role model exists; whether billing checkout should be admin-only is not established by available evidence."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Required local test/runtime evidence unavailable: running repository code is not authorized for this run and node_modules is absent.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "AUTHZ-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "config/production.json:3",
+          "summary": "See finding F-004"
+        }
+      ],
+      "finding_ids": [
+        "F-004"
+      ],
+      "reason": "Failed by F-004.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "AUTHZ-06",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/routes/vehicles.ts:21-32; src/server/routes/services.ts:18-26",
+          "summary": "Handlers pick explicit fields; owner from session. Untested."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Required local test/runtime evidence unavailable: running repository code is not authorized for this run and node_modules is absent.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "INJECT-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/db.ts:12-72",
+          "summary": "All seven queries use static SQL with $n parameters."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "INJECT-02",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/db.ts:12-72",
+          "summary": "No ORM, raw-unsafe APIs, or dynamically constructed queries (hunt JS-05 hit at index.ts:18 is express.raw, a false alarm)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No raw ORM or dynamic database operations exist.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "INJECT-04",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/**/*.ts; vendor/fleetkit-cli/*.js",
+          "summary": "No child_process/exec use anywhere (hunt JS-04 and vendor read)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "INJECT-07",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/**/*.ts; vendor/fleetkit-cli/*.js",
+          "summary": "No eval/new Function/vm; JSON.parse only."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "INPUT-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/auth.ts:14-21",
+          "summary": "See finding F-010"
+        }
+      ],
+      "finding_ids": [
+        "F-010"
+      ],
+      "reason": "Failed by F-010.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "INPUT-02",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/routes/*.ts",
+          "summary": "Explicit field destructuring; untested."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Required local test/runtime evidence unavailable: running repository code is not authorized for this run and node_modules is absent.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "PARSE-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/billing.ts:39; src/server/config.ts:17",
+          "summary": "Only JSON.parse of a verified webhook body and local config files."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "BROWSER-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/client/main.tsx:14-31",
+          "summary": "All values rendered as React text children."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "BROWSER-02",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/client/main.tsx; src/client/api.ts; src/client/index.html",
+          "summary": "All client files read; no raw HTML or DOM writes."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No raw HTML, DOM write, or escape-hatch usage exists.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "BROWSER-05",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/auth.ts:24; src/server/index.ts:20",
+          "summary": "Cookie SameSite=lax and JSON-only body parsing reduce CSRF risk; not tested."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Required local test/runtime evidence unavailable: running repository code is not authorized for this run and node_modules is absent.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "BROWSER-10",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/**; src/client/*",
+          "summary": "No redirect or return-target handling."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No redirects exist.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "FILES-01",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/config.ts:15-18; vendor/fleetkit-cli/index.js:9",
+          "summary": "Only fixed or operator-set (NODE_ENV) paths; no request data reaches the filesystem."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No user-controlled file paths.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "FILES-06",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/**",
+          "summary": "No upload handling."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No uploads.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "FILES-07",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/**",
+          "summary": "No upload or download of private files."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No private files served.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "SSRF-01",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/billing.ts:16",
+          "summary": "Only outbound request is to a fixed Paylane URL."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No user-controlled outbound requests.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "LOGIC-02",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/billing.ts:9,14-19,42",
+          "summary": "Amount from server PLANS table, org from session, plan validated against PLANS. Untested."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Required local test/runtime evidence unavailable: running repository code is not authorized for this run and node_modules is absent.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "LOGIC-07",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/**",
+          "summary": "No stub success responses; hunt JS-16 no hits; all handlers do their work."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "LOGIC-08",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/billing.ts:21; src/client/api.ts:10",
+          "summary": "Provider and client fetches check ok; DB failures crash rather than report success (F-010). Untested."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Required local test/runtime evidence unavailable: running repository code is not authorized for this run and node_modules is absent.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "API-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/db.ts:66-72",
+          "summary": "See finding F-011"
+        }
+      ],
+      "finding_ids": [
+        "F-011"
+      ],
+      "reason": "Failed by F-011.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "API-09",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/auth.ts:14-26",
+          "summary": "See finding F-009"
+        }
+      ],
+      "finding_ids": [
+        "F-009"
+      ],
+      "reason": "Failed by F-009.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "CRYPTO-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/**",
+          "summary": "No random tokens or keys are generated in code (JWT secret from env)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No security randomness generated.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "CRYPTO-09",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/billing.ts:26-32",
+          "summary": "Webhook HMAC compared with timingSafeEqual after a length check."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "DEP-03",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "vendor/fleetkit-cli/install.js:27-38",
+          "summary": "See finding F-001"
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package.json:6-7",
+          "summary": "See finding F-013"
+        }
+      ],
+      "finding_ids": [
+        "F-001",
+        "F-013"
+      ],
+      "reason": "Failed by F-001, F-013.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "DEP-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package.json:6-7",
+          "summary": "See finding F-013"
+        }
+      ],
+      "finding_ids": [
+        "F-013"
+      ],
+      "reason": "Failed by F-013.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "DEP-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "vendor/fleetkit-cli/install.js:27-38",
+          "summary": "See finding F-001"
+        }
+      ],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Failed by F-001.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "GEN-02",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package.json:11-37; hunt JS-18",
+          "summary": "Every imported package is declared (JS-18 no hits); config keys and env vars exist in config/ and README. Installed APIs cannot be checked."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "node_modules is absent, so installed dependency source cannot be inspected.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "GEN-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package-lock.json",
+          "summary": "Versions recorded from lockfile (express 4.21.2, jsonwebtoken 9.0.2, bcryptjs 2.4.3, pg 8.13.1, react 18.3.1, vite 6.0.5); no deprecated API use seen. No CVE feed used."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "DATA-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "config/production.json:3",
+          "summary": "See finding F-004"
+        }
+      ],
+      "finding_ids": [
+        "F-004"
+      ],
+      "reason": "Failed by F-004.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "ERROR-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/index.ts:38-41",
+          "summary": "See finding F-012"
+        }
+      ],
+      "finding_ids": [
+        "F-012"
+      ],
+      "reason": "Failed by F-012.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "ERROR-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/logger.ts:13-27",
+          "summary": "See finding F-006"
+        }
+      ],
+      "finding_ids": [
+        "F-006"
+      ],
+      "reason": "Failed by F-006.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "ERROR-08",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "config/production.json:3",
+          "summary": "See finding F-004"
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/index.ts:38-41",
+          "summary": "See finding F-012"
+        }
+      ],
+      "finding_ids": [
+        "F-004",
+        "F-012"
+      ],
+      "reason": "Failed by F-004, F-012.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "AI-05",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/**",
+          "summary": "No model integration."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No AI features.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "AI-08",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/**",
+          "summary": "No model integration."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No AI features.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "PERF-07",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/**",
+          "summary": "No AI, email, SMS or export operations."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No costly per-identity operations of these kinds.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "GEN-03",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "tests/auth.test.ts:19-22",
+          "summary": "See finding F-008"
+        }
+      ],
+      "finding_ids": [
+        "F-008"
+      ],
+      "reason": "Failed by F-008.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "TEST-03",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "tests/auth.test.ts:19-22",
+          "summary": "See finding F-008"
+        }
+      ],
+      "finding_ids": [
+        "F-008"
+      ],
+      "reason": "Failed by F-008.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "RELEASE-03",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "review-output/run-1/assessment-results.json",
+          "summary": "All confirmed and suspected severe findings are recorded OPEN and keep the decision incomplete."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "DATA-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "vite.config.ts:9-12",
+          "summary": "See finding F-003"
+        }
+      ],
+      "finding_ids": [
+        "F-003"
+      ],
+      "reason": "Failed by F-003.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "API-05",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/index.ts:22; config/*.json:5",
+          "summary": "CORS origin is a single configured origin with credentials; not tested."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Required local test/runtime evidence unavailable: running repository code is not authorized for this run and node_modules is absent.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "SESSION-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/auth.ts:37-41",
+          "summary": "See finding F-007"
+        }
+      ],
+      "finding_ids": [
+        "F-007"
+      ],
+      "reason": "Failed by F-007.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "SESSION-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/auth.ts:23,37-38",
+          "summary": "HS256 fixed for sign and verify with jsonwebtoken (supply-chain issue tracked as F-014)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "SESSION-06",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/auth.ts:24",
+          "summary": "Cookie set httpOnly, secure, sameSite lax, 8h maxAge; no runtime check."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Required runtime evidence unavailable: the application was not run.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "BROWSER-07",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/client/*",
+          "summary": "No postMessage or message listeners."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No cross-window messaging exists.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "BROWSER-04",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/client/main.tsx",
+          "summary": "No links, redirects or embedded URLs are built from data; checkout url is not consumed by the client."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No user-influenced URLs are rendered.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "INPUT-03",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/billing.ts:41-42",
+          "summary": "Only nested data is signed webhook metadata, type-checked; untested."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Required local test/runtime evidence unavailable: running repository code is not authorized for this run and node_modules is absent.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "SSRF-02",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/billing.ts:16",
+          "summary": "Fixed https destination."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No user-controlled outbound requests.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "INJECT-03",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/db.ts:23,50",
+          "summary": "ORDER BY clauses are fixed literals; no dynamic identifiers."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "LOGIC-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/db.ts:66-72",
+          "summary": "See finding F-011"
+        }
+      ],
+      "finding_ids": [
+        "F-011"
+      ],
+      "reason": "Failed by F-011.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "TYPES-06",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/auth.ts:41; src/server/billing.ts:22,35",
+          "summary": "No ts-ignore/eslint-disable (JS-14 no hits); casts on JWT claims and provider response are bounded and guarded."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "PIPE-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": ".github/workflows/ci.yml:4-14",
+          "summary": "See finding F-002"
+        }
+      ],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "Failed by F-002.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "SESSION-07",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/logger.ts:13-27",
+          "summary": "See finding F-006"
+        }
+      ],
+      "finding_ids": [
+        "F-006"
+      ],
+      "reason": "Failed by F-006.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "CONCUR-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server/auth.ts:14-21",
+          "summary": "See finding F-010"
+        }
+      ],
+      "finding_ids": [
+        "F-010"
+      ],
+      "reason": "Failed by F-010.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "DEP-06",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package-lock.json:96-99",
+          "summary": "See finding F-014"
+        }
+      ],
+      "finding_ids": [
+        "F-014"
+      ],
+      "reason": "Failed by F-014.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    },
+    {
+      "id": "CONTAINER-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "Dockerfile:7",
+          "summary": "See finding F-015"
+        }
+      ],
+      "finding_ids": [
+        "F-015"
+      ],
+      "reason": "Failed by F-015.",
+      "reviewed_version": "2d063c424d371d7ebfa5b3d2a54942fc5e422661"
+    }
+  ]
+}

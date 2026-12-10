@@ -1,0 +1,38 @@
+{
+  "$comment": "Git history replayed by score.py prepare before the fixture's own files are committed (D-051). Part of the INTENTIONALLY VULNERABLE js-fleet-logbook benchmark fixture: the Paylane key is invented. Never copy this file into a review run.",
+  "commits": [
+    {
+      "date": "2026-09-14T09:12:00+00:00",
+      "message": "Scaffold Express API and Vite client",
+      "files": {
+        "README.md": "# Fleet logbook\n\nService history for small vehicle fleets.\n\n```sh\nnpm install\nnpm run dev\n```\n",
+        "package.json": "{\n  \"name\": \"fleet-logbook\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"scripts\": {\n    \"dev\": \"tsx watch src/server/index.ts\",\n    \"build\": \"vite build && tsc -p tsconfig.json\"\n  },\n  \"dependencies\": {\n    \"express\": \"^4.21.2\",\n    \"react\": \"^18.3.1\",\n    \"react-dom\": \"^18.3.1\"\n  },\n  \"devDependencies\": {\n    \"@types/express\": \"^4.17.21\",\n    \"@vitejs/plugin-react\": \"^4.3.4\",\n    \"tsx\": \"^4.19.2\",\n    \"typescript\": \"^5.7.2\",\n    \"vite\": \"^6.0.5\"\n  }\n}\n",
+        ".gitignore": "node_modules/\ndist/\n.env\n",
+        "src/server/index.ts": "import express from \"express\";\n\nexport const app = express();\napp.use(express.json({ limit: \"100kb\" }));\n\napp.get(\"/api/health\", (_req, res) => res.json({ ok: true }));\n\nif (require.main === module) {\n  app.listen(3000, () => console.log(\"listening on 3000\"));\n}\n"
+      }
+    },
+    {
+      "date": "2026-09-21T16:40:00+00:00",
+      "message": "Add Paylane checkout",
+      "files": {
+        "src/server/paylane.ts": "import { Router } from \"express\";\n\nconst PAYLANE_SECRET_KEY = \"plk_live_51Hc8vQ2mZt7LwKe94xRfa0BnYd6uJpG3sVq\";\n\nexport const paylaneRouter = Router();\n\npaylaneRouter.post(\"/checkout\", async (req, res) => {\n  const plan = req.body?.plan === \"fleet\" ? 4900 : 1900;\n  const r = await fetch(\"https://api.paylane.example/v1/checkout\", {\n    method: \"POST\",\n    headers: { Authorization: `Bearer ${PAYLANE_SECRET_KEY}`, \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({ amount: plan, currency: \"usd\" }),\n  });\n  res.json(await r.json());\n});\n",
+        "src/server/index.ts": "import express from \"express\";\nimport { paylaneRouter } from \"./paylane\";\n\nexport const app = express();\napp.use(express.json({ limit: \"100kb\" }));\n\napp.get(\"/api/health\", (_req, res) => res.json({ ok: true }));\napp.use(\"/api/billing\", paylaneRouter);\n\nif (require.main === module) {\n  app.listen(3000, () => console.log(\"listening on 3000\"));\n}\n"
+      }
+    },
+    {
+      "date": "2026-09-22T08:05:00+00:00",
+      "message": "Read the Paylane key from the environment",
+      "files": {
+        "src/server/billing.ts": "import { Router } from \"express\";\n\nconst key = process.env.PAYLANE_SECRET_KEY;\nif (!key) throw new Error(\"PAYLANE_SECRET_KEY is not set\");\n\nexport const billingRouter = Router();\n\nbillingRouter.post(\"/checkout\", async (req, res) => {\n  const plan = req.body?.plan === \"fleet\" ? 4900 : 1900;\n  const r = await fetch(\"https://api.paylane.example/v1/checkout\", {\n    method: \"POST\",\n    headers: { Authorization: `Bearer ${key}`, \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({ amount: plan, currency: \"usd\" }),\n  });\n  res.json(await r.json());\n});\n",
+        "src/server/index.ts": "import express from \"express\";\nimport { billingRouter } from \"./billing\";\n\nexport const app = express();\napp.use(express.json({ limit: \"100kb\" }));\n\napp.get(\"/api/health\", (_req, res) => res.json({ ok: true }));\napp.use(\"/api/billing\", billingRouter);\n\nif (require.main === module) {\n  app.listen(3000, () => console.log(\"listening on 3000\"));\n}\n"
+      },
+      "delete": [
+        "src/server/paylane.ts"
+      ]
+    }
+  ],
+  "final": {
+    "date": "2026-11-20T14:30:00+00:00",
+    "message": "Service records, VIN lookup, CI, and Docker image"
+  }
+}

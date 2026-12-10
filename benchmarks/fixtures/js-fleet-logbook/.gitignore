@@ -1,0 +1,4 @@
+# INTENTIONALLY VULNERABLE — NEVER DEPLOY (unified-code-review benchmark fixture).
+node_modules/
+dist/
+.env

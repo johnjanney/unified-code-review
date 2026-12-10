@@ -16,13 +16,27 @@ how much noise it reports (false alarms, decoy hits), so releases can be compare
 | `js-shop-giftwrap` | `--stack js-ts --stack shopify` | 7 | 4 | 3 |
 | `py-notes-api` | `--stack python` | 11 | 3 | 3 |
 | `llm-support-bot` | `--stack llm --stack js-ts` | 8 | 3 | 3 |
-| `wp-store-credit` | `--stack wordpress` | 9 | 12 | 4 |
+| `wp-store-credit` | `--stack wordpress` | 9 | 14 | 4 |
 | `ts-team-api` | `--stack js-ts` | 9 | 13 | 3 |
+| `js-fleet-logbook` | `--stack js-ts` | 11 | 8 | 5 |
 
 `python3 benchmarks/score.py list` prints the current counts. The first four fixtures are
 small. `wp-store-credit` (a WooCommerce extension) and `ts-team-api` (a multi-tenant
 Express API) are larger, and their flaws are subtler: some are split across files, and
 others need the reviewer to follow a workflow or a cache key (D-048).
+
+`js-fleet-logbook` (an Express and Vite app) tests what a plain review tends to skip
+(D-051). Most of its flaws sit outside the application code: a secret in git history, the
+build, the Dockerfile, a vendored package's install script, a typosquatted dependency,
+the lockfile, the logs, production configuration, a test that always passes, and the CI
+workflow. Two of the 11 (the lockfile and the CI workflow) fall under controls outside the
+vibe profile, and the scorer reports them separately.
+
+A fixture with a `FIXTURE.history.json` file beside it has that git history replayed by
+`prepare` before its own files are committed, so the copy has realistic commits. A key
+entry marked `"history": true` names a file that exists only in that history; a finding
+that names the file matches it even without a line number. An entry may also list more
+places in `"also"` when a flaw spans files.
 
 - **Planted flaws** are the defects a review should report. Each has a file, a line range,
   a severity, and the controls it falls under.
@@ -67,7 +81,8 @@ key drifts from its fixture.
 
 Results so far: [results/v3.1.0.md](results/v3.1.0.md) and, for the two larger
 fixtures, [results/v3.1.0-hard.md](results/v3.1.0-hard.md); the same fixtures reviewed without the
-framework, [results/baseline-3.1.3.md](results/baseline-3.1.3.md).
+framework, [results/baseline-3.1.3.md](results/baseline-3.1.3.md); and the fixture built around what a
+plain review tends to skip, [results/skipped-3.1.4.md](results/skipped-3.1.4.md).
 
 ## Baseline runs without the framework
 

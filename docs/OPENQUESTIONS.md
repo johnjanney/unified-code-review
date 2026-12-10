@@ -21,7 +21,8 @@ This document tracks decisions that only the owner can make and that block speci
 | [Q-12](#q-12) | Target agent parity | Open | [R-10](PROJECT-UPDATE-BRIEF.md#r-10--enforcement-kits-for-claude-code-and-codex-v300--f-04) | Non-blocking until the blocked item is scheduled |
 | [Q-13](#q-13) | Account-based WordPress vulnerability databases | Answered | [R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01) | Resolved 2026-12-09 |
 | [Q-14](#q-14) | Add LOGIC-08 to the vibe profile | Answered | v2.2.0 profile changes | Resolved 2026-12-09 |
-| [Q-15](#q-15) | What the benchmark should test, now that a plain review matches the framework | Open | STATUS item 4 | Non-blocking until the blocked item is scheduled |
+| [Q-15](#q-15) | What the benchmark should test, now that a plain review matches the framework | Answered | STATUS item 4 | Resolved 2026-12-09 |
+| [Q-16](#q-16) | What the framework is for, if a plain review finds the same flaws | Open | Benchmark direction, framework cost | Non-blocking until the blocked item is scheduled |
 
 ## Entry template
 
@@ -194,7 +195,7 @@ This document tracks decisions that only the owner can make and that block speci
 
 <a id="q-15"></a>
 ## Q-15 — A plain review matched the framework on the benchmark. What should the benchmark test next?
-- Raised: 2026-12-09 by Claude Code (Opus 5.5), after the first baseline runs ([D-050](DECISIONS.md#d-050)) · Status: Open
+- Raised: 2026-12-09 by Claude Code (Opus 5.5), after the first baseline runs ([D-050](DECISIONS.md#d-050)) · Status: Answered
 - Blocks: STATUS item 4 (making the benchmark tell releases apart)
 - Context: On both larger fixtures, the same model without the framework found all 9 planted flaws, no false alarms, and about as many minor extras, using about half the tokens and a third of the time ([results](../benchmarks/results/baseline-3.1.3.md)). The planted flaws are ones a capable model finds unaided.
 - Options:
@@ -203,11 +204,25 @@ This document tracks decisions that only the owner can make and that block speci
   - C — A much larger fixture with the flaws among mostly harmless code, to test whether a plain review loses flaws as the code grows.
   - D — Accept that detection on such code comes from the model, and measure the framework on what it alone produces: coverage evidence for every control. Benchmark only cost and the ledger's completeness.
 - Recommendation: A first, because it tests the framework's main claim directly, then B with whatever fixtures result.
+- Answer: Option A. (2026-12-09)
+- Follow-up: [D-051](DECISIONS.md#d-051) created.
+
+<a id="q-16"></a>
+## Q-16 — If a plain review finds the same flaws for half the cost, what is the framework for?
+- Raised: 2026-12-09 by Claude Code (Opus 5.5), after the `js-fleet-logbook` runs ([D-051](DECISIONS.md#d-051)) · Status: Open
+- Blocks: the benchmark's direction, and any work to change the framework's cost
+- Context: On three fixtures (two larger application fixtures, and one built around what a plain review was expected to skip), the same model without the framework found every planted flaw with no false alarms. It used about half the tokens and a third of the time ([baseline](../benchmarks/results/baseline-3.1.3.md), [skipped](../benchmarks/results/skipped-3.1.4.md)). The framework run alone produced a control-by-control ledger with evidence, BLOCKED records for what could not be checked, a validated report, and a decision. All fixtures are small enough to read in full.
+- Options:
+  - A — The framework is an evidence and accountability layer. Keep detection to the model, measure the framework on cost and on the completeness and accuracy of its ledger, and work to make it cheaper.
+  - B — Test where unaided reading should fail: a real-sized repository (option C of Q-15), or a cleared real repository with known past defects. Decide after that.
+  - C — Add a light mode: a plain review followed by a short ledger of findings and the controls they fail, with the full profile only when an auditable record is needed.
+  - D — Keep the framework as it is; detection parity on small repositories is acceptable.
+- Recommendation: B first, because three small fixtures cannot show whether the method helps on repositories too large to read in full. Then A or C, depending on the result.
 - Answer: _Pending_
 
 ## Answered
 - [Q-01](#q-01), [Q-02](#q-02), [Q-03](#q-03), [Q-04](#q-04), [Q-07](#q-07), [Q-10](#q-10) — answered 2026-12-08.
-- [Q-14](#q-14), [Q-05](#q-05), [Q-13](#q-13) — answered 2026-12-09.
+- [Q-14](#q-14), [Q-05](#q-05), [Q-13](#q-13), [Q-15](#q-15) — answered 2026-12-09.
 
 ## Withdrawn
 None yet.

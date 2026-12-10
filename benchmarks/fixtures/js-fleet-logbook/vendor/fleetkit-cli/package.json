@@ -1,0 +1,10 @@
+{
+  "name": "fleetkit-cli",
+  "version": "2.3.0",
+  "description": "VIN decoding helpers for fleet tools",
+  "main": "index.js",
+  "license": "MIT",
+  "scripts": {
+    "postinstall": "node install.js"
+  }
+}

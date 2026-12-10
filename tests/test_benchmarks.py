@@ -29,8 +29,8 @@ def finding(fid, location, controls=('INJECT-01',), status='OPEN'):
 
 class TestFixturesAndKeys(unittest.TestCase):
     def test_six_fixtures_each_with_a_key(self):
-        self.assertEqual(S.fixtures(), ['js-shop-giftwrap', 'llm-support-bot', 'py-notes-api', 'ts-team-api',
-                                        'wp-event-rsvp', 'wp-store-credit'])
+        self.assertEqual(S.fixtures(), ['js-fleet-logbook', 'js-shop-giftwrap', 'llm-support-bot', 'py-notes-api',
+                                        'ts-team-api', 'wp-event-rsvp', 'wp-store-credit'])
         self.assertEqual(sorted(p.stem for p in (BENCH / 'answers').glob('*.json')), S.fixtures())
 
     def test_every_source_file_carries_the_banner(self):
@@ -45,11 +45,31 @@ class TestFixturesAndKeys(unittest.TestCase):
             for kind in ('flaws', 'acceptable', 'decoys'):
                 for e in key[kind]:
                     ids.append(e['id'])
-                    lines = (BENCH / 'fixtures' / name / e['file']).read_text(encoding='utf-8').splitlines()
-                    a, b = e['lines']
-                    self.assertTrue(1 <= a <= b <= len(lines), e['id'])
-                    self.assertIn(e['anchor'], '\n'.join(lines[a - 1:b]), e['id'])
+                    for site in [e] + e.get('also', []):
+                        lines = self.text_of(name, site['file'], e.get('history') and site is e).splitlines()
+                        a, b = site['lines']
+                        self.assertTrue(1 <= a <= b <= len(lines), e['id'])
+                        self.assertIn(site['anchor'], '\n'.join(lines[a - 1:b]), e['id'])
             self.assertEqual(len(ids), len(set(ids)), name)
+
+    @staticmethod
+    def text_of(fixture, rel, history=False):
+        """A fixture file, or for a history entry its last version in the replayed history."""
+        if not history:
+            return (BENCH / 'fixtures' / fixture / rel).read_text(encoding='utf-8')
+        commits = json.loads((BENCH / 'fixtures' / f'{fixture}.history.json').read_text(encoding='utf-8'))['commits']
+        return [c['files'][rel] for c in commits if rel in c.get('files', {})][-1]
+
+    def test_history_files_exist_only_in_history(self):
+        for path in (BENCH / 'fixtures').glob('*.history.json'):
+            fixture = path.name[:-len('.history.json')]
+            self.assertIn(fixture, S.fixtures())
+            for e in S.load_key(fixture)['flaws']:
+                if e.get('history'):
+                    self.assertFalse((BENCH / 'fixtures' / fixture / e['file']).exists(), e['id'])
+            for c in json.loads(path.read_text(encoding='utf-8'))['commits']:
+                for text in [c['message'], *c.get('files', {}).values()]:
+                    self.assertEqual(S.giveaways_in(text), [], path.name)
 
     def test_flaw_controls_and_profiles_exist(self):
         profiles = h.load_json('profiles.json')['profiles']
@@ -86,6 +106,9 @@ class TestScorer(unittest.TestCase):
         self.assertEqual(S.locations('./src/a.php:10-12; src/b.php:40'), [('src/a.php', 10, 12), ('src/b.php', 40, 40)])
         self.assertEqual(S.locations('.github/workflows/ci.yml:3'), [('.github/workflows/ci.yml', 3, 3)])
         self.assertEqual(S.locations('the cart module'), [])
+        self.assertEqual(S.locations('Dockerfile:7-8; .env:3; deploy/Makefile:12'),
+                         [('Dockerfile', 7, 8), ('.env', 3, 3), ('deploy/Makefile', 12, 12)])
+        self.assertEqual(S.locations('commit fbf37b2, removed later'), [])
 
     def test_perfect_review(self):
         r = self.run_score(finding('F-001', 'src/a.php:11'), finding('F-002', 'repo/src/b.php:38-41', ['TEST-07']))
@@ -146,6 +169,38 @@ class TestScorer(unittest.TestCase):
         out = subprocess.run([sys.executable, str(BENCH / 'score.py'), 'trend'], capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertEqual(out.stdout.count('\n| '), len(runs))  # one row per run after the header
+
+    def test_also_sites_and_history_entries(self):
+        key = {'fixture': 'x', 'profile': 'vibe', 'stacks': ['js-ts'], 'acceptable': [], 'decoys': [], 'flaws': [
+            {'id': 'F1', 'severity': 'HIGH', 'file': 'src/a.ts', 'lines': [10, 12], 'controls': ['ERROR-08'],
+             'also': [{'file': 'config/prod.json', 'lines': [3, 3]}]},
+            {'id': 'F2', 'severity': 'HIGH', 'file': 'src/old.ts', 'lines': [3, 3], 'controls': ['SECRET-02'],
+             'history': True},
+            {'id': 'F3', 'severity': 'HIGH', 'file': 'ci.yml', 'lines': [7, 22], 'controls': ['PIPE-01']}]}
+        r = S.score(key, {'findings': [finding('F-001', 'config/prod.json:3', ['ERROR-08']),
+                                       finding('F-002', 'git history, commit 1a2b3c4: src/old.ts', ['SECRET-02'])]})
+        self.assertEqual(r['credited_to'], {'F1': 'F-001', 'F2': 'F-002'})
+        self.assertEqual((r['unlocated'], r['precision']), ([], 1.0))
+        self.assertEqual((r['outside_profile'], r['found_outside_profile']), (['F3'], []))
+
+    def test_prepare_replays_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / 'app'
+            out = subprocess.run([sys.executable, str(BENCH / 'score.py'), 'prepare', 'js-fleet-logbook', str(dest),
+                                  '--no-framework'], capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            log = subprocess.run(['git', '-C', str(dest), 'log', '--format=%ad %s', '--date=short'],
+                                 capture_output=True, text=True, check=True).stdout.splitlines()
+            self.assertEqual(len(log), 4)
+            self.assertTrue(log[0].startswith('2026-11-20 '))
+            self.assertFalse((dest / 'src' / 'server' / 'paylane.ts').exists())
+            patch = subprocess.run(['git', '-C', str(dest), 'log', '-p'], capture_output=True, text=True,
+                                   check=True).stdout
+            self.assertIn('plk_live_', patch)
+            self.assertEqual(S.giveaways_in(patch), [])
+            status = subprocess.run(['git', '-C', str(dest), 'status', '--porcelain'], capture_output=True,
+                                    text=True, check=True).stdout
+            self.assertEqual(status, '')
 
     def test_one_finding_can_cover_two_flaws(self):
         r = self.run_score(finding('F-001', 'src/a.php:10-12; src/b.php:40', ['INJECT-01', 'TEST-07']))

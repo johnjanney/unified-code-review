@@ -6,7 +6,11 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+### Changed
+- LIGHT.md step 3 briefly became the plain-review request ([D-056](DECISIONS.md#d-056)). Re-runs found fewer issues with it, so it is back to the security and correctness steps ([D-057](DECISIONS.md#d-057)). Results: [real-3.2.1](../benchmarks/results/real-3.2.1.md).
+
 ### Added
+- LIGHT.md step 6: an optional second pass. A second reviewer that has not seen the first one's findings reviews the code again, and the first checks and merges its findings. The `ucr-review` skill runs it with the argument `second-pass` ([D-057](DECISIONS.md#d-057)).
 - Benchmark results [real-3.2.1](../benchmarks/results/real-3.2.1.md): a light and a plain review of a second real repository the owner cleared (not named). The light review found 8 issues and the plain review 14, with 5 shared, at 1.05 times the plain review's tokens. On both real repositories the plain review found more, each review found something the other missed, and a light review cost 1.05 to 1.15 times a plain one.
 
 ## [3.2.1] - 2026-12-09

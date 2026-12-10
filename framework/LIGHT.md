@@ -27,8 +27,19 @@ FRAMEWORK.md instead. Below, `FW` is the framework folder and `OUT` is
    (one `--stack` per stack in use: `wordpress`, `js-ts`, `shopify`, `llm`, `rust-tauri`, `python`).
 2. `python3 FW/tools/catalog.py --profile light --stack S` prints a short index of the
    controls most findings fail. Use it to name controls; do not load `catalog/controls.json`.
-3. Review the repository for security and quality problems, as thoroughly as you would
-   for a real client.
+3. Review the code the way you would without a framework, for security and for
+   correctness.
+   - **Security:** list the entry points (routes, jobs, CLI, webhooks, files the app
+     opens), then trace identity, permission and tenant checks, input handling, queries,
+     file and network access, money and state changes, and secrets, across files. Look
+     at configuration, build and deploy files, and the Git history.
+   - **Correctness:** read the main features as a user would use them. Check that each
+     does what it promises: state that must stay consistent (saved or unsaved, undo,
+     references between records), edits to several items at once, errors and partial
+     failures, retries and restarts, very large or unusual input, and work that could be
+     lost. A finding needs no attacker.
+   - In a large repository, read the hand-written code, and compare modules built from
+     one pattern with each other rather than reading each in full.
 4. Run the searches in `FW/hunt-packs/` for each stack, from the repository root, and
    trace every hit. A hit is a lead, not a finding.
 5. Write the findings to `OUT/findings.json` as a JSON array, one object per defect:
@@ -52,12 +63,22 @@ FRAMEWORK.md instead. Below, `FW` is the framework folder and `OUT` is
      traced).
    - Name every control the defect fails, inside or outside the index. Keep separate
      defects separate, even when they fail the same control.
-6. `python3 FW/tools/ledger.py import-findings OUT/assessment-results.json OUT/findings.json`
+6. **Second pass (only when the user asks for one).** Two independent reviews find more
+   than one: each tends to find real issues the other misses. Start a second reviewer
+   that has not seen your findings: in Claude Code a subagent; in Codex, ask the user to
+   open a new session with this request.
+   Give it the path of this page, the repository, `OUT`, and the stacks, and ask it to
+   follow the Rules and do steps 3 to 5, writing `OUT/findings-2.json` with IDs `S-001`
+   onward. Do not tell it what you found. Then check each of its findings against the
+   code yourself. Drop any that are not real. Where one describes a defect you already
+   have, add its locations to yours. Add the rest to `OUT/findings.json` with new `F-`
+   IDs. Record in the ledger's `limitations` that two passes ran.
+7. `python3 FW/tools/ledger.py import-findings OUT/assessment-results.json OUT/findings.json`
    checks the findings and copies them into the ledger. Then fill the ledger's `scope`
    (`files_reviewed`, `exclusions`, `available_execution`: what ran, and that no install
    scripts ran) and `limitations`. Leave `local_decision` at `LOCAL_REVIEW_INCOMPLETE`.
-7. `python3 FW/tools/validate_results.py OUT/assessment-results.json`, then
+8. `python3 FW/tools/validate_results.py OUT/assessment-results.json`, then
    `python3 FW/tools/ledger.py report OUT/assessment-results.json --out OUT/REPORT.md`.
-8. Tell the user the findings by severity, and that a light review makes no completion
+9. Tell the user the findings by severity, and that a light review makes no completion
    claim: the absence of a finding is not a PASS. Never claim the code is free of
    vulnerabilities.

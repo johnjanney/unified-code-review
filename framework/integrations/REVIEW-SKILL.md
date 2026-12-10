@@ -4,7 +4,8 @@ Arguments: a profile and the stacks in use, for example `vibe wordpress js-ts`. 
 profile, run a `light` review: it records findings and the controls they fail, and makes
 no completion claim. Use `vibe` or `baseline` when the user needs an auditable
 control-by-control record (list profiles with `catalog.py --list`). With no stacks, pick
-them from the repository's languages and frameworks.
+them from the repository's languages and frameworks. Add `second-pass` (for example
+`light second-pass`) to run LIGHT.md's second, independent review pass.
 
 ## Ground rules
 

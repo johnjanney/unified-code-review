@@ -228,7 +228,8 @@ class TestLightProfile(LedgerToolCase):
 
     def test_light_procedure_commands_exist(self):
         text = (h.FW / 'LIGHT.md').read_text(encoding='utf-8')
-        for needed in ('--profile light', 'import-findings', 'validate_results.py', 'report', 'hunt-packs/'):
+        for needed in ('--profile light', 'import-findings', 'validate_results.py', 'report', 'hunt-packs/',
+                       'Correctness', 'findings-2.json', 'has not seen your findings'):
             self.assertIn(needed, text)
 
     def test_light_stacks_match_vibe_hunt_packs(self):

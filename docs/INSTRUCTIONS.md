@@ -103,6 +103,7 @@ The framework supports seven review profiles (defined in `framework/catalog/prof
 1. **Light** (`light`, the default)
    - **Use when:** You want the defects found, at about half the cost of a control-by-control review. The `ucr-review` skill runs it when you name no profile.
    - **Scope:** The agent follows the one-page `$FW/LIGHT.md`: it reviews the code directly, runs the hunt pack for each stack as leads, and records each defect as a finding that names the controls it fails. The ledger needs no control rows. On four benchmark fixtures, a plain review by the same model found every planted flaw that a vibe-code triage found ([D-053](DECISIONS.md#d-053)).
+   - **Second pass:** `/ucr-review light second-pass` asks a second reviewer, which has not seen the first one's findings, to review the code again; the first checks and merges its findings. It costs about twice as much and finds more ([D-057](DECISIONS.md#d-057)).
    - **Result:** no completion claim. The local decision stays `LOCAL_REVIEW_INCOMPLETE`, and the absence of a finding is not a PASS. Choose vibe or baseline when someone needs an auditable record of which controls were checked and how.
 2. **Baseline** (`baseline`)
    - **Use when:** Reviewing a whole repository for the first time, or re-establishing a full picture.

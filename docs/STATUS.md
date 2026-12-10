@@ -43,7 +43,7 @@ Last updated: 2026-12-09 · Current version: v3.2.1 (annotated tag on `main`) ·
 1. **macOS check:** run the tools, hunts, and install on a Mac ([A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
 2. **Interactive kit checks:** the owner opens `/permissions` and `/sandbox` in Claude Code, types `/ucr-review`, and runs an interactive `codex --profile ucr-review` session, on WSL and macOS. The headless WSL runs are done ([A-017](ASSUMPTIONS.md#a-017), [D-049](DECISIONS.md#d-049)).
 3. **Python pack calibration:** the LLM and Rust/Tauri packs were run on owner-designated repositories and fixed. The Python pack waits for the owner to name a Python repository ([A-016](ASSUMPTIONS.md#a-016)).
-4. **What a light review is for:** on two real repositories, a light review found fewer issues than a plain review (18 against 19, and 8 against 14), at 1.05 to 1.15 times its tokens. Each review found issues the other missed ([real-3.2.1](../benchmarks/results/real-3.2.1.md)). The owner decides the next step, for example a plain-review prompt inside LIGHT.md, or a second review pass.
+4. **Measure the second pass:** LIGHT.md keeps the security and correctness steps and gains an optional second pass ([D-057](DECISIONS.md#d-057)). Two separate light runs together found 15 of a plain review's 19 issues, against 12 and 7 alone ([real-3.2.1](../benchmarks/results/real-3.2.1.md)). A two-pass light review has not yet run as one review.
 5. **First real use of Tier 2 tools and the performance profile:** none has run on real code. osv-scanner, semgrep, bandit, pip-audit, and WPScan are not installed here; gitleaks 8.30.1 ran on a throwaway repository.
 
 ## Blocked

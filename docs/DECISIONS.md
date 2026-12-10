@@ -659,3 +659,14 @@ This file is an append-only log of significant decisions made by the coding agen
 - Decision: LIGHT.md step 3 is the plain-review request, with no checklist. This supersedes the wording of step 3 in [D-055](#d-055). The other steps stay: the control index, the hunt packs as leads, the findings file, the ledger, validation, and the report. FRAMEWORK.md's description of light review says the same.
 - Consequences: Light re-runs on both real repositories measure the change against the existing plain runs.
 - Related: [D-053](#d-053), [D-054](#d-054), [D-055](#d-055).
+
+<a id="d-057"></a>
+## D-057 — Back to the security and correctness steps, with an optional second pass
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner (chose to return to D-055 and add the second pass), implemented by Claude Code (Opus 5.5)
+- Context: With the plain-review request ([D-056](#d-056)), light reviews of two real repositories found fewer issues than with the D-055 steps (12 against 18, and 7 against 8), and fewer of the plain reviews' issues. Every run found real issues that no other run found ([real-3.2.1](../benchmarks/results/real-3.2.1.md)). On the first repository, the two most recent light runs together found 15 of the plain review's 19 issues, against 12 and 7 for each run alone.
+- Decision:
+  - LIGHT.md step 3 returns to the D-055 wording (security and correctness). This supersedes D-056.
+  - New LIGHT.md step 6, used only when the user asks: a second reviewer that has not seen the first one's findings does steps 3 to 5 and writes `findings-2.json`. The first reviewer checks each of its findings against the code, drops those that are not real, merges duplicates, adds the rest, and records in the ledger's limitations that two passes ran. In the `ucr-review` skill, the argument `second-pass` turns it on.
+- Consequences: A two-pass light review costs about twice as much. Whether it finds more than one pass, as the combined earlier runs suggest, has not yet been measured as a single review.
+- Related: [D-053](#d-053), [D-054](#d-054), [D-055](#d-055), [D-056](#d-056).

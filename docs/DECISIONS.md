@@ -641,3 +641,12 @@ This file is an append-only log of significant decisions made by the coding agen
   - `ledger.py import-findings LEDGER FILE` checks a findings file with the validator's finding rules and copies it into the ledger, so the reviewer does not write a script to build the ledger.
 - Consequences: LIGHT.md repeats the safety rules from FRAMEWORK.md; a test keeps the key ones in all three files. LIGHT.md carries the framework version stamp.
 - Related: [D-053](#d-053).
+
+<a id="d-055"></a>
+## D-055 — A light review also looks for correctness defects
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner (chose to widen LIGHT.md step 3 and re-run), implemented by Claude Code (Opus 5.5)
+- Context: On a real repository, a light review found the plain review's security and configuration issues, but only one of its correctness defects. The plain review found thirteen more findings, most of them functional bugs. LIGHT.md's third step listed only security trace points, and the light reviewer read much less code ([variance-3.2.0](../benchmarks/results/variance-3.2.0.md)).
+- Decision: LIGHT.md step 3 has two parts. Security keeps the earlier trace points. Correctness asks the reviewer to read the main features as a user would, and check that state stays consistent, multi-item edits, errors and partial failures, retries and restarts, large or unusual input, and work that could be lost. FRAMEWORK.md's description of light says the same in one clause.
+- Consequences: Light reviews may cost more and report more LOW and MEDIUM findings. A re-run on the same repository measures the change.
+- Related: [D-053](#d-053), [D-054](#d-054).

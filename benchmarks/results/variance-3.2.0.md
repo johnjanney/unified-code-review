@@ -57,19 +57,45 @@ Neither review reported anything at CRITICAL or HIGH.
   surface, the light reviewer stopped after those, while the plain reviewer went on to
   look for functional bugs.
 
+## Re-run with correctness in LIGHT.md
+
+After these results, LIGHT.md's third step gained a correctness part
+([D-055](../../docs/DECISIONS.md#d-055)): read the main features as a user would, and check
+consistent state, multi-item edits, partial failures, restarts, unusual input, and lost
+work. A new light review ran on a fresh clone of the same repository.
+
+| Run | Findings (MEDIUM / LOW / INFO) | Plain review's 19 findings also found | Tokens | Minutes | Repository code in context |
+|---|---|---|---|---|---|
+| Light, before D-055 | 9 (0 / 9 / 0) | 6 | 159,934 | 4.8 | about 40k |
+| Light, after D-055 | 18 (1 / 16 / 1) | 12 | 210,905 | 6.7 | about 67k |
+| Plain | 19 (6 / 12 / 1) | — | 183,642 | 6.3 | about 65k |
+
+- **Coverage:** the new light review found twelve of the plain review's nineteen findings,
+  up from six. Its four findings the plain review lacked are all correctness defects;
+  the maintainer checked one against the code and it is real. Seven of the plain review's
+  findings are still missing. Five are correctness or robustness defects, one is a
+  missing guard against closing with unsaved work, and one is the save dialog's
+  untrusted default name.
+- **Severity:** the light review rated one finding MEDIUM; the plain review rated six.
+- **Cost:** the new light review read as much code as the plain review, and cost 1.15
+  times as much.
+
 ## What this shows
 
 - On the invented fixture, light reviews cost a little more than plain reviews, by less
   than the variation between two runs of the same review.
-- On real code, the light review found the security and configuration issues the plain
-  review found, but far fewer of its correctness defects. A light review as LIGHT.md
-  describes it is a security-first review, while a plain request for "security and
-  quality problems" also gets a correctness review.
+- On real code, a light review that looks only for security defects misses most of the
+  correctness defects a plain review finds. Asking for correctness as well (D-055)
+  doubled its coverage of the plain review's findings, at about the plain review's
+  cost.
+- With D-055, a light review costs about what a plain review does, plus about 11k tokens
+  of framework text. What it adds is the safety rules, findings mapped to controls, a
+  validated ledger, and a report.
 
 ## Limits
 
-- Two runs per condition on one fixture, and one run per condition on one real
-  repository.
+- Two runs per condition on one fixture. One plain run and two light runs (before and
+  after D-055) on one real repository.
 - No answer key for the real repository. Only some of the disagreements were checked
   against the code.
 - The reviewers received this repository's `AGENTS.md` through the session

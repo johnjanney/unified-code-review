@@ -27,12 +27,19 @@ FRAMEWORK.md instead. Below, `FW` is the framework folder and `OUT` is
    (one `--stack` per stack in use: `wordpress`, `js-ts`, `shopify`, `llm`, `rust-tauri`, `python`).
 2. `python3 FW/tools/catalog.py --profile light --stack S` prints a short index of the
    controls most findings fail. Use it to name controls; do not load `catalog/controls.json`.
-3. Review the code the way you would without a framework. List the entry points (routes,
-   jobs, CLI, webhooks), then trace identity, permission and tenant checks, input
-   handling, queries, file and network access, money and state changes, and secrets,
-   across files. Look at configuration, build and deploy files, and the Git history. In a
-   large repository, read the hand-written code, and compare modules built from one
-   pattern with each other rather than reading each in full.
+3. Review the code the way you would without a framework, for security and for
+   correctness.
+   - **Security:** list the entry points (routes, jobs, CLI, webhooks, files the app
+     opens), then trace identity, permission and tenant checks, input handling, queries,
+     file and network access, money and state changes, and secrets, across files. Look
+     at configuration, build and deploy files, and the Git history.
+   - **Correctness:** read the main features as a user would use them. Check that each
+     does what it promises: state that must stay consistent (saved or unsaved, undo,
+     references between records), edits to several items at once, errors and partial
+     failures, retries and restarts, very large or unusual input, and work that could be
+     lost. A finding needs no attacker.
+   - In a large repository, read the hand-written code, and compare modules built from
+     one pattern with each other rather than reading each in full.
 4. Run the searches in `FW/hunt-packs/` for each stack, from the repository root, and
    trace every hit. A hit is a lead, not a finding.
 5. Write the findings to `OUT/findings.json` as a JSON array, one object per defect:

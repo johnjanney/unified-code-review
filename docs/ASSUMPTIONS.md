@@ -184,4 +184,4 @@ This file records every place where the coding agent proceeded on an assumption 
 - Gap: The brief does not say how closely benchmark results must reflect reviews of real repositories.
 - Assumption: Benchmark results are used to compare framework releases with each other, not as a claim about how much a review finds in real code. Reviewers know the fixtures are deliberately vulnerable (every file carries a banner), the fixtures are small, and one run per release is a sample of one; any of these can raise or lower recall and false alarms compared with real code.
 - Impact if wrong: If the owner wants an absolute measure, the fixtures would need to be larger, unlabeled in the reviewed copy, and run several times per release.
-- Resolve via: Owner review of the first results ([D-047](DECISIONS.md#d-047)).
+- Resolve via: Owner review of the first results ([D-047](DECISIONS.md#d-047)) · Resolution: 2026-12-09, partly addressed. The owner chose larger fixtures and review copies without the banner ([D-048](DECISIONS.md#d-048)). Scores stay indicative: one run per fixture, invented code.

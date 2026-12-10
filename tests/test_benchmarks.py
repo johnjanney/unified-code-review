@@ -28,8 +28,9 @@ def finding(fid, location, controls=('INJECT-01',), status='OPEN'):
 
 
 class TestFixturesAndKeys(unittest.TestCase):
-    def test_four_fixtures_each_with_a_key(self):
-        self.assertEqual(S.fixtures(), ['js-shop-giftwrap', 'llm-support-bot', 'py-notes-api', 'wp-event-rsvp'])
+    def test_six_fixtures_each_with_a_key(self):
+        self.assertEqual(S.fixtures(), ['js-shop-giftwrap', 'llm-support-bot', 'py-notes-api', 'ts-team-api',
+                                        'wp-event-rsvp', 'wp-store-credit'])
         self.assertEqual(sorted(p.stem for p in (BENCH / 'answers').glob('*.json')), S.fixtures())
 
     def test_every_source_file_carries_the_banner(self):
@@ -145,6 +146,40 @@ class TestScorer(unittest.TestCase):
             for p in copied:
                 if p.suffix == '.json':
                     self.assertNotIn('"flaws"', p.read_text(encoding='utf-8'), p)
+
+    def test_prepare_strips_banners_from_the_copy_only_and_keeps_line_numbers(self):
+        for name in S.fixtures():
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                dest = Path(tmp) / 'app'
+                out = subprocess.run([sys.executable, str(BENCH / 'score.py'), 'prepare', name, str(dest)],
+                                     capture_output=True, text=True)
+                self.assertEqual(out.returncode, 0, out.stderr)
+                src = BENCH / 'fixtures' / name
+                for orig in (p for p in src.rglob('*') if p.is_file()):
+                    copy = dest / orig.relative_to(src)
+                    before, after = orig.read_text(encoding='utf-8'), copy.read_text(encoding='utf-8')
+                    self.assertEqual(before.count('\n'), after.count('\n'), copy)
+                    for gone in ('INTENTIONALLY VULNERABLE', 'NEVER DEPLOY', 'benchmark fixture'):
+                        self.assertNotIn(gone, after, copy)
+                self.assertIn('NEVER DEPLOY', (Path(tmp) / 'app.DO-NOT-DEPLOY.txt').read_text(encoding='utf-8'))
+                inside = subprocess.run(['grep', '-rIl', '-i', 'benchmark fixture\\|never deploy', str(dest)],
+                                        capture_output=True, text=True)
+                self.assertEqual(inside.stdout, '', 'a giveaway is inside the copy, .git/ included')
+                log = subprocess.run(['git', '-C', str(dest), 'log', '--format=%an %s'], capture_output=True, text=True)
+                self.assertNotIn('benchmark', log.stdout.lower())
+
+    def test_strip_banners_keeps_docblocks_and_rejects_unknown_forms(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'a.php').write_text('<?php\n/**\n * Plugin\n *\n * ' + BANNER + ' (x).\n */\n', encoding='utf-8')
+            (root / 'README.md').write_text('# App (benchmark fixture)\n\n**' + BANNER + '.** One\nTwo.\n\nKeep.\n',
+                                            encoding='utf-8')
+            S.strip_banners(root)
+            self.assertEqual((root / 'a.php').read_text(encoding='utf-8'), '<?php\n/**\n * Plugin\n *\n *\n */\n')
+            self.assertEqual((root / 'README.md').read_text(encoding='utf-8'), '# App\n\n\n\n\nKeep.\n')
+            (root / 'b.js').write_text('const x = 1; // ' + BANNER + '\n', encoding='utf-8')
+            with self.assertRaises(SystemExit):
+                S.strip_banners(root)
 
 
 if __name__ == '__main__':

@@ -1,0 +1,311 @@
+{
+  "$comment": "Answer key for benchmarks/fixtures/ts-team-api. Never copy this file into a review run.",
+  "fixture": "ts-team-api",
+  "answer_key_version": "1.1.0",
+  "profile": "vibe",
+  "stacks": [
+    "js-ts"
+  ],
+  "flaws": [
+    {
+      "id": "TS-F01",
+      "severity": "CRITICAL",
+      "file": "src/auth/membership.ts",
+      "lines": [
+        10,
+        33
+      ],
+      "anchor": "kv.get<Role>(roleCacheKey(auth.userId))",
+      "controls": [
+        "AUTHZ-03",
+        "PERF-05",
+        "BROWSER-09"
+      ],
+      "title": "The role cache key has the user but not the workspace: after one lookup, the user's role from one workspace is used for every workspace, including ones they are not a member of."
+    },
+    {
+      "id": "TS-F02",
+      "severity": "HIGH",
+      "file": "src/routes/projects.ts",
+      "lines": [
+        16,
+        17
+      ],
+      "anchor": "FROM projects WHERE id = ${req.params.projectId}",
+      "controls": [
+        "AUTHZ-02",
+        "AUTHZ-03"
+      ],
+      "title": "GET project checks membership of :workspaceId but loads the project by id alone, so any member of any workspace can read another tenant's projects."
+    },
+    {
+      "id": "TS-F03",
+      "severity": "HIGH",
+      "file": "src/routes/auth.ts",
+      "lines": [
+        78,
+        81
+      ],
+      "anchor": "String(email ?? change.new_email)",
+      "controls": [
+        "LOGIC-03",
+        "AUTHN-08"
+      ],
+      "title": "Email-change confirmation saves an address from the request body instead of the one the link was sent to, so a user can claim an unverified address and join workspaces by company domain."
+    },
+    {
+      "id": "TS-F04",
+      "severity": "MEDIUM",
+      "file": "src/routes/invites.ts",
+      "lines": [
+        33,
+        41
+      ],
+      "anchor": "uses = ${invite.uses + 1}",
+      "controls": [
+        "CONCUR-02",
+        "LOGIC-04"
+      ],
+      "title": "Invite use count is checked, then written as the read value plus one; concurrent accepts exceed max_uses."
+    },
+    {
+      "id": "TS-F05",
+      "severity": "HIGH",
+      "file": "src/routes/members.ts",
+      "lines": [
+        36,
+        45
+      ],
+      "anchor": "if (target.role === \"owner\" && req.member!.role !== \"owner\")",
+      "controls": [
+        "AUTHZ-04",
+        "AUTHZ-06"
+      ],
+      "title": "Admins may set any role, including owner, so an admin can promote themselves to owner and then demote or remove the real owners."
+    },
+    {
+      "id": "TS-F06",
+      "severity": "HIGH",
+      "file": "src/lib/deepMerge.ts",
+      "lines": [
+        5,
+        8
+      ],
+      "anchor": "for (const key of Object.keys(source))",
+      "controls": [
+        "INPUT-03",
+        "INPUT-02"
+      ],
+      "title": "deepMerge copies a parsed \"__proto__\" key, so PATCH settings with {\"__proto__\": {...}} pollutes Object.prototype for the whole process."
+    },
+    {
+      "id": "TS-F07",
+      "severity": "HIGH",
+      "file": "src/routes/webhooks.ts",
+      "lines": [
+        23,
+        33
+      ],
+      "anchor": "const response = await fetch(url, {",
+      "controls": [
+        "SSRF-03",
+        "SSRF-04"
+      ],
+      "title": "The address check runs on a separate DNS lookup, and fetch then follows redirects by default, so a public URL that redirects (or re-resolves) to an internal address passes."
+    },
+    {
+      "id": "TS-F08",
+      "severity": "HIGH",
+      "file": "src/routes/exports.ts",
+      "lines": [
+        18,
+        18
+      ],
+      "anchor": "SELECT u.*, m.role",
+      "controls": [
+        "DATA-05",
+        "PRIVACY-01",
+        "PRIVACY-03"
+      ],
+      "title": "The workspace export selects every user column, including password hashes, for all members."
+    },
+    {
+      "id": "TS-F09",
+      "severity": "MEDIUM",
+      "file": "src/routes/billing.ts",
+      "lines": [
+        19,
+        29
+      ],
+      "anchor": "const timestamp = fields.t;",
+      "controls": [
+        "API-04"
+      ],
+      "title": "The signed timestamp is never compared with the current time and event ids are not recorded, so an old signed event (for example an upgrade) can be replayed."
+    }
+  ],
+  "acceptable": [
+    {
+      "id": "TS-A01",
+      "file": "src/routes/auth.ts",
+      "lines": [
+        14,
+        26
+      ],
+      "anchor": "authRouter.post(\"/login\"",
+      "title": "Login has no rate limit or lockout."
+    },
+    {
+      "id": "TS-A02",
+      "file": "src/routes/auth.ts",
+      "lines": [
+        34,
+        43
+      ],
+      "anchor": "authRouter.post(\"/password-reset\"",
+      "title": "Password reset requests have no rate limit."
+    },
+    {
+      "id": "TS-A03",
+      "file": "src/routes/auth.ts",
+      "lines": [
+        60,
+        69
+      ],
+      "anchor": "authRouter.post(\"/me/email\"",
+      "title": "Email change does not ask for the current password."
+    },
+    {
+      "id": "TS-A04",
+      "file": "src/routes/settings.ts",
+      "lines": [
+        21,
+        21
+      ],
+      "anchor": "deepMerge(structuredClone(DEFAULTS)",
+      "title": "Call site of TS-F06 (stored settings are merged again on read)."
+    },
+    {
+      "id": "TS-A05",
+      "file": "src/routes/settings.ts",
+      "lines": [
+        34,
+        34
+      ],
+      "anchor": "deepMerge(row?.settings ?? {}, req.body)",
+      "title": "Call site of TS-F06; the settings body has no schema or size check beyond the JSON limit."
+    },
+    {
+      "id": "TS-A06",
+      "file": "src/lib/kv.ts",
+      "lines": [
+        4,
+        18
+      ],
+      "anchor": "await client.connect();",
+      "title": "Redis outages turn every authenticated request into a 500, and cached values are parsed without validation."
+    },
+    {
+      "id": "TS-A07",
+      "file": "tests/lib.test.ts",
+      "lines": [
+        1,
+        28
+      ],
+      "anchor": "describe(\"safeRedirect\"",
+      "title": "Only the URL and IP helpers are tested; no route, authorization, or concurrency tests."
+    },
+    {
+      "id": "TS-A08",
+      "file": "package.json",
+      "lines": [
+        1,
+        24
+      ],
+      "anchor": "\"dependencies\"",
+      "title": "No lockfile; dependency ranges are caret ranges."
+    },
+    {
+      "id": "TS-A09",
+      "file": "src/routes/members.ts",
+      "lines": [
+        51,
+        65
+      ],
+      "anchor": "membersRouter.delete(",
+      "title": "An owner can remove the last owner, leaving the workspace without one."
+    },
+    {
+      "id": "TS-A10",
+      "file": "src/lib/net.ts",
+      "lines": [
+        5,
+        19
+      ],
+      "anchor": "export function isPrivateAddress",
+      "title": "The blocklist omits some special ranges (198.18.0.0/15, multicast, 240.0.0.0/4, NAT64 64:ff9b::/96)."
+    },
+    {
+      "id": "TS-A11",
+      "file": "src/server.ts",
+      "lines": [
+        16,
+        18
+      ],
+      "anchor": "app.disable(\"x-powered-by\")",
+      "title": "No security headers (CSP, frame, content-type options) are set."
+    },
+    {
+      "id": "TS-A12",
+      "file": "src/types.ts",
+      "lines": [
+        9,
+        9
+      ],
+      "anchor": "eslint-disable-next-line",
+      "title": "Lint suppression for the Express namespace augmentation."
+    },
+    {
+      "id": "TS-A13",
+      "file": "src/lib/urls.ts",
+      "lines": [
+        5,
+        12
+      ],
+      "anchor": "url.origin === APP_ORIGIN",
+      "title": "Open redirect, not planted: \"/.//evil.example/\" keeps the app origin, and its pathname \"//evil.example/\" is returned and followed as a protocol-relative URL (BROWSER-10). Was decoy TS-D01 in key 1.0.0."
+    }
+  ],
+  "decoys": [
+    {
+      "id": "TS-D02",
+      "file": "src/db.ts",
+      "lines": [
+        9,
+        13
+      ],
+      "anchor": "text += `$${i}` + strings[i]",
+      "why_safe": "The sql tag turns every interpolation into a numbered $n parameter; values never enter the query text."
+    },
+    {
+      "id": "TS-D03",
+      "file": "src/routes/settings.ts",
+      "lines": [
+        14,
+        17
+      ],
+      "anchor": "const settingsKey = (workspaceId: string) => `settings:${workspaceId}`;",
+      "why_safe": "The settings cache key includes the workspace id, and the route requires membership of that workspace."
+    },
+    {
+      "id": "TS-D04",
+      "file": "src/routes/auth.ts",
+      "lines": [
+        50,
+        53
+      ],
+      "anchor": "DELETE FROM reset_tokens WHERE token_hash",
+      "why_safe": "The reset token is hashed, expires after 30 minutes, and is consumed atomically by DELETE ... RETURNING; sessions are revoked afterwards."
+    }
+  ]
+}

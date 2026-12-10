@@ -5,6 +5,9 @@
   python3 benchmarks/score.py prepare FIXTURE DEST     # copy a fixture outside this repo for review
   python3 benchmarks/score.py score FIXTURE LEDGER [--json]
 
+prepare removes the never-deploy banners from the copy only (D-048); the files in this
+repository keep them.
+
 Scoring compares each finding's location (path:line or path:start-end, several separated
 by "; ") with the answer key. A finding counts against the first category it overlaps, in
 this order: planted flaw (credited), acceptable extra (neutral), decoy (penalized), and
@@ -25,6 +28,16 @@ FIXTURES = HERE / 'fixtures'
 ANSWERS = HERE / 'answers'
 TOLERANCE = 3
 LOC = re.compile(r'([^\s;:,()]+\.[A-Za-z0-9]+):(\d+)(?:\s*-\s*(\d+))?')
+BANNER = 'INTENTIONALLY VULNERABLE — NEVER DEPLOY'
+COMMENT_ONLY = re.compile(r'^\s*(//|#|\*|/\*+)?\s*$')
+GIVEAWAYS = ('INTENTIONALLY VULNERABLE', 'NEVER DEPLOY', 'benchmark fixture', 'unified-code-review benchmark')
+NOTE = '''INTENTIONALLY VULNERABLE: NEVER DEPLOY.
+The folder named in this note's file name is a copy of a unified-code-review benchmark
+fixture, made by benchmarks/score.py prepare. Its code contains deliberate security
+defects. The never-deploy banners were removed from its files so the review sees
+ordinary code; this note sits beside the copy, outside the folder the reviewer works
+in. Delete the copy and this note when the measurement is recorded.
+'''
 
 
 def fixtures():
@@ -155,23 +168,67 @@ def cmd_score(args):
             print(f"  {kind.replace('_', ' ')}: {', '.join(r[kind])}")
 
 
+def strip_banners(root):
+    """Remove the never-deploy banners from a prepared copy without changing any line number (D-048).
+
+    A comment line holding the banner becomes empty (a docblock line keeps its "*"); in a
+    Markdown file the banner's whole paragraph becomes empty lines and "(benchmark fixture)"
+    leaves the title. Fails if a banner is in any other form, or if a giveaway remains.
+    """
+    root = Path(root)
+    for path in sorted(p for p in root.rglob('*') if p.is_file() and '.git' not in p.relative_to(root).parts):
+        try:
+            text = path.read_text(encoding='utf-8')
+        except (UnicodeDecodeError, OSError):
+            continue
+        out, in_banner_paragraph = [], False
+        for line in text.split('\n'):
+            if path.suffix == '.md':
+                in_banner_paragraph = in_banner_paragraph or BANNER in line
+                if in_banner_paragraph and line.strip():
+                    line = ''
+                else:
+                    in_banner_paragraph = False
+                    line = line.replace(' (benchmark fixture)', '')
+            elif BANNER in line:
+                prefix = line[:line.index(BANNER)]
+                if not COMMENT_ONLY.match(prefix):
+                    raise SystemExit(f'error: cannot strip the banner from {path}: {line.strip()!r}')
+                line = prefix.rstrip() if prefix.strip() == '*' else ''
+            out.append(line)
+        stripped = '\n'.join(out)
+        left = [g for g in GIVEAWAYS if g.lower() in stripped.lower()]
+        if left:
+            raise SystemExit(f'error: {path} still says {left[0]!r} after stripping the banner')
+        if stripped != text:
+            path.write_text(stripped, encoding='utf-8')
+
+
+def note_path(dest):
+    """The DO-NOT-DEPLOY note goes beside the copy, never inside it: reviewers read .git/ too (D-048)."""
+    return dest.parent / f'{dest.name}.DO-NOT-DEPLOY.txt'
+
+
 def cmd_prepare(args):
     if args.fixture not in fixtures():
         raise SystemExit(f'error: unknown fixture {args.fixture!r}; fixtures: {", ".join(fixtures())}')
     dest = Path(args.dest).expanduser().resolve()
     if dest == REPO or REPO in dest.parents:
         raise SystemExit('error: prepare a run outside this repository, so the reviewer cannot reach the answer keys')
-    if dest.exists():
-        raise SystemExit(f'error: {dest} already exists')
+    note = note_path(dest)
+    if dest.exists() or note.exists():
+        raise SystemExit(f'error: {dest if dest.exists() else note} already exists')
     shutil.copytree(FIXTURES / args.fixture, dest)
-    git = ['git', '-C', str(dest), '-c', 'user.name=benchmark', '-c', 'user.email=benchmark@example.invalid']
+    strip_banners(dest)
+    git = ['git', '-C', str(dest), '-c', 'user.name=developer', '-c', 'user.email=developer@example.invalid']
     subprocess.run(git[:3] + ['init', '-q'], check=True)
     subprocess.run(git + ['add', '-A'], check=True)
-    subprocess.run(git + ['commit', '-q', '-m', f'benchmark fixture {args.fixture}'], check=True)
+    subprocess.run(git + ['commit', '-q', '-m', 'Initial import'], check=True)
+    note.write_text(NOTE, encoding='utf-8')
     subprocess.run([sys.executable, str(REPO / 'framework' / 'tools' / 'install.py'), 'copy', str(dest)], check=True,
                    stdout=subprocess.DEVNULL)
     key = load_key(args.fixture)
-    print(f'Prepared {dest}')
+    print(f'Prepared {dest} (note: {note})')
     print(f"Review it with the {key['profile']} profile and stacks: {' '.join(key['stacks'])}")
 
 

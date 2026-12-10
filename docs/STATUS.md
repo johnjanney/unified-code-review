@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-09 · Current version: v3.1.0 (annotated tag on `main`) · Branch: `main`
+Last updated: 2026-12-09 · Current version: v3.1.0 (annotated tag on `main`), plus unreleased PATCH work · Branch: `main`
 
 ## Summary
 
@@ -11,7 +11,8 @@ Last updated: 2026-12-09 · Current version: v3.1.0 (annotated tag on `main`) ·
   - Performance controls PERF-09–PERF-15 and the opt-in `performance` profile with `framework/PERFORMANCE.md` and per-profile `gate` ([R-17](PROJECT-UPDATE-BRIEF.md#r-17--expand-performance-coverage-v310--f-11), [D-043](DECISIONS.md#d-043), [D-046](DECISIONS.md#d-046)).
   - Benchmark of four deliberately vulnerable sample apps with answer keys and `benchmarks/score.py` ([R-18](PROJECT-UPDATE-BRIEF.md#r-18--benchmark-corpus-v310), [D-042](DECISIONS.md#d-042), [D-047](DECISIONS.md#d-047)).
   - Four hunt-pack fixes the benchmark exposed (LLM-03, LLM-04, LLM-06, JS-05).
-- Next: macOS check, running the kits in both agents, harder benchmark fixtures.
+- Unreleased (PATCH): two larger benchmark fixtures, `wp-store-credit` and `ts-team-api`, and review copies without the banner ([D-048](DECISIONS.md#d-048)). Results are in `benchmarks/results/v3.1.0-hard.md`.
+- Next: macOS check, then running the kits in both agents.
 
 ## Current release contents
 
@@ -23,7 +24,7 @@ Last updated: 2026-12-09 · Current version: v3.1.0 (annotated tag on `main`) ·
 - **Tools:** 5 in `framework/tools/`: `validate_results.py`, `catalog.py`, `ledger.py`, `build.py`, `install.py`; plus `benchmarks/score.py` (maintainer-only).
 - **Framework documents:** `FRAMEWORK.md`, `REVIEW-REQUEST.md`, `CONTROLS.md` (generated), `SCANNERS.md`, `PERFORMANCE.md`.
 - **Agent kits:** 2 (Claude Code, Codex) in `framework/integrations/`.
-- **Tests:** 156 (`python3 -m unittest discover -s tests`).
+- **Tests:** 158 (`python3 -m unittest discover -s tests`).
 - **Schemas:** catalog 3.0, ledger 3.0, profiles 2.0 (optional `gate` field added), framework 3.1.0. JSON Schema documents are in `framework/schemas/`.
 
 ## In progress
@@ -35,7 +36,7 @@ Last updated: 2026-12-09 · Current version: v3.1.0 (annotated tag on `main`) ·
 1. **macOS check:** run the tools, hunts, and install on a Mac ([A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
 2. **Run the kits in Claude Code and Codex** on WSL and macOS, checking `/permissions` and `/sandbox` ([A-017](ASSUMPTIONS.md#a-017)).
 3. **First real review per new stack:** calibrate the LLM, Rust/Tauri, and Python packs on real code when the owner designates a repository ([A-016](ASSUMPTIONS.md#a-016)).
-4. **Harder benchmark fixtures:** subtler flaws (multi-step logic, flaws split across files), and the question of reviewing copies without the "never deploy" banner ([A-019](ASSUMPTIONS.md#a-019)).
+4. **Make the benchmark discriminate:** the larger fixtures were still found 9 of 9, blind. Options include several runs per release, tracking precision and key errors over time, or real-world-sized fixtures ([A-019](ASSUMPTIONS.md#a-019)).
 5. **First real use of Tier 2 tools and the performance profile:** none has run on real code. osv-scanner, semgrep, bandit, pip-audit, and WPScan are not installed here; gitleaks 8.30.1 ran on a throwaway repository.
 
 ## Blocked
@@ -48,7 +49,7 @@ Last updated: 2026-12-09 · Current version: v3.1.0 (annotated tag on `main`) ·
 - **Agent kits:**
   - In Codex, limiting writes to `review-output/` is an instruction in the skill, not a sandbox rule.
   - In Claude Code, deny rules match command text and can be evaded; the sandbox is the real barrier ([D-038](DECISIONS.md#d-038)).
-- **Benchmark:** scores are indicative only. All four fixtures scored 100% recall, so they cannot yet show differences between releases ([A-019](ASSUMPTIONS.md#a-019)).
+- **Benchmark:** scores are indicative only. All six fixtures scored 100% recall, including the two larger ones reviewed blind, so recall cannot yet show differences between releases ([A-019](ASSUMPTIONS.md#a-019)).
 - **Resolved in 3.0.0:**
   - Validator V5 (finding links) and V6 (profile-sized ledgers).
   - V7: `package-validation.json` was removed, and the counts are now generated in `catalog/stats.json`.
@@ -63,7 +64,7 @@ Last updated: 2026-12-09 · Current version: v3.1.0 (annotated tag on `main`) ·
 
 ## Verification state
 
-- **Tests:** 156 passing on Python 3.10.12, WSL (2026-12-09); hunt-pack tests use GNU grep 3.7.
+- **Tests:** 158 passing on Python 3.10.12, WSL (2026-12-09); hunt-pack tests use GNU grep 3.7.
 - **Compatibility:**
   - The real 2.1.0 triage ledger converts with `ledger.py upgrade` to a valid schema 3.0 ledger (71 profile rows plus 4 reviewed outside the profile).
   - Other 2.x ledgers are refused, with a pointer to the converter.
@@ -82,8 +83,11 @@ Last updated: 2026-12-09 · Current version: v3.1.0 (annotated tag on `main`) ·
 - **INSTRUCTIONS.md walkthrough (2026-12-09, v3.1.0):** pointer, copy, check, `kit claude --no-settings`, `kit claude --advisories`, `kit codex`, catalog and ledger init/next/progress/validate/report for the performance and vibe profiles, fingerprint, and `benchmarks/score.py list` ran on WSL in a throwaway repository and home folder.
 - **Platforms:** WSL/Linux ✓; macOS ✗ (not tested; see [A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014)).
 - **Benchmark:** first run recorded in `benchmarks/results/v3.1.0.md`: fresh reviewers found 31 of 31 planted flaws and reported no decoys; precision 1.0 under answer key 1.1.0.
+  - Larger fixtures (`benchmarks/results/v3.1.0-hard.md`): the blind runs found 9 of 9 flaws in each. Precision was 1.0 under key 1.1.0 (0.818 and 1.0 under key 1.0.0), with no false alarms. Three decoys were wrong and are fixed in key 1.1.0; one was a real open redirect that was never planted.
 
 ## Recent changes
+
+- **Unreleased:** larger benchmark fixtures, banner-free review copies, and their results ([D-048](DECISIONS.md#d-048)).
 
 - **[3.1.0] (2026-12-09):** Tier 2 scanner pack and `LOCAL_TOOL` evidence, kit `--advisories` and `--no-settings`, performance controls and opt-in profile, benchmark and first measurement, four hunt-pack fixes.
 - **[3.0.0] (2026-12-09):** restructure and central install, generated catalog views, evidence modes, ledger schema 3 with the P0+P1 gate and V5, the 2.x converter, and Claude Code and Codex kits.

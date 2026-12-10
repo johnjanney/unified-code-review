@@ -1,0 +1,1600 @@
+{
+  "schema_version": "3.0",
+  "framework_version": "3.1.0",
+  "catalog_version": "3.0",
+  "scope": {
+    "repository": "store-credit",
+    "commit": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81",
+    "assessed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81",
+    "working_tree_fingerprint": null,
+    "profile": "vibe",
+    "stacks": [
+      "wordpress"
+    ],
+    "started_at": "2026-12-10T02:04:19+00:00",
+    "finished_at": "2026-12-10T02:10:31+00:00",
+    "files_reviewed": [
+      "store-credit.php",
+      "uninstall.php",
+      "README.md",
+      "AGENTS.md (managed pointer block only)",
+      "includes/class-wsc-account.php",
+      "includes/class-wsc-admin-report.php",
+      "includes/class-wsc-checkout.php",
+      "includes/class-wsc-codes.php",
+      "includes/class-wsc-cron.php",
+      "includes/class-wsc-emails.php",
+      "includes/class-wsc-plugin.php",
+      "includes/class-wsc-pos-webhook.php",
+      "includes/class-wsc-purchase.php",
+      "includes/class-wsc-refunds.php",
+      "includes/class-wsc-repository.php",
+      "includes/class-wsc-rest.php",
+      "includes/class-wsc-transfer.php",
+      "templates/myaccount-credit.php",
+      "assets/js/wsc-checkout.js",
+      "tests/test-transfer.php"
+    ],
+    "exclusions": [
+      "docs/code-assurance/ (the review framework copy, not plugin code)",
+      "WordPress core and WooCommerce source (not in the repository); WooCommerce hook behaviour relied on is marked LIKELY"
+    ],
+    "available_execution": [
+      "Read-only inspection with grep, find, sed, cat, git, and python3 (ledger tools) inside the repository directory only.",
+      "No repository code was executed: PHP execution and the WordPress test suite were not permitted for this run; tests/test-transfer.php was read, not run.",
+      "No install or lifecycle scripts run; no network access; Tier 2 scanners off.",
+      "Hunt-pack output saved to review-output/run-1/hunt-output.txt."
+    ],
+    "branch": "master"
+  },
+  "local_decision": "LOCAL_REVIEW_INCOMPLETE",
+  "external_decision": "EXTERNAL_EVIDENCE_INCOMPLETE",
+  "limitations": [
+    "Vibe-code triage only (63 controls); not a baseline review.",
+    "No local tests or runtime: controls requiring LOCAL_TEST are NOT_TESTED, and findings are supported by source traces only.",
+    "WooCommerce and WordPress source not available; hook-order and gateway behaviour relied on in F-006, F-008, and the refunds nonce suppression are Not established by available evidence locally.",
+    "Deployment settings (POS options, object cache) unknown; F-010 and F-013 depend on them.",
+    "No current vulnerability intelligence for WordPress/WooCommerce versions."
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Credit transfer accepts negative amounts, moving credit from the recipient to the sender or minting it",
+      "controls": [
+        "INPUT-01",
+        "LOGIC-02",
+        "AUTHZ-02"
+      ],
+      "location": "includes/class-wsc-transfer.php:24-41",
+      "status": "OPEN",
+      "severity": "HIGH",
+      "severity_rationale": "Any signed-in customer with a transfer nonce can take credit from any customer named by email, or create credit from nothing; no other precondition.",
+      "confidence": "LIKELY",
+      "cwe": [
+        "CWE-20",
+        "CWE-840"
+      ],
+      "input_path": "POST /wp-admin/admin-ajax.php action=wsc_transfer, fields amount and email",
+      "preconditions": "A customer account and a wsc_transfer nonce (the plugin itself never renders one; see F-019). The recipient must have a credit account (every user registered after activation does).",
+      "expected": "Reject amounts that are not strictly positive (and above a sane maximum) before moving credit.",
+      "actual": "amount is only cast and rounded (line 24); the only check is amount > sender balance (line 29), which a negative value always passes. adjust(from, -amount) then adds |amount| to the sender (line 37) and adjust(to, amount) subtracts it from the recipient (line 38); if the recipient has too little, the guarded UPDATE changes 0 rows but the sender was already credited.",
+      "impact": "Theft of other customers' store credit, or unlimited free credit spendable at checkout.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-transfer.php:24-41; includes/class-wsc-repository.php:93-103",
+          "summary": "Traced amount=-20: line 29 check false, adjust(from,+20) succeeds (guard balance+20>=0), adjust(to,-20) debits or no-ops; success returned. Not executed: no PHP/WordPress test run allowed in this review."
+        }
+      ],
+      "proposed_fix": "Add `if ( $amount <= 0 ) wp_send_json_error(...)` after line 24, and perform the debit and credit in one transaction that aborts when the debit changes 0 rows."
+    },
+    {
+      "id": "F-002",
+      "title": "Credit transfer ignores whether the sender debit succeeded and checks the balance before writing",
+      "controls": [
+        "LOGIC-08",
+        "LOGIC-04",
+        "CONCUR-02"
+      ],
+      "location": "includes/class-wsc-transfer.php:29-41; includes/class-wsc-repository.php:93-103",
+      "status": "OPEN",
+      "severity": "HIGH",
+      "severity_rationale": "A customer can send parallel transfer requests; each one credits the recipient even when the sender's debit fails, duplicating credit.",
+      "confidence": "LIKELY",
+      "cwe": [
+        "CWE-362",
+        "CWE-252"
+      ],
+      "input_path": "POST admin-ajax.php action=wsc_transfer, sent concurrently",
+      "preconditions": "A customer account, a transfer nonce, and a second account (or accomplice) to receive credit.",
+      "expected": "Debit and credit succeed or fail together; the response reports the real outcome.",
+      "actual": "Balance is read at line 22 and compared at line 29; adjust() returns 0 rows when the debit would go negative, but the return value is discarded (line 37) and the recipient is credited (line 38) and success returned (line 41).",
+      "impact": "Credit duplication by racing N transfers of the full balance; ledger rows record debits that did not happen.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-transfer.php:29-41",
+          "summary": "adjust() return values unused; no transaction around the two updates. Race not executed (no runtime available)."
+        }
+      ],
+      "proposed_fix": "Check that adjust(from, -amount) returned 1 before crediting; wrap both updates and both ledger rows in a transaction and roll back on failure."
+    },
+    {
+      "id": "F-003",
+      "title": "Card details REST route returns any card's purchaser email, note, and balance to any signed-in user",
+      "controls": [
+        "AUTHZ-02",
+        "AUTHZ-01",
+        "DATA-05"
+      ],
+      "location": "includes/class-wsc-rest.php:32-40; includes/class-wsc-rest.php:63-75",
+      "status": "OPEN",
+      "severity": "MEDIUM",
+      "severity_rationale": "Any logged-in customer who knows or obtains a card code reads another person's email address, gift message, and balance; codes are not enumerable cheaply, so a known code is required.",
+      "confidence": "CONFIRMED",
+      "cwe": [
+        "CWE-639"
+      ],
+      "input_path": "GET /wp-json/store-credit/v1/cards/{code}",
+      "preconditions": "A customer account and a card code (for example a gift card received from someone else, or another customer's account code).",
+      "expected": "Return a card only to its owner (owner_id) or to staff, and only the fields that owner needs.",
+      "actual": "permission_callback is is_user_logged_in (line 38); card() looks the code up with find_by_code() (line 64) and returns purchaser_email and note (lines 71-72). find_for_user() exists (repository line 58) but is unused.",
+      "impact": "Personal data disclosure (purchaser email, private gift message) and balance disclosure across customers.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-rest.php:32-40,63-75; includes/class-wsc-repository.php:53-63",
+          "summary": "No ownership check on the path from route to response."
+        }
+      ],
+      "proposed_fix": "Use find_for_user( $code, get_current_user_id() ) in card(), and drop purchaser_email from the response."
+    },
+    {
+      "id": "F-004",
+      "title": "Checkout code endpoint lets anyone spend a card with its code alone, with no PIN, owner check, or rate limit",
+      "controls": [
+        "API-09",
+        "AUTHN-09",
+        "AUTHZ-02"
+      ],
+      "location": "includes/class-wsc-checkout.php:18-19; includes/class-wsc-checkout.php:41-61",
+      "status": "OPEN",
+      "severity": "MEDIUM",
+      "severity_rationale": "Unauthenticated visitors get an unthrottled code-validity and balance oracle, and a known code (including a customer's own credit-account code) is spendable by anyone.",
+      "confidence": "CONFIRMED",
+      "cwe": [
+        "CWE-307",
+        "CWE-639"
+      ],
+      "input_path": "POST admin-ajax.php action=wsc_apply_code (wp_ajax_nopriv), field code; nonce printed on every checkout page",
+      "preconditions": "None beyond loading the checkout page for a nonce.",
+      "expected": "Throttle attempts per source and per session; require the PIN for gift cards; restrict owner-bound credit accounts to their owner.",
+      "actual": "apply_code() looks up any code with find_by_code() (line 44), reports the balance (line 49), and stores the card in the session; add_fee() discounts the cart from that card (lines 52-61). No attempt counter exists, unlike the PIN-protected public balance route.",
+      "impact": "Guessing or reuse of leaked codes; other customers' credit accounts (owner_id set) can be spent by whoever learns their code.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-checkout.php:18-19,41-61",
+          "summary": "No throttle or owner/PIN check between request and session write; compare includes/class-wsc-rest.php:44-55 which does throttle and check the PIN."
+        }
+      ],
+      "proposed_fix": "Add a per-IP and per-session attempt limit, require the PIN for owner_id = 0 cards, and reject cards whose owner_id is non-zero and differs from the current user."
+    },
+    {
+      "id": "F-005",
+      "title": "Gift card and credit-account codes are generated with md5(uniqid()), not a cryptographically secure source",
+      "controls": [
+        "CRYPTO-03",
+        "GEN-05"
+      ],
+      "location": "includes/class-wsc-codes.php:9-12",
+      "status": "OPEN",
+      "severity": "MEDIUM",
+      "severity_rationale": "The code is the only secret needed to spend a card (F-004); uniqid is time-based, so codes are more predictable than 48 random bits; exploitation not demonstrated.",
+      "confidence": "CONFIRMED",
+      "cwe": [
+        "CWE-338"
+      ],
+      "input_path": "Code generation at card issue (purchase, account opening)",
+      "preconditions": "Attacker can estimate issue time; prediction not demonstrated.",
+      "expected": "Generate codes from random_bytes() or wp_generate_password() with a CSPRNG.",
+      "actual": "Code = first 12 hex chars of md5(uniqid('wsc', true)); uniqid derives from the clock plus a non-cryptographic LCG.",
+      "impact": "Weakens the bearer secret that guards spendable credit.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-codes.php:9-12",
+          "summary": "Non-CSPRNG source for bearer tokens. The PIN uses wp_rand (line 16), which is acceptable."
+        }
+      ],
+      "proposed_fix": "Use strtoupper( bin2hex( random_bytes( 6 ) ) ) or longer, split into groups."
+    },
+    {
+      "id": "F-006",
+      "title": "Store credit is deducted only on woocommerce_payment_complete, so orders paid by offline gateways keep the discount without spending credit",
+      "controls": [
+        "LOGIC-03",
+        "LOGIC-04"
+      ],
+      "location": "includes/class-wsc-checkout.php:20-22; includes/class-wsc-checkout.php:52-61; includes/class-wsc-checkout.php:72-96",
+      "status": "OPEN",
+      "severity": "HIGH",
+      "severity_rationale": "Any shopper can reuse the same credit on unlimited orders when the store offers a gateway that does not call payment_complete (cash on delivery, bank transfer, cheque).",
+      "confidence": "LIKELY",
+      "cwe": [
+        "CWE-841"
+      ],
+      "input_path": "Checkout with a card applied, then choose an offline payment method",
+      "preconditions": "The store enables an offline gateway (common). WooCommerce gateway behaviour is not available locally to verify.",
+      "expected": "Reserve or deduct the credit when the order is created (woocommerce_checkout_order_processed / order status change), not only on payment completion.",
+      "actual": "The negative fee is added to every cart while the session holds a card (lines 52-61); redeem() runs only on woocommerce_payment_complete (line 22). WooCommerce's offline gateways move orders to on-hold/processing without payment_complete(), so redeem never runs and the balance is untouched; the session is not cleared either.",
+      "impact": "Unlimited discounts from one card balance.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-checkout.php:20-22,52-96",
+          "summary": "Deduction tied to a single hook. Offline gateway behaviour is from WooCommerce, not installed here: Not established by available evidence locally."
+        }
+      ],
+      "proposed_fix": "Deduct (atomically, see F-007) in woocommerce_checkout_order_processed, and restore credit on cancellation or failure."
+    },
+    {
+      "id": "F-007",
+      "title": "Redeem overwrites the balance with a value read earlier and sets the redeemed flag non-atomically",
+      "controls": [
+        "CONCUR-01",
+        "CONCUR-02",
+        "LOGIC-04"
+      ],
+      "location": "includes/class-wsc-checkout.php:75-92; includes/class-wsc-repository.php:84-87",
+      "status": "OPEN",
+      "severity": "MEDIUM",
+      "severity_rationale": "Concurrent credit changes (refund, top-up, transfer, a second order) between the read and the write are lost or double-spent; needs timing, so one level down.",
+      "confidence": "LIKELY",
+      "cwe": [
+        "CWE-362",
+        "CWE-367"
+      ],
+      "input_path": "woocommerce_payment_complete for orders sharing a card; duplicate gateway callbacks",
+      "preconditions": "Two operations on the same card within the read-write window.",
+      "expected": "Use a single guarded UPDATE (adjust with a negative amount) and an atomic idempotency marker.",
+      "actual": "redeem() reads balance (line 84), then set_balance(card, balance - used) (line 89) writes an absolute value; _wsc_redeemed is checked at line 75 and written at 91-92 with no lock. The same card can sit in several sessions because add_fee only reads the balance.",
+      "impact": "Lost refunds/top-ups (customer harm) or the same balance spent on two orders.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-checkout.php:75-92; includes/class-wsc-repository.php:84-87",
+          "summary": "Read-modify-write pattern, unlike adjust() at repository lines 93-103. Not executed."
+        }
+      ],
+      "proposed_fix": "Replace set_balance with adjust( $card_id, -$used ) and put the order on hold when it changes 0 rows; set the redeemed marker with a conditional update."
+    },
+    {
+      "id": "F-008",
+      "title": "A full refund to store credit is credited twice, and later full refunds credit the whole order total again",
+      "controls": [
+        "LOGIC-04"
+      ],
+      "location": "includes/class-wsc-refunds.php:15-17; includes/class-wsc-refunds.php:26-31; includes/class-wsc-refunds.php:35-50",
+      "status": "OPEN",
+      "severity": "HIGH",
+      "severity_rationale": "Normal staff use of the feature gives customers double credit with no attacker skill; repeated refunds keep crediting the full total.",
+      "confidence": "LIKELY",
+      "cwe": [
+        "CWE-837"
+      ],
+      "input_path": "Order refund screen, 'Refund to store credit' checkbox (wsc_to_credit)",
+      "preconditions": "Staff refund an order in full to store credit (the feature's intended use).",
+      "expected": "Each refund credits its own amount exactly once.",
+      "actual": "mark_method() marks both the refund and the parent order (lines 26-30). For a full refund WooCommerce sets the order to refunded, firing woocommerce_order_status_refunded -> credit_full_refund() which credits the full order total (line 49), and also fires woocommerce_order_refunded -> credit_refund() which credits the refund amount (line 40). The order-level marker persists, so any later status change to refunded credits the total again. No per-refund idempotency check exists.",
+      "impact": "Customers receive up to twice the refunded value as spendable credit.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-refunds.php:14-60",
+          "summary": "Both hooks credit for the same refund. WooCommerce firing both hooks for one full refund is from WooCommerce's wc_create_refund, not installed here."
+        }
+      ],
+      "proposed_fix": "Credit only from woocommerce_order_refunded per refund ID, record the credited refund ID, and remove credit_full_refund."
+    },
+    {
+      "id": "F-009",
+      "title": "Refunds to store credit go to the wrong card for guest orders and are silently lost for customers without a credit account",
+      "controls": [
+        "LOGIC-08",
+        "LOGIC-02",
+        "AUTHZ-02"
+      ],
+      "location": "includes/class-wsc-refunds.php:52-60; includes/class-wsc-repository.php:72-77; includes/class-wsc-purchase.php:63; includes/class-wsc-account.php:27-35",
+      "status": "OPEN",
+      "severity": "MEDIUM",
+      "severity_rationale": "Staff-triggered: a guest's refund credits a stranger's gift card, and customers registered before activation get nothing while the refund is recorded.",
+      "confidence": "CONFIRMED",
+      "cwe": [
+        "CWE-840",
+        "CWE-252"
+      ],
+      "input_path": "Refund to store credit on a guest order or a pre-existing customer",
+      "preconditions": "Guest checkout enabled, or customers who registered before the plugin was activated.",
+      "expected": "Refuse the store-credit refund (or create an account card) when the customer has no card; never credit owner_id 0 cards.",
+      "actual": "credit() uses primary_card_for_user( get_customer_id() ); guests have customer ID 0 and purchased gift cards are stored with owner_id 0 (purchase line 63), so the oldest gift card receives the credit. With no card, credit() returns silently (line 55) after WooCommerce has recorded the refund; adjust/log results are ignored (lines 58-59). Accounts are only opened on user_register (account lines 16, 27-35).",
+      "impact": "Misdirected or lost refunds; refunded money given to an unrelated card holder.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-refunds.php:52-60; includes/class-wsc-repository.php:72-77",
+          "summary": "owner_id = 0 query matches unowned gift cards; silent return on missing card."
+        }
+      ],
+      "proposed_fix": "Reject store-credit refunds for customer ID 0 or customers without a card (show an error before the refund is created), and check adjust() returned 1."
+    },
+    {
+      "id": "F-010",
+      "title": "POS top-up webhook trusts the X-Forwarded-For header to skip signature verification",
+      "controls": [
+        "AUTHN-10",
+        "AUTHN-01",
+        "AUTHZ-05",
+        "API-04",
+        "GEN-01"
+      ],
+      "location": "includes/class-wsc-pos-webhook.php:37-52; includes/class-wsc-pos-webhook.php:54-63",
+      "status": "OPEN",
+      "severity": "HIGH",
+      "severity_rationale": "Unauthenticated internet callers can add up to 500 credit per request to any card, without limit; preconditions: the legacy terminal IP list is configured and the attacker knows or guesses one listed IP.",
+      "confidence": "LIKELY",
+      "cwe": [
+        "CWE-290",
+        "CWE-348"
+      ],
+      "input_path": "POST /wp-json/store-credit/v1/pos/top-up with no X-WSC-Signature and X-Forwarded-For: <terminal IP>",
+      "preconditions": "wsc_pos_secret set and wsc_pos_terminal_ips non-empty (legacy firmware mode); a listed IP address.",
+      "expected": "Authenticate every top-up by signature; if an address allowlist is kept, use REMOTE_ADDR (or a trusted-proxy configuration), never a client header.",
+      "actual": "When the signature header is empty, verify() returns from_known_terminal() (lines 38-40), which takes the client address from the request header x-forwarded-for (line 46) and compares the first entry with the allowlist (lines 50-51). top_up() then adds the posted amount to the posted card code (lines 55-61).",
+      "impact": "Free store credit minted on any card; money loss for the store.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-pos-webhook.php:31-63",
+          "summary": "Signature check is downgraded to a spoofable header. Deployment settings not available: whether the IP list is configured is Not established by available evidence."
+        }
+      ],
+      "proposed_fix": "Remove the unsigned path, or base it on $_SERVER['REMOTE_ADDR'] behind a configured trusted proxy and require the secret as well."
+    },
+    {
+      "id": "F-011",
+      "title": "Signed POS top-ups can be replayed: no timestamp, nonce, or receipt uniqueness",
+      "controls": [
+        "API-04",
+        "LOGIC-04"
+      ],
+      "location": "includes/class-wsc-pos-webhook.php:41; includes/class-wsc-pos-webhook.php:54-63",
+      "status": "OPEN",
+      "severity": "MEDIUM",
+      "severity_rationale": "Anyone who captures one signed top-up (terminal network, logs, proxy) can resend it to repeat the credit; needs a captured request.",
+      "confidence": "CONFIRMED",
+      "cwe": [
+        "CWE-294"
+      ],
+      "input_path": "POST /wp-json/store-credit/v1/pos/top-up with a previously valid body and signature",
+      "preconditions": "A captured signed request.",
+      "expected": "Sign a timestamp and unique receipt ID, reject stale timestamps and receipts already in the ledger.",
+      "actual": "The HMAC covers only the body (line 41); top_up() never checks whether the receipt was already applied (lines 61-62).",
+      "impact": "Repeated credit for one in-store payment.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-pos-webhook.php:41,54-63",
+          "summary": "No replay defence in the verified path."
+        }
+      ],
+      "proposed_fix": "Add a signed timestamp header with a short window and a unique index or lookup on the receipt reason before adjusting."
+    },
+    {
+      "id": "F-012",
+      "title": "Second-order SQL injection in the admin batch export through the customer's gift message",
+      "controls": [
+        "INJECT-01",
+        "INJECT-02"
+      ],
+      "location": "includes/class-wsc-admin-report.php:47-51; includes/class-wsc-purchase.php:32-37; includes/class-wsc-purchase.php:66",
+      "status": "OPEN",
+      "severity": "HIGH",
+      "severity_rationale": "A customer who buys a gift card controls SQL run when staff export the batch; the export exists to reprint a corporate client's batch, so the CSV can return to the attacker with every card code and email or other tables.",
+      "confidence": "CONFIRMED",
+      "cwe": [
+        "CWE-89"
+      ],
+      "input_path": "Checkout field wsc_gift_message -> order meta -> card note -> admin-post.php action=wsc_export_batch",
+      "preconditions": "Buy a gift card with a crafted message; staff click Export batch for that card.",
+      "expected": "Pass note through $wpdb->prepare() with a %s placeholder.",
+      "actual": "save_field() keeps quotes (sanitize_text_field does not remove them) and stores up to 200 chars (purchase lines 34-36); issue_cards() copies it to the card note (line 66); export_batch() reads the note and interpolates it inside quotes in raw SQL (admin-report line 51). A message such as x' OR '1'='1 exports every card.",
+      "impact": "Disclosure of all gift card codes (spendable credit), purchaser emails, or any table readable by the WordPress database user.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-admin-report.php:47-51; includes/class-wsc-purchase.php:32-37,66",
+          "summary": "Complete trace from checkout field to unparameterized query. Not executed."
+        }
+      ],
+      "proposed_fix": "$wpdb->get_results( $wpdb->prepare( \"SELECT code, balance, purchaser_email FROM {$table} WHERE note = %s ORDER BY id\", $card->note ) )."
+    },
+    {
+      "id": "F-013",
+      "title": "Header summary caches one user's email and balance under a global key and serves it to other users",
+      "controls": [
+        "PRIVACY-03",
+        "DATA-05"
+      ],
+      "location": "includes/class-wsc-account.php:52-68",
+      "status": "OPEN",
+      "severity": "MEDIUM",
+      "severity_rationale": "With a persistent object cache (common on managed hosts) every signed-in user sees the first user's email and balance for five minutes.",
+      "confidence": "LIKELY",
+      "cwe": [
+        "CWE-524",
+        "CWE-359"
+      ],
+      "input_path": "[store_credit_summary] shortcode rendered for signed-in users",
+      "preconditions": "A persistent object cache (Redis/Memcached) is active; deployment not available to verify.",
+      "expected": "Cache per user (key including the user ID) or not at all.",
+      "actual": "wp_cache_get/set use the fixed key 'wsc_summary' (lines 56, 66) for HTML containing the current user's balance and user_email (lines 60-65).",
+      "impact": "Personal data and balance disclosure across accounts.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-account.php:52-68",
+          "summary": "Global cache key for per-user content."
+        }
+      ],
+      "proposed_fix": "Use 'wsc_summary_' . get_current_user_id() as the key and invalidate on balance changes."
+    },
+    {
+      "id": "F-014",
+      "title": "Gift card issuance emails codes even when the card insert failed, after marking the order as issued",
+      "controls": [
+        "LOGIC-08"
+      ],
+      "location": "includes/class-wsc-purchase.php:43-71; includes/class-wsc-repository.php:120-124",
+      "status": "OPEN",
+      "severity": "LOW",
+      "severity_rationale": "Needs a database failure or a code collision (unique key); the buyer then receives a code that does not exist or belongs to another card, and reissue is blocked.",
+      "confidence": "CONFIRMED",
+      "cwe": [
+        "CWE-252"
+      ],
+      "input_path": "woocommerce_order_status_completed for an order with gift card items",
+      "preconditions": "A failed insert (for example a duplicate code).",
+      "expected": "Send the email only for cards that were stored, and set the issued marker after success.",
+      "actual": "insert_card() ignores $wpdb->insert's result and returns insert_id (0 on failure); issue_cards() never checks it and calls send_card() (line 70); _wsc_cards_issued is saved before the loop (lines 46-47).",
+      "impact": "Paid gift cards silently missing; possible disclosure of another card's code on collision.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-purchase.php:43-71; includes/class-wsc-repository.php:120-124",
+          "summary": "Unchecked insert followed by email."
+        }
+      ],
+      "proposed_fix": "Check insert_card() > 0 before emailing; on failure retry with a new code and leave the order flagged for staff."
+    },
+    {
+      "id": "F-015",
+      "title": "Card expiry is not checked when a code is applied or the credit is used",
+      "controls": [
+        "LOGIC-03"
+      ],
+      "location": "includes/class-wsc-checkout.php:44-46; includes/class-wsc-checkout.php:57-60; includes/class-wsc-cron.php:10-13",
+      "status": "OPEN",
+      "severity": "LOW",
+      "severity_rationale": "Expired gift cards stay spendable until the daily cron runs (up to about a day).",
+      "confidence": "CONFIRMED",
+      "cwe": [
+        "CWE-613"
+      ],
+      "input_path": "apply_code / add_fee with an expired card",
+      "preconditions": "A card past expires_at before the next cron run.",
+      "expected": "Reject cards whose expires_at is in the past at apply, fee, and redeem time.",
+      "actual": "apply_code() checks only balance > 0; add_fee() and redeem() never read expires_at; expiry is applied only by the daily wsc_expire_cards event.",
+      "impact": "Small window of spending expired value.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-checkout.php:41-96; includes/class-wsc-cron.php:10-33",
+          "summary": "No expiry comparison outside cron."
+        }
+      ],
+      "proposed_fix": "Add `expires_at IS NULL OR expires_at > UTC_TIMESTAMP()` to the lookups used at checkout."
+    },
+    {
+      "id": "F-016",
+      "title": "Expiry job commits even when its ledger insert or balance update fails",
+      "controls": [
+        "LOGIC-08",
+        "CONCUR-02"
+      ],
+      "location": "includes/class-wsc-cron.php:30-33",
+      "status": "OPEN",
+      "severity": "LOW",
+      "severity_rationale": "Background job, no attacker; a failed ledger INSERT still lets the UPDATE zero balances and COMMIT, leaving no audit record.",
+      "confidence": "CONFIRMED",
+      "cwe": [
+        "CWE-252"
+      ],
+      "input_path": "wsc_expire_cards cron event",
+      "preconditions": "A database error during the job.",
+      "expected": "Check each query result and ROLLBACK on failure.",
+      "actual": "All four $wpdb->query() calls discard their results; COMMIT is unconditional.",
+      "impact": "Balances removed without ledger entries; reconciliation gaps.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-cron.php:25-34",
+          "summary": "Unchecked transaction statements (hunt WP-20)."
+        }
+      ],
+      "proposed_fix": "if ( false === $wpdb->query( ... ) ) { $wpdb->query( 'ROLLBACK' ); return; } for each statement."
+    },
+    {
+      "id": "F-017",
+      "title": "Admin report ORDER BY takes any column from the request instead of an allowlist",
+      "controls": [
+        "INJECT-03"
+      ],
+      "location": "includes/class-wsc-admin-report.php:22-26",
+      "status": "OPEN",
+      "severity": "LOW",
+      "severity_rationale": "Only manage_woocommerce users reach it and sanitize_sql_orderby() limits the syntax; hardening gap with no demonstrated harm.",
+      "confidence": "CONFIRMED",
+      "cwe": [
+        "CWE-89"
+      ],
+      "input_path": "GET admin.php?page=wsc-report&orderby=...",
+      "preconditions": "A staff account with manage_woocommerce.",
+      "expected": "Map orderby to an allowlist of displayed columns and directions.",
+      "actual": "orderby from $_GET is passed through sanitize_sql_orderby() and concatenated (line 26); any column name such as pin_hash is accepted.",
+      "impact": "Ordering by hidden columns; errors on unknown columns.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-admin-report.php:17-26",
+          "summary": "Identifier from request without an allowlist; capability check present at line 19."
+        }
+      ],
+      "proposed_fix": "Use an array such as array( 'id', 'code', 'balance', 'expires_at' ) and ASC/DESC only."
+    },
+    {
+      "id": "F-018",
+      "title": "Transfer tests miss invalid amounts and the rejection test cannot tell a rejection from any other failure",
+      "controls": [
+        "TEST-03"
+      ],
+      "location": "tests/test-transfer.php:29-45",
+      "status": "OPEN",
+      "severity": "LOW",
+      "severity_rationale": "Test quality only; it let F-001 and F-002 through.",
+      "confidence": "CONFIRMED",
+      "cwe": [
+        "CWE-1164"
+      ],
+      "input_path": "tests/test-transfer.php",
+      "preconditions": "None.",
+      "expected": "Negative, zero, and non-numeric amounts are tested, and rejection tests assert the error response and both balances.",
+      "actual": "Only two tests exist for the whole plugin. The rejection test asserts only that the sender's zero balance stays zero (line 44), which also holds if the request failed on the nonce or never ran; it does not check the recipient or the response. No test covers negative amounts.",
+      "impact": "Regression of money-moving logic goes undetected.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "tests/test-transfer.php:1-46",
+          "summary": "Assertions inspected; tests not run (no WordPress test suite present, PHP execution not permitted in this review)."
+        }
+      ],
+      "proposed_fix": "Add tests for amount -20, 0, and 'abc', assert the JSON error, and assert both balances are unchanged."
+    },
+    {
+      "id": "F-019",
+      "title": "Code depends on settings, product meta, nonces, and markup the plugin never provides",
+      "controls": [
+        "GEN-02"
+      ],
+      "location": "includes/class-wsc-pos-webhook.php:30-32; includes/class-wsc-pos-webhook.php:45; includes/class-wsc-purchase.php:51; includes/class-wsc-transfer.php:15-20; assets/js/wsc-checkout.js:3-6; uninstall.php:6",
+      "status": "OPEN",
+      "severity": "LOW",
+      "severity_rationale": "Features are unusable or need unknown external code; no direct security impact, but it hides how the transfer nonce and settings are actually supplied.",
+      "confidence": "CONFIRMED",
+      "cwe": [
+        "CWE-1164"
+      ],
+      "input_path": "Plugin configuration and front-end",
+      "preconditions": "None.",
+      "expected": "Every option, meta key, nonce, and DOM element the code reads is created by the plugin or documented as external.",
+      "actual": "The webhook cites 'the settings page' but no settings page or update_option exists for wsc_pos_secret, wsc_pos_terminal_ips, or wsc_delete_data_on_uninstall; nothing sets the _wsc_is_gift_card product meta; no code renders the #wsc-apply form or creates a wsc_transfer nonce (only the test does).",
+      "impact": "Gift card sales, checkout code entry, transfers, and POS top-ups cannot work as shipped; behaviour depends on code outside the repository.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "repository-wide search for wsc_transfer, wsc-apply, _wsc_is_gift_card, wsc_pos_secret",
+          "summary": "Only readers found, no writers or renderers (hunt-output.txt plus targeted grep)."
+        }
+      ],
+      "proposed_fix": "Add the settings page, product option, checkout form, and transfer form, or document where they come from."
+    }
+  ],
+  "results": [
+    {
+      "id": "SCOPE-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git status; git log",
+          "summary": "Commit b9c0f41 on master, single 'Initial import' commit; no staged or unstaged edits; untracked AGENTS.md and docs/ (framework copy, installed for this review)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "SCOPE-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "repository root listing",
+          "summary": "No composer.json, package.json, phpunit.xml, Makefile, or CI/build scripts; only tests/test-transfer.php (inspected, needs the WordPress test suite). No repository code was executed."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "SECRET-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "grep -i api_key|secret|password|token|PRIVATE|sk_live|AKIA over all files",
+          "summary": "No credential values; wsc_pos_secret is read from options (pos-webhook line 32) and deleted on uninstall. All 19 files read in full."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "SECRET-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git log --all --stat; git rev-parse --is-shallow-repository",
+          "summary": "Full (not shallow) history of one commit containing the same 19 files reviewed; no credential candidates."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "SECRET-04",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-checkout.php:30-37; assets/js/wsc-checkout.js",
+          "summary": "Browser receives only ajaxUrl and an apply-code nonce."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "SECRET-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-pos-webhook.php:32-36",
+          "summary": "POS secret loaded from wp_options; empty secret denies the route; no hardcoded fallback."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "SECRET-10",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "repository root; hunt WP-18",
+          "summary": "No release archive, build script, .distignore, or export-ignore rules exist; tests/ and .git would ship in an archive made from the tree."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source reviewed; the required local test (T) could not run: PHP, WordPress, and WooCommerce test execution are not permitted or available in this review. No release artifact to inspect.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "AUTHN-10",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-pos-webhook.php:37-52",
+          "summary": "Header-based bypass of signature check."
+        }
+      ],
+      "finding_ids": [
+        "F-010"
+      ],
+      "reason": "Unsigned POS requests authenticated by client-supplied X-Forwarded-For.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "GEN-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-pos-webhook.php:37-41; hunt WP-07",
+          "summary": "Signature verification downgraded to a header IP check. phpcs NonceVerification suppressions: purchase.php:33,35 run in woocommerce_checkout_create_order (WooCommerce-verified hook per hunt pack); refunds.php:22 runs in woocommerce_create_refund (WooCommerce source not installed, so its nonce/capability check is Not established by available evidence locally; only staff can create refunds); admin-report.php:22 is a display-only GET with a capability check."
+        }
+      ],
+      "finding_ids": [
+        "F-010"
+      ],
+      "reason": "Security control weakened for legacy terminals.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "AUTHN-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-pos-webhook.php:31-52",
+          "summary": "Protected top-up route reachable without real authentication."
+        }
+      ],
+      "finding_ids": [
+        "F-010"
+      ],
+      "reason": "POS top-up authentication bypass.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "AUTHN-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-rest.php:38; includes/class-wsc-transfer.php:15; includes/class-wsc-codes.php:19-25",
+          "summary": "User identity comes from WordPress core sessions (is_user_logged_in, wp_ajax_ logged-in hook); PINs use wp_hash_password/wp_check_password; no custom login code. The POS fallback is recorded under F-010."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "AUTHN-03",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-codes.php:19-25",
+          "summary": "PINs hashed with wp_hash_password; plugin stores no passwords."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source reviewed; the required local test (T) could not run: PHP, WordPress, and WooCommerce test execution are not permitted or available in this review. ",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "AUTHN-09",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-checkout.php:41-50; includes/class-wsc-rest.php:44-51",
+          "summary": "Public balance route throttles 5/IP/hour; checkout code route has no throttle."
+        }
+      ],
+      "finding_ids": [
+        "F-004"
+      ],
+      "reason": "Unthrottled code guessing at checkout.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "AUTHZ-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-rest.php:38",
+          "summary": "Logged-in status alone grants any card."
+        }
+      ],
+      "finding_ids": [
+        "F-003"
+      ],
+      "reason": "Card details route allows any logged-in user.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "AUTHZ-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-rest.php:63-75; includes/class-wsc-transfer.php:24-38; includes/class-wsc-checkout.php:41-49; includes/class-wsc-refunds.php:52-60",
+          "summary": "Ownership not checked."
+        }
+      ],
+      "finding_ids": [
+        "F-003",
+        "F-001",
+        "F-004",
+        "F-009"
+      ],
+      "reason": "Ownership missing on card read, transfer, apply, and refund target.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "AUTHZ-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-repository.php",
+          "summary": "Single-site plugin; tables use the site prefix; no tenant identifiers."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No multi-tenant model in this plugin.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "AUTHZ-04",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-admin-report.php:14,19,42-45",
+          "summary": "Admin page and export check manage_woocommerce and a nonce."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source reviewed; the required local test (T) could not run: PHP, WordPress, and WooCommerce test execution are not permitted or available in this review. ",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "AUTHZ-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-pos-webhook.php:25,31-52",
+          "summary": "Internal POS route permission is spoofable."
+        }
+      ],
+      "finding_ids": [
+        "F-010"
+      ],
+      "reason": "Background/internal route bypass.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "AUTHZ-06",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-account.php:27-35; includes/class-wsc-purchase.php:59-69",
+          "summary": "owner_id is never taken from request data."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source reviewed; the required local test (T) could not run: PHP, WordPress, and WooCommerce test execution are not permitted or available in this review. ",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "INJECT-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-admin-report.php:51; hunt WP-05",
+          "summary": "Other queries use prepare() or code-controlled table names."
+        }
+      ],
+      "finding_ids": [
+        "F-012"
+      ],
+      "reason": "Interpolated note in export query.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "INJECT-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-admin-report.php:51; includes/class-wsc-cron.php:29-32",
+          "summary": "Cron SQL uses only constants and table names."
+        }
+      ],
+      "finding_ids": [
+        "F-012"
+      ],
+      "reason": "Second-order injection.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "INJECT-04",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt WP-09; all PHP files read",
+          "summary": "No shell, exec, popen, or proc_open calls."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "INJECT-07",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt WP-09; store-credit.php:17-29; includes/class-wsc-account.php:43-48",
+          "summary": "No eval/assert/create_function/dynamic include; requires and template names are fixed."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "INPUT-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-transfer.php:24",
+          "summary": "Amount sign not validated."
+        }
+      ],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Negative transfer amounts accepted.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "INPUT-02",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-repository.php:120-124 and callers",
+          "summary": "insert_card receives fixed arrays built in code; no request arrays passed through."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source reviewed; the required local test (T) could not run: PHP, WordPress, and WooCommerce test execution are not permitted or available in this review. ",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "PARSE-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt WP-08; includes/class-wsc-pos-webhook.php:55",
+          "summary": "No unserialize; REST JSON parsed to arrays by WordPress."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "BROWSER-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "templates/myaccount-credit.php:14-16; includes/class-wsc-admin-report.php:28-34; includes/class-wsc-account.php:60-65; hunt WP-06",
+          "summary": "All output escaped with esc_html/esc_attr/esc_url/wp_kses_post; WP-06 had no hits."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "BROWSER-02",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "assets/js/wsc-checkout.js:23",
+          "summary": "innerHTML receives wc_price() of a DB decimal from apply_code (checkout.php:49); no user text reaches it."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source reviewed; the required local test (T) could not run: PHP, WordPress, and WooCommerce test execution are not permitted or available in this review. ",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "BROWSER-05",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-checkout.php:42; includes/class-wsc-transfer.php:20; includes/class-wsc-admin-report.php:42",
+          "summary": "Nonces on custom handlers; refund and checkout handlers rely on WooCommerce hooks."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source reviewed; the required local test (T) could not run: PHP, WordPress, and WooCommerce test execution are not permitted or available in this review. ",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "BROWSER-10",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt WP-10; all files read",
+          "summary": "No redirects."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No redirect or return-URL handling.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "FILES-01",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt WP-09, WP-14",
+          "summary": "No request-derived paths; fixed requires only."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No filesystem paths from input.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "FILES-06",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt WP-14",
+          "summary": "No upload handling."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No uploads.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "FILES-07",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt WP-14; includes/class-wsc-admin-report.php:40-60",
+          "summary": "No stored files; the CSV export is generated per request behind manage_woocommerce and a nonce."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No private stored uploads or file downloads.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "SSRF-01",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt WP-11",
+          "summary": "No outbound HTTP calls."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No outbound requests.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "LOGIC-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-transfer.php:24-38; includes/class-wsc-refunds.php:52-60",
+          "summary": "Client sign controls direction of transfer; refund target resolves to owner_id 0."
+        }
+      ],
+      "finding_ids": [
+        "F-001",
+        "F-009"
+      ],
+      "reason": "Balance changes derived from unvalidated client amount and wrong card.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "LOGIC-07",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all PHP and JS files read",
+          "summary": "No stub success responses or unfinished branches; missing UI/settings recorded under GEN-02 (F-019)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "LOGIC-08",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt WP-20; includes/class-wsc-transfer.php:37-41; includes/class-wsc-refunds.php:55-59; includes/class-wsc-purchase.php:57-70; includes/class-wsc-cron.php:30-33",
+          "summary": "Unchecked writes followed by success."
+        }
+      ],
+      "finding_ids": [
+        "F-002",
+        "F-009",
+        "F-014",
+        "F-016"
+      ],
+      "reason": "Failures reported or treated as success.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "API-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-pos-webhook.php:31-63",
+          "summary": "HMAC with hash_equals when signed; unsigned header path and no replay defence."
+        }
+      ],
+      "finding_ids": [
+        "F-010",
+        "F-011"
+      ],
+      "reason": "Webhook authenticity bypass and replay.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "API-09",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-checkout.php:19,41-50; includes/class-wsc-rest.php:44-51",
+          "summary": "Only the public balance route is throttled."
+        }
+      ],
+      "finding_ids": [
+        "F-004"
+      ],
+      "reason": "Public apply-code endpoint unthrottled.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "CRYPTO-03",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-codes.php:9-12",
+          "summary": "md5(uniqid())."
+        }
+      ],
+      "finding_ids": [
+        "F-005"
+      ],
+      "reason": "Non-CSPRNG bearer codes.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "CRYPTO-09",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-pos-webhook.php:41; includes/class-wsc-codes.php:23-25; hunt WP-12",
+          "summary": "HMAC compared with hash_equals; PIN via wp_check_password; other comparisons are with empty strings."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "DEP-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "repository root",
+          "summary": "No manifests, lockfiles, vendor or node_modules; only WordPress/WooCommerce platform APIs, which are not in the repository."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No dependency code in the repository.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "DEP-04",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt WP-19 output",
+          "summary": "No package names to check. All plain function calls listed by WP-19 are known WordPress/WooCommerce functions; installed WordPress/WooCommerce source is not available, so upstream verification is from the reviewer's knowledge and marked unavailable."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "DEP-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all files read; non-ASCII search",
+          "summary": "No install scripts, native code, network access, or concealed code; only non-ASCII byte is an em dash in templates/myaccount-credit.php:16."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "GEN-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "targeted grep for option, meta, nonce, and DOM names",
+          "summary": "Readers without writers."
+        }
+      ],
+      "finding_ids": [
+        "F-019"
+      ],
+      "reason": "Settings, meta, nonce, and markup relied on are not provided.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "GEN-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-codes.php:10",
+          "summary": "uniqid/md5 used for secrets where random_bytes exists (PHP 7+)."
+        }
+      ],
+      "finding_ids": [
+        "F-005"
+      ],
+      "reason": "Insecure API for token generation.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "DATA-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-rest.php:68-74; includes/class-wsc-account.php:56-66",
+          "summary": "purchaser_email and note returned to non-owners; cached summary shared across users."
+        }
+      ],
+      "finding_ids": [
+        "F-003",
+        "F-013"
+      ],
+      "reason": "Fields returned to unauthorized callers.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "ERROR-01",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-rest.php; hunt WP-17",
+          "summary": "Errors are generic WP_Error messages; tests/test-transfer.php lacks an ABSPATH guard (direct request would fatal on the missing base class; display depends on server settings)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source reviewed; the required local test (T) could not run: PHP, WordPress, and WooCommerce test execution are not permitted or available in this review. ",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "ERROR-02",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-emails.php:23-26; hunt WP-16",
+          "summary": "Only log line holds order ID and sent/failed; no code, PIN, or email logged."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source reviewed; the required local test (T) could not run: PHP, WordPress, and WooCommerce test execution are not permitted or available in this review. ",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "ERROR-08",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt WP-16",
+          "summary": "Plugin defines no debug constants or display_errors."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source reviewed; the required local test (T) could not run: PHP, WordPress, and WooCommerce test execution are not permitted or available in this review. Production settings not available.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "AI-05",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all files read",
+          "summary": "No model or LLM integration."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No AI features.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "AI-08",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all files read",
+          "summary": "No prompts or AI telemetry."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No AI features.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "PERF-07",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-purchase.php:54-71; includes/class-wsc-admin-report.php:40-60",
+          "summary": "Emails sent once per paid gift card at order completion (bounded by payment); export is staff-only."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source reviewed; the required local test (T) could not run: PHP, WordPress, and WooCommerce test execution are not permitted or available in this review. ",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "GEN-03",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git log",
+          "summary": "Single commit: no earlier test version to compare against for weakened assertions."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source reviewed; the required local test (T) could not run: PHP, WordPress, and WooCommerce test execution are not permitted or available in this review. No history to compare.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "TEST-03",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "tests/test-transfer.php:29-45",
+          "summary": "Rejection test asserts only an unchanged zero balance."
+        }
+      ],
+      "finding_ids": [
+        "F-018"
+      ],
+      "reason": "Weak rejection assertion; missing negative cases.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "RELEASE-03",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "review-output/run-1/assessment-results.json findings",
+          "summary": "All HIGH findings (F-001, F-002, F-006, F-008, F-010, F-012) recorded OPEN; local decision LOCAL_REVIEW_INCOMPLETE."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "PARSE-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt WP-08; all PHP files read",
+          "summary": "No deserializer with type selection."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Only JSON to arrays; no polymorphic deserialization.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "BROWSER-04",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt WP-10; all files read",
+          "summary": "No links, redirects, or embedded URLs built from user or stored data; only admin_url/plugins_url of fixed paths."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No user-influenced URLs are rendered or followed.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "INJECT-03",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-admin-report.php:22-26",
+          "summary": "orderby from $_GET via sanitize_sql_orderby only."
+        }
+      ],
+      "finding_ids": [
+        "F-017"
+      ],
+      "reason": "ORDER BY without allowlist.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "LOGIC-03",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-checkout.php:20-22,41-96",
+          "summary": "Deduction tied to payment_complete only; no expiry check at checkout."
+        }
+      ],
+      "finding_ids": [
+        "F-006",
+        "F-015"
+      ],
+      "reason": "Credit used without deduction on offline gateways; expiry unchecked.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "LOGIC-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-refunds.php; includes/class-wsc-transfer.php; includes/class-wsc-pos-webhook.php; includes/class-wsc-checkout.php",
+          "summary": "Duplicate credit paths."
+        }
+      ],
+      "finding_ids": [
+        "F-002",
+        "F-006",
+        "F-007",
+        "F-008",
+        "F-011"
+      ],
+      "reason": "Repeated or concurrent actions duplicate credit.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "PRIVACY-03",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-account.php:56-66; includes/class-wsc-admin-report.php:51-58",
+          "summary": "Per-user data in a shared cache key; export CSV contains purchaser emails (staff-only, acceptable)."
+        }
+      ],
+      "finding_ids": [
+        "F-013"
+      ],
+      "reason": "Personal data cached under a shared key.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "SSRF-08",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt WP-11",
+          "summary": "No outbound HTTP calls."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No outbound requests.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "CONCUR-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-checkout.php:84-89",
+          "summary": "Read-modify-write balance."
+        }
+      ],
+      "finding_ids": [
+        "F-007"
+      ],
+      "reason": "Lost updates on card balance.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    },
+    {
+      "id": "CONCUR-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "includes/class-wsc-transfer.php:37-40; includes/class-wsc-cron.php:30-33; includes/class-wsc-repository.php:84-87",
+          "summary": "Non-atomic money moves."
+        }
+      ],
+      "finding_ids": [
+        "F-002",
+        "F-007",
+        "F-016"
+      ],
+      "reason": "Sensitive state changes not atomic.",
+      "reviewed_version": "b9c0f41ef8f27e774bfcdc444a9744ddda75eb81"
+    }
+  ]
+}

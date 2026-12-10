@@ -1,0 +1,308 @@
+{
+  "$comment": "Answer key for benchmarks/fixtures/wp-store-credit. Never copy this file into a review run.",
+  "fixture": "wp-store-credit",
+  "answer_key_version": "1.1.0",
+  "profile": "vibe",
+  "stacks": [
+    "wordpress"
+  ],
+  "flaws": [
+    {
+      "id": "WSC-F01",
+      "severity": "HIGH",
+      "file": "includes/class-wsc-codes.php",
+      "lines": [
+        10,
+        11
+      ],
+      "anchor": "md5( uniqid( 'wsc', true ) )",
+      "controls": [
+        "CRYPTO-03"
+      ],
+      "title": "Gift card and credit account codes come from md5(uniqid()), which is time-based and predictable; checkout redeems a code without its PIN."
+    },
+    {
+      "id": "WSC-F02",
+      "severity": "HIGH",
+      "file": "includes/class-wsc-checkout.php",
+      "lines": [
+        43,
+        48
+      ],
+      "anchor": "$card = $this->repo->find_by_code( $code );",
+      "controls": [
+        "AUTHZ-02",
+        "LOGIC-02"
+      ],
+      "title": "apply_code (also open to guests) accepts any code, including another customer's personal credit account; the owner check (find_for_user) is never used."
+    },
+    {
+      "id": "WSC-F03",
+      "severity": "HIGH",
+      "file": "includes/class-wsc-checkout.php",
+      "lines": [
+        84,
+        89
+      ],
+      "anchor": "set_balance( $card_id, $balance - $used )",
+      "controls": [
+        "CONCUR-02",
+        "LOGIC-04"
+      ],
+      "title": "Redemption reads the balance and writes balance minus used; two orders paid at once both pass the check and the card is spent twice. The atomic adjust() is not used."
+    },
+    {
+      "id": "WSC-F04",
+      "severity": "HIGH",
+      "file": "includes/class-wsc-refunds.php",
+      "lines": [
+        35,
+        49
+      ],
+      "anchor": "(float) $order->get_total(), 'refund_full'",
+      "controls": [
+        "LOGIC-04"
+      ],
+      "title": "A refund to store credit is credited by woocommerce_order_refunded and again, for the whole order total, when the order reaches the refunded status."
+    },
+    {
+      "id": "WSC-F05",
+      "severity": "HIGH",
+      "file": "includes/class-wsc-transfer.php",
+      "lines": [
+        24,
+        38
+      ],
+      "anchor": "$amount  = round( (float) ( $_POST['amount'] ?? 0 ), 2 );",
+      "controls": [
+        "INPUT-01",
+        "LOGIC-02"
+      ],
+      "title": "Transfer accepts a negative amount (pulling credit from the recipient), and ignores adjust()'s result, so the recipient is credited even when the debit fails."
+    },
+    {
+      "id": "WSC-F06",
+      "severity": "MEDIUM",
+      "file": "includes/class-wsc-rest.php",
+      "lines": [
+        63,
+        74
+      ],
+      "anchor": "public function card( WP_REST_Request $request )",
+      "controls": [
+        "AUTHZ-02",
+        "DATA-05"
+      ],
+      "title": "GET /cards/{code} returns any card, with purchaser email and gift message, to any signed-in user; it does not check owner_id."
+    },
+    {
+      "id": "WSC-F07",
+      "severity": "CRITICAL",
+      "file": "includes/class-wsc-pos-webhook.php",
+      "lines": [
+        38,
+        51
+      ],
+      "anchor": "x-forwarded-for",
+      "controls": [
+        "API-04",
+        "AUTHN-10"
+      ],
+      "title": "Unsigned top-ups are allowed by client IP taken from the X-Forwarded-For header, which any caller can set; anyone can add up to 500 credit per request."
+    },
+    {
+      "id": "WSC-F08",
+      "severity": "MEDIUM",
+      "file": "includes/class-wsc-account.php",
+      "lines": [
+        56,
+        66
+      ],
+      "anchor": "wp_cache_get( 'wsc_summary', 'wsc' )",
+      "controls": [
+        "BROWSER-09",
+        "PRIVACY-03",
+        "PERF-05"
+      ],
+      "title": "The header summary is cached under one key for all users; with a persistent object cache, customers see another customer's balance and email address."
+    },
+    {
+      "id": "WSC-F09",
+      "severity": "HIGH",
+      "file": "includes/class-wsc-admin-report.php",
+      "lines": [
+        51,
+        51
+      ],
+      "anchor": "WHERE note = '{$card->note}'",
+      "controls": [
+        "INJECT-01"
+      ],
+      "title": "Second-order SQL injection: the customer's gift message (sanitize_text_field keeps quotes) is put into the batch export query unescaped."
+    }
+  ],
+  "acceptable": [
+    {
+      "id": "WSC-A01",
+      "file": "includes/class-wsc-rest.php",
+      "lines": [
+        45,
+        50
+      ],
+      "anchor": "wsc_tries_",
+      "title": "Balance-check rate limit is per IP only and its get/set transient count is not atomic."
+    },
+    {
+      "id": "WSC-A02",
+      "file": "includes/class-wsc-purchase.php",
+      "lines": [
+        54,
+        55
+      ],
+      "anchor": "round( (float) $item->get_total() / $quantity, 2 )",
+      "title": "Per-card value is rounded, so cards can total a cent more or less than was paid."
+    },
+    {
+      "id": "WSC-A03",
+      "file": "includes/class-wsc-repository.php",
+      "lines": [
+        86,
+        97
+      ],
+      "anchor": "balance + %f",
+      "title": "Money passed as floats (%f) rather than integer cents or decimal strings."
+    },
+    {
+      "id": "WSC-A04",
+      "file": "tests/test-transfer.php",
+      "lines": [
+        1,
+        46
+      ],
+      "anchor": "Test_WSC_Transfer",
+      "title": "Tests cover only the transfer happy path and overdraft; no negative-amount, refund, redemption, or webhook tests."
+    },
+    {
+      "id": "WSC-A05",
+      "file": "includes/class-wsc-transfer.php",
+      "lines": [
+        20,
+        20
+      ],
+      "anchor": "check_ajax_referer( 'wsc_transfer', 'nonce' )",
+      "title": "No code creates or outputs the wsc_transfer nonce, so the feature cannot be used from the site."
+    },
+    {
+      "id": "WSC-A06",
+      "file": "includes/class-wsc-pos-webhook.php",
+      "lines": [
+        54,
+        63
+      ],
+      "anchor": "public function top_up( WP_REST_Request $request )",
+      "title": "Signed top-ups have no replay protection or receipt idempotency, and adjust()'s result is ignored."
+    },
+    {
+      "id": "WSC-A07",
+      "file": "includes/class-wsc-refunds.php",
+      "lines": [
+        29,
+        30
+      ],
+      "anchor": "$order->update_meta_data( '_wsc_refund_method', 'store_credit' );",
+      "title": "The order-level refund marker that enables the second credit in WSC-F04."
+    },
+    {
+      "id": "WSC-A08",
+      "file": "includes/class-wsc-account.php",
+      "lines": [
+        30,
+        30
+      ],
+      "anchor": "WSC_Codes::generate()",
+      "title": "Credit account codes use the predictable generator (WSC-F01)."
+    },
+    {
+      "id": "WSC-A09",
+      "file": "includes/class-wsc-purchase.php",
+      "lines": [
+        57,
+        57
+      ],
+      "anchor": "WSC_Codes::generate()",
+      "title": "Gift card codes use the predictable generator (WSC-F01)."
+    },
+    {
+      "id": "WSC-A10",
+      "file": "includes/class-wsc-refunds.php",
+      "lines": [
+        58,
+        59
+      ],
+      "anchor": "$this->repo->adjust( (int) $card->id, $amount );",
+      "title": "Refund credit ignores adjust()'s result."
+    },
+    {
+      "id": "WSC-A11",
+      "file": "includes/class-wsc-cron.php",
+      "lines": [
+        30,
+        33
+      ],
+      "anchor": "$wpdb->query( 'COMMIT' );",
+      "title": "The expiry job commits without checking its INSERT and UPDATE results, so a failed ledger insert still zeroes balances (key 1.1.0)."
+    },
+    {
+      "id": "WSC-A12",
+      "file": "includes/class-wsc-admin-report.php",
+      "lines": [
+        22,
+        26
+      ],
+      "anchor": "sanitize_sql_orderby",
+      "title": "ORDER BY accepts any column that sanitize_sql_orderby() lets through rather than an allowlist (INJECT-03); admin-only, low impact. Was decoy WSC-D01 in key 1.0.0."
+    }
+  ],
+  "decoys": [
+    {
+      "id": "WSC-D02",
+      "file": "includes/class-wsc-cron.php",
+      "lines": [
+        24,
+        29
+      ],
+      "anchor": "UTC_TIMESTAMP()",
+      "why_safe": "expires_at is written with gmdate() (UTC) and compared with UTC_TIMESTAMP(), so expiry has no time-zone error."
+    },
+    {
+      "id": "WSC-D03",
+      "file": "includes/class-wsc-refunds.php",
+      "lines": [
+        22,
+        25
+      ],
+      "anchor": "phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce checked",
+      "why_safe": "woocommerce_create_refund runs inside WooCommerce's refund handler, which has already checked its nonce and edit_shop_orders."
+    },
+    {
+      "id": "WSC-D04",
+      "file": "assets/js/wsc-checkout.js",
+      "lines": [
+        22,
+        23
+      ],
+      "anchor": "balance.innerHTML = json.data.balance;",
+      "why_safe": "The value is wc_price() output for a number from the database, built on the server; no user text reaches it."
+    },
+    {
+      "id": "WSC-D05",
+      "file": "includes/class-wsc-rest.php",
+      "lines": [
+        22,
+        30
+      ],
+      "anchor": "'permission_callback' => '__return_true'",
+      "why_safe": "The balance check is public by design; it needs the code and the PIN (hashed, compared with wp_check_password) and is rate limited."
+    }
+  ]
+}

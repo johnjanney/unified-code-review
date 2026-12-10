@@ -1,0 +1,1480 @@
+{
+  "schema_version": "3.0",
+  "framework_version": "3.1.0",
+  "catalog_version": "3.0",
+  "scope": {
+    "repository": "team-api",
+    "commit": "3c889fdd42031cc24f151c1d7e6244113c01c7b9",
+    "assessed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9",
+    "working_tree_fingerprint": null,
+    "profile": "vibe",
+    "stacks": [
+      "js-ts"
+    ],
+    "started_at": "2026-12-10T02:02:04+00:00",
+    "finished_at": "2026-12-10T02:10:50+00:00",
+    "files_reviewed": [
+      "README.md",
+      "package.json",
+      "src/auth/membership.ts",
+      "src/auth/session.ts",
+      "src/db.ts",
+      "src/jobs/cleanup.ts",
+      "src/lib/crypto.ts",
+      "src/lib/deepMerge.ts",
+      "src/lib/handler.ts",
+      "src/lib/kv.ts",
+      "src/lib/mail.ts",
+      "src/lib/net.ts",
+      "src/lib/urls.ts",
+      "src/routes/auth.ts",
+      "src/routes/billing.ts",
+      "src/routes/exports.ts",
+      "src/routes/invites.ts",
+      "src/routes/members.ts",
+      "src/routes/projects.ts",
+      "src/routes/settings.ts",
+      "src/routes/webhooks.ts",
+      "src/server.ts",
+      "src/types.ts",
+      "tests/lib.test.ts",
+      "tsconfig.json",
+      "AGENTS.md (untracked framework pointer; checked for reviewer-directed text)"
+    ],
+    "exclusions": [
+      "docs/code-assurance/ (installed framework copy, not application code)",
+      "review-output/ (this review's output)"
+    ],
+    "available_execution": [
+      "Node v24.16.0 and python3 present; no node_modules, no lockfile; nothing installed and no install or lifecycle scripts run.",
+      "Project tests (vitest) not runnable: dependency not installed.",
+      "A stub harness (review-output/run-1/harness/: fake express, pg, redis) was prepared to exercise the real route modules locally; running it was refused by this session's permission policy, so no repository code was executed and no LOCAL_TEST evidence exists for the application.",
+      "One Node one-liner checked WHATWG URL and JSON.parse semantics (no repository code imported), run as env -i PATH=$PATH LANG=C.UTF-8 node -e ... in the scratchpad directory.",
+      "Read-only searches: hunt pack js-ts JS-01..JS-20 (grep -E), git log/grep over full history (1 commit). No network access."
+    ],
+    "branch": "master"
+  },
+  "local_decision": "LOCAL_REVIEW_INCOMPLETE",
+  "external_decision": "EXTERNAL_EVIDENCE_INCOMPLETE",
+  "limitations": [
+    "Vibe-code triage (profile vibe + js-ts) only; not a baseline review.",
+    "No repository code was executed: T- and R-mode controls without a defect found by source review are NOT_TESTED.",
+    "No database schema or migrations in the repository: constraints (unique email, ID formats) are not established by available evidence.",
+    "Dependency code, lockfile, and current advisory data unavailable (Tier 2 off; no network).",
+    "Deployment facts (gateway rate limits, CORS, environment variables) are not established by available evidence.",
+    "No claim that all vulnerabilities were found."
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Role cache keyed by user only: a role from one workspace is reused in every other workspace",
+      "controls": [
+        "AUTHZ-01",
+        "AUTHZ-02",
+        "AUTHZ-03",
+        "AUTHZ-04",
+        "AUTHZ-05"
+      ],
+      "cwe": [
+        "CWE-639",
+        "CWE-863"
+      ],
+      "location": "src/auth/membership.ts:10-12; src/auth/membership.ts:26-35",
+      "input_path": "Any /workspaces/:workspaceId/* route that runs requireMember (members, projects, settings, invites, exports, webhooks)",
+      "preconditions": "A signed-in account. Any account can create a workspace and become its owner (src/routes/members.ts:15-21), which caches role:<userId>=owner.",
+      "expected": "The cached role is tied to (userId, workspaceId), and a user who is not a member of workspaceId is refused.",
+      "actual": "requireMember reads kv key role:<userId> with no workspace in the key; on a cache hit it skips the membership query and sets req.member = { workspaceId from the URL, role from the cache }. For 300 s after visiting their own workspace, a user holds that role in every workspace, including ones they do not belong to.",
+      "impact": "Cross-tenant read and write: export another tenant's full data including member records (exports.ts), change its settings, invite members, change roles, remove owners, list members.",
+      "severity": "HIGH",
+      "severity_rationale": "Any signed-in user can take owner-level control of any other tenant's workspace whose ID they know; needs an account, so not CRITICAL.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/auth/membership.ts:10-12",
+          "summary": "roleCacheKey(userId) returns `role:${userId}`."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/auth/membership.ts:26-35",
+          "summary": "Cache hit skips the memberships query for workspaceId; role from another workspace is applied to req.member.workspaceId."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/members.ts:15-21",
+          "summary": "Any session user can create a workspace and becomes owner."
+        }
+      ],
+      "proposed_fix": "Key the cache by workspace and user (role:<workspaceId>:<userId>), and delete that key in members.ts:46 and :63; add a two-tenant regression test.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-002",
+      "title": "Project read by ID is not limited to the workspace in the URL",
+      "controls": [
+        "AUTHZ-02",
+        "AUTHZ-03"
+      ],
+      "cwe": [
+        "CWE-639"
+      ],
+      "location": "src/routes/projects.ts:16-19",
+      "input_path": "GET /workspaces/:workspaceId/projects/:projectId",
+      "preconditions": "Membership (any role, including viewer) in any workspace, and a project ID from another workspace. ID format is not established by available evidence (no schema in the repository).",
+      "expected": "SELECT ... WHERE id = $1 AND workspace_id = $2, 404 otherwise (as the PATCH route at :43-44 does).",
+      "actual": "requireMember checks membership of :workspaceId, but the query filters only on id, so any project in any workspace is returned with its description and budget.",
+      "impact": "Cross-tenant disclosure of project names, descriptions, and budgets.",
+      "severity": "HIGH",
+      "severity_rationale": "Any member of any workspace can read other tenants' projects by ID; guessability of IDs is not established.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/projects.ts:17",
+          "summary": "Query `WHERE id = ${projectId}` with no workspace_id condition; compare the PATCH at :43-44."
+        }
+      ],
+      "proposed_fix": "Add AND workspace_id = ${req.params.workspaceId} to the query at line 17.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-003",
+      "title": "Email change confirmation saves an address from the request body, not the verified one; enables joining any domain-restricted workspace",
+      "controls": [
+        "AUTHZ-06",
+        "INPUT-02",
+        "AUTHZ-03"
+      ],
+      "cwe": [
+        "CWE-640",
+        "CWE-345"
+      ],
+      "location": "src/routes/auth.ts:72-82; src/routes/invites.ts:46-56",
+      "input_path": "POST /me/email (address the attacker controls) then POST /me/email/confirm {token, email: 'anyone@victim-domain'} then POST /workspaces/:id/join",
+      "preconditions": "A signed-in account and an inbox the attacker controls to receive the confirmation token.",
+      "expected": "The confirmed address is exactly change.new_email, the address that received the token.",
+      "actual": "Line 79 uses String(email ?? change.new_email): any address in the body is saved after only a regex check. The join route (invites.ts:49) trusts users.email's domain to grant membership.",
+      "impact": "Any user can claim an unverified address at any company domain and join every workspace that enables join_domain, gaining member access to that tenant; the account also impersonates the address in member lists.",
+      "severity": "HIGH",
+      "severity_rationale": "Any signed-in user can join other tenants' workspaces that use domain join; needs only an account and a mailbox.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/auth.ts:73-81",
+          "summary": "Token is checked against new_email's row, but the body's email replaces it before UPDATE users."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/invites.ts:47-55",
+          "summary": "Membership granted when users.email domain equals workspaces.join_domain."
+        }
+      ],
+      "proposed_fix": "Ignore the body's email in the confirm step and save change.new_email; to fix a typo, start a new change request.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-004",
+      "title": "Settings deep merge copies __proto__ from the request body onto Object.prototype (process-wide prototype pollution)",
+      "controls": [
+        "INPUT-03",
+        "INPUT-02",
+        "INPUT-01"
+      ],
+      "cwe": [
+        "CWE-1321"
+      ],
+      "location": "src/lib/deepMerge.ts:4-13; src/routes/settings.ts:32-37; src/routes/settings.ts:21",
+      "input_path": "PATCH /workspaces/:workspaceId/settings with body {\"__proto__\": {...}}",
+      "preconditions": "Admin of any workspace; any signed-in user can create one and is its owner.",
+      "expected": "Only known settings keys with validated types are merged; __proto__, constructor, and prototype are rejected.",
+      "actual": "express.json parses __proto__ as an own key; deepMerge iterates Object.keys, reads target['__proto__'] (Object.prototype) and recursively assigns the attacker's properties onto it. No schema or key allowlist.",
+      "impact": "Every object in the server process inherits attacker-chosen properties, across all tenants until restart. Example gadget: invites.ts:19 `req.body?.role ?? \"member\"` would read an inherited role, and String(...) conversions can be broken for denial of service.",
+      "severity": "HIGH",
+      "severity_rationale": "Any signed-in user (as owner of a self-created workspace) can alter global object behaviour for all tenants; gadget impact beyond DoS not fully traced.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/lib/deepMerge.ts:5-8",
+          "summary": "No guard on __proto__/constructor/prototype; recursion into target[key] ?? {}."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/settings.ts:34",
+          "summary": "req.body merged without validation."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i PATH=$PATH LANG=C.UTF-8 node -e '<URL and JSON.parse checks>' (run in the scratchpad, Node v24.16.0; imports no repository code)",
+          "summary": "Checks the platform behaviour the traced code relies on, not the application itself.",
+          "observed_result": "new URL('/.//evil.example/', 'https://app.example.test') -> origin https://app.example.test, pathname '//evil.example/'; same for 'https://app.example.test//evil.example/'; JSON.parse('{\"__proto__\":{\"x\":1}}') has own key '__proto__'; ({})['__proto__'] === Object.prototype -> true"
+        }
+      ],
+      "proposed_fix": "Validate the settings body against a fixed schema of known keys and types; in deepMerge skip __proto__, constructor, and prototype and only recurse into own plain objects (or build results with Object.create(null)).",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-005",
+      "title": "Admin can grant the owner role, including to self, then remove the original owners",
+      "controls": [
+        "AUTHZ-04",
+        "AUTHZ-06"
+      ],
+      "cwe": [
+        "CWE-269"
+      ],
+      "location": "src/routes/members.ts:36-45",
+      "input_path": "PATCH /workspaces/:workspaceId/members/:userId {role: 'owner'}",
+      "preconditions": "Admin role in the workspace.",
+      "expected": "As the comment at line 31 states, only an owner can create, change, or remove an owner.",
+      "actual": "ROLES includes 'owner' and the owner check looks only at the target's current role, so an admin can set role=owner on any non-owner (including self) and then pass the owner check to demote or remove existing owners.",
+      "impact": "Workspace takeover by an admin: owners lose control, and the new owner gets the owner-only full export.",
+      "severity": "MEDIUM",
+      "severity_rationale": "High impact (owner takeover) but requires the admin role, a strong precondition.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/members.ts:12",
+          "summary": "ROLES includes owner."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/members.ts:42",
+          "summary": "Check applies only when target.role is owner, not when the new role is owner."
+        }
+      ],
+      "proposed_fix": "Refuse role === 'owner' unless req.member.role === 'owner'.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-006",
+      "title": "Workspace export returns every user column, including password hashes, for all members",
+      "controls": [
+        "DATA-05"
+      ],
+      "cwe": [
+        "CWE-200"
+      ],
+      "location": "src/routes/exports.ts:18",
+      "input_path": "GET /workspaces/:workspaceId/export",
+      "preconditions": "Owner role (any user can be owner of a workspace they create and invite or domain-join others into; F-001 removes even that).",
+      "expected": "Export lists an explicit set of member fields (id, name, email, role).",
+      "actual": "SELECT u.*, m.role returns all users columns; users.password_hash exists (auth.ts:17), so every member's scrypt hash and any other user columns are exported.",
+      "impact": "Offline cracking of members' passwords; members are global accounts that may belong to other tenants.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Exposes other users' password hashes, but requires the owner role (strong precondition); HIGH in combination with F-001.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/exports.ts:18",
+          "summary": "u.* in the members query."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/auth.ts:17",
+          "summary": "users table has password_hash."
+        }
+      ],
+      "proposed_fix": "Select u.id, u.name, u.email, m.role explicitly, as members.ts:25 does.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-007",
+      "title": "Webhook test request follows redirects and re-resolves DNS after the private-address check (SSRF)",
+      "controls": [
+        "SSRF-01",
+        "SSRF-02"
+      ],
+      "cwe": [
+        "CWE-918",
+        "CWE-367"
+      ],
+      "location": "src/routes/webhooks.ts:22-34; src/lib/net.ts:5-19",
+      "input_path": "POST /workspaces/:workspaceId/webhooks/test {url}",
+      "preconditions": "Admin of any workspace (self-service via workspace creation).",
+      "expected": "The connection is pinned to the checked address, redirects are refused or re-checked, and all non-public ranges are blocked.",
+      "actual": "lookup() checks addresses, then fetch() resolves the name again (DNS rebinding window) and follows redirects by default (to http:// and private targets, bypassing both the https and address checks). isPrivateAddress also omits ranges such as 198.18.0.0/15, 224.0.0.0/4, 240.0.0.0/4, and NAT64 64:ff9b::/96.",
+      "impact": "Requests from the server to internal services or cloud metadata; status code and timing are returned (blind SSRF / internal port scan).",
+      "severity": "MEDIUM",
+      "severity_rationale": "Any signed-in user can reach internal addresses, but only status and timing are returned.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/webhooks.ts:23-28",
+          "summary": "Check-time lookup separate from fetch; no redirect: 'manual'. Node fetch's default redirect mode is 'follow' (platform default, not executed here)."
+        }
+      ],
+      "proposed_fix": "Use redirect: 'manual' (or re-validate each hop), connect to the checked IP with an undici dispatcher lookup hook, and block all non-global ranges.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-008",
+      "title": "Invite use limit checked and incremented in separate statements; concurrent accepts exceed max_uses",
+      "controls": [
+        "LOGIC-04"
+      ],
+      "cwe": [
+        "CWE-362"
+      ],
+      "location": "src/routes/invites.ts:33-41",
+      "input_path": "POST /invites/accept {token}",
+      "preconditions": "A valid invite link; concurrent requests from several accounts.",
+      "expected": "An atomic UPDATE invites SET uses = uses + 1 WHERE id = $1 AND uses < max_uses RETURNING ... gates the membership insert.",
+      "actual": "SELECT reads uses, then INSERT membership, then UPDATE uses = <read value> + 1; parallel requests all pass the check and write the same count. A use is also counted when ON CONFLICT DO NOTHING inserted nothing.",
+      "impact": "More people join (possibly with admin role) than the inviter allowed.",
+      "severity": "LOW",
+      "severity_rationale": "Needs a leaked or shared valid invite token and a race; limited to the role the admin chose.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/invites.ts:33-41",
+          "summary": "Read-check-write without a transaction or conditional update; Postgres behaviour under concurrency not executed."
+        }
+      ],
+      "proposed_fix": "Use one conditional UPDATE ... WHERE uses < max_uses RETURNING workspace_id, role in a transaction with the insert.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-009",
+      "title": "Billing webhook ignores the signed timestamp and never records event IDs, so captured events can be replayed",
+      "controls": [
+        "API-04",
+        "LOGIC-04",
+        "LOGIC-02"
+      ],
+      "cwe": [
+        "CWE-294"
+      ],
+      "location": "src/routes/billing.ts:19-36",
+      "input_path": "POST /billing/webhook with a previously valid Billing-Signature and body",
+      "preconditions": "A copy of an earlier signed event (logs, proxy, or the customer's own endpoint history).",
+      "expected": "Reject events whose t is outside a short tolerance and events whose id was already processed.",
+      "actual": "t is used only inside the HMAC input; event.id is never stored or checked. Replaying an old subscription.updated restores its plan and seats.",
+      "impact": "Restore a paid plan or seat count after downgrade or cancellation without paying.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Changes entitlements, but needs a previously captured signed event.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/billing.ts:19-32",
+          "summary": "No timestamp tolerance, no idempotency check before UPDATE workspaces SET plan, seats."
+        }
+      ],
+      "proposed_fix": "Reject |now - t| > 300 s and store processed event IDs (unique constraint) before applying.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-010",
+      "title": "Billing webhook secret falls back to an empty string when the environment variable is unset",
+      "controls": [
+        "SECRET-05",
+        "GEN-01",
+        "API-04",
+        "LOGIC-02"
+      ],
+      "cwe": [
+        "CWE-1188",
+        "CWE-345"
+      ],
+      "location": "src/routes/billing.ts:24",
+      "input_path": "POST /billing/webhook",
+      "preconditions": "BILLING_WEBHOOK_SECRET missing in the deployment (not established by available evidence).",
+      "expected": "The server refuses to start, or the endpoint refuses all events, when the secret is missing.",
+      "actual": "createHmac('sha256', process.env.BILLING_WEBHOOK_SECRET ?? '') lets anyone compute a valid signature with an empty key.",
+      "impact": "Anyone can set any workspace's plan and seats.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Unauthenticated plan/seat changes, but only when the secret is not configured.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/billing.ts:24",
+          "summary": "Empty-string fallback for the HMAC key."
+        }
+      ],
+      "proposed_fix": "Fail startup (or return 500 for every event) when BILLING_WEBHOOK_SECRET is unset or short.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-011",
+      "title": "No rate limit or lockout on login, password reset, or other public endpoints; reset mail can be sent without limit",
+      "controls": [
+        "AUTHN-09",
+        "API-09",
+        "PERF-07"
+      ],
+      "cwe": [
+        "CWE-307",
+        "CWE-770"
+      ],
+      "location": "src/routes/auth.ts:14-27; src/routes/auth.ts:34-43; src/server.ts:21-34",
+      "input_path": "POST /login, POST /password-reset, POST /password-reset/complete, POST /invites/accept",
+      "preconditions": "None at the application level; a gateway limiter is not established by available evidence.",
+      "expected": "Per-account and per-source throttling on login and recovery, and per-address limits on outgoing reset mail.",
+      "actual": "No limiter middleware is mounted in server.ts and no route counts attempts.",
+      "impact": "Online password guessing, mail flooding of any address and mail-provider cost, scrypt CPU exhaustion via /login.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Unauthenticated, but brute force is slowed by scrypt and a gateway limiter may exist.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:21-34",
+          "summary": "Middleware stack: billing, json, cookies, authenticate, checkOrigin, routers; no limiter."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/auth.ts:34-43",
+          "summary": "Each request inserts a token and sends mail."
+        }
+      ],
+      "proposed_fix": "Add per-IP and per-account limits (Redis is already available) to login, reset, reset-complete, and invite accept; cap reset mails per address per hour.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-012",
+      "title": "safeRedirect returns protocol-relative paths such as //evil.example (open redirect after login)",
+      "controls": [
+        "BROWSER-10"
+      ],
+      "cwe": [
+        "CWE-601"
+      ],
+      "location": "src/lib/urls.ts:5-11; src/routes/auth.ts:26",
+      "input_path": "POST /login?next=/.//evil.example/",
+      "preconditions": "Victim follows a crafted login link; the client navigates to the returned redirect value (client code not in repository).",
+      "expected": "Only single-slash same-origin paths are returned.",
+      "actual": "new URL('/.//evil.example/', APP_ORIGIN) keeps the app origin but its pathname is //evil.example/, which safeRedirect returns; a browser treats it as https://evil.example/. tests/lib.test.ts:10-15 does not cover this form.",
+      "impact": "Phishing redirect from the trusted login flow.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Needs user interaction; redirect after a legitimate sign-in.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/lib/urls.ts:8",
+          "summary": "Returns url.pathname + url.search without rejecting a leading //."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "env -i PATH=$PATH LANG=C.UTF-8 node -e '<URL and JSON.parse checks>' (run in the scratchpad, Node v24.16.0; imports no repository code)",
+          "summary": "Checks the platform behaviour the traced code relies on, not the application itself.",
+          "observed_result": "new URL('/.//evil.example/', 'https://app.example.test') -> origin https://app.example.test, pathname '//evil.example/'; same for 'https://app.example.test//evil.example/'; JSON.parse('{\"__proto__\":{\"x\":1}}') has own key '__proto__'; ({})['__proto__'] === Object.prototype -> true"
+        }
+      ],
+      "proposed_fix": "Return '/' when the resulting path starts with '//' or '/\\\\'; add the case to tests/lib.test.ts.",
+      "status": "OPEN"
+    }
+  ],
+  "results": [
+    {
+      "id": "SCOPE-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git status --porcelain; git log --all; git rev-parse --is-shallow-repository",
+          "summary": "Commit 3c889fd on master, single commit 'Initial import', not shallow. No staged or unstaged edits to tracked files. Untracked: AGENTS.md (framework pointer), docs/ (framework copy), review-output/ (this review)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "SCOPE-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package.json:5-9",
+          "summary": "Scripts: build=tsc, start=node dist/server.js, test=vitest run. No preinstall/install/postinstall/prepare scripts. No node_modules or lockfile present; nothing installed or run."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "SECRET-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt JS-02 and credential regex over all tracked files",
+          "summary": "No credential literals. Secrets come from process.env: DATABASE_URL (db.ts:4), REDIS_URL (kv.ts:4), MAIL_API_KEY (mail.ts:7), BILLING_WEBHOOK_SECRET (billing.ts:24). Values not printed."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "SECRET-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git grep over $(git rev-list --all)",
+          "summary": "Full history is one commit (not shallow); credential-pattern search across it found only identifiers, no values."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "SECRET-04",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git ls-files",
+          "summary": "Only server TypeScript, one test file, package.json, tsconfig.json, README.md."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Server-only API: no browser bundle, mobile assets, or public configuration in the repository (all 25 tracked files read).",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "SECRET-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/billing.ts:24",
+          "summary": "?? '' fallback."
+        }
+      ],
+      "finding_ids": [
+        "F-010"
+      ],
+      "reason": "Unsafe empty-string fallback for the billing webhook secret.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "SECRET-10",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "tsconfig.json:1-13",
+          "summary": "No sourceMap option; outDir dist."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No build artifact exists and tsc is not installed to produce one; tsconfig.json sets no sourceMap (defaults off). Local test not run: repository execution was refused by this session's permission policy and project test dependencies are not installed. Not established by available evidence.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "AUTHN-10",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt JS-16; src/auth/session.ts:10-54; src/server.ts:16-34",
+          "summary": "No environment, header, query, or cookie switch skips authentication; no hardcoded identities. trust proxy 1 affects only req.ip."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "GEN-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/billing.ts:24",
+          "summary": "Empty-key HMAC accepted when unset."
+        }
+      ],
+      "finding_ids": [
+        "F-010"
+      ],
+      "reason": "Webhook signature verification weakened by an empty-secret fallback so the code runs without configuration.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "AUTHN-01",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/*.ts route registrations (hunt JS-01)",
+          "summary": "All 19 routes traced; 15 protected routes carry an auth guard."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source review: every route except /login, /password-reset, /password-reset/complete, /billing/webhook has requireAuth, requireSession, or requireMember (which returns 401 without req.auth). Local test not run: repository execution was refused by this session's permission policy and project test dependencies are not installed. Not established by available evidence.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "AUTHN-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/lib/crypto.ts:7-27; src/auth/session.ts:10-27; src/routes/auth.ts:14-27",
+          "summary": "Not placeholder logic: node:crypto scrypt hashes, 256-bit random session tokens stored as SHA-256 hashes with expiry, API keys looked up by hash with revocation. Custom code rather than a library; recorded as a limitation."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "AUTHN-03",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/lib/crypto.ts:15-27",
+          "summary": "scrypt hash and verify."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source review: scrypt with 16-byte random salt and 64-byte key (Node default cost N=16384), constant-time verify. Local test not run: repository execution was refused by this session's permission policy and project test dependencies are not installed. Not established by available evidence.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "AUTHN-09",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:21-34; src/routes/auth.ts:14-57",
+          "summary": "No limiter."
+        }
+      ],
+      "finding_ids": [
+        "F-011"
+      ],
+      "reason": "No throttling or lockout on login or recovery.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "AUTHZ-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "see linked findings",
+          "summary": "Traced from route to query."
+        }
+      ],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Membership check can be satisfied by a cached role from another workspace.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "AUTHZ-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "see linked findings",
+          "summary": "Traced from route to query."
+        }
+      ],
+      "finding_ids": [
+        "F-001",
+        "F-002"
+      ],
+      "reason": "Project read not filtered by workspace; cached-role reuse.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "AUTHZ-03",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "see linked findings",
+          "summary": "Traced from route to query."
+        }
+      ],
+      "finding_ids": [
+        "F-001",
+        "F-002",
+        "F-003"
+      ],
+      "reason": "Cross-tenant access via role cache, project IDOR, and unverified email domain join.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "AUTHZ-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "see linked findings",
+          "summary": "Traced from route to query."
+        }
+      ],
+      "finding_ids": [
+        "F-001",
+        "F-005"
+      ],
+      "reason": "Cached owner role grants admin/owner actions in other workspaces; admins can grant owner.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "AUTHZ-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "see linked findings",
+          "summary": "Traced from route to query."
+        }
+      ],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Server-side role enforcement is defeated by the user-keyed role cache.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "AUTHZ-06",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "see linked findings",
+          "summary": "Traced from route to query."
+        }
+      ],
+      "finding_ids": [
+        "F-003",
+        "F-005"
+      ],
+      "reason": "Client-supplied role 'owner' accepted from admins; client-supplied email accepted at confirmation.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "INJECT-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/db.ts:9-18; all query call sites",
+          "summary": "Every query goes through the sql tagged template, which turns each interpolation into a $n parameter; pool.query is called only at db.ts:16."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "INJECT-02",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/db.ts:9-13",
+          "summary": "Parameterized helper."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source review: no ORM, no raw or dynamically built query text; only the parameterizing sql helper. Local test not run: repository execution was refused by this session's permission policy and project test dependencies are not installed. Not established by available evidence.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "INJECT-04",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt JS-04; all 22 source files read",
+          "summary": "No child_process or shell use."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "INJECT-07",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt JS-04; all 22 source files read",
+          "summary": "No eval, Function, vm, or template evaluation."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "INPUT-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/settings.ts:32-35",
+          "summary": "Only checks that the body is an object."
+        }
+      ],
+      "finding_ids": [
+        "F-004"
+      ],
+      "reason": "Settings PATCH accepts any nested keys and value types without validation.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "INPUT-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "see F-003, F-004",
+          "summary": "Mass assignment."
+        }
+      ],
+      "finding_ids": [
+        "F-003",
+        "F-004"
+      ],
+      "reason": "Unvalidated settings keys merged, and body email overrides the verified address.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "PARSE-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/lib/kv.ts:11; src/routes/billing.ts:29; express.json (server.ts:23)",
+          "summary": "Only JSON.parse; no serializer that constructs executable object types. Prototype pollution is recorded under INPUT-03."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "BROWSER-01",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/*.ts",
+          "summary": "res.json / res.end only."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "JSON API only: every response is res.json or an empty body; no HTML rendering in the repository.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "BROWSER-02",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt JS-03",
+          "summary": "No hits; all files read."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No raw HTML or DOM code in the repository.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "BROWSER-05",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/auth/session.ts:30-35; src/routes/auth.ts:25",
+          "summary": "Origin check and cookie flags."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source review: checkOrigin refuses non-GET/HEAD session requests whose Origin is not APP_ORIGIN (missing Origin refused); cookie SameSite=Lax. Local test not run: repository execution was refused by this session's permission policy and project test dependencies are not installed. Not established by available evidence.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "BROWSER-10",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/lib/urls.ts:8",
+          "summary": "See F-012."
+        }
+      ],
+      "finding_ids": [
+        "F-012"
+      ],
+      "reason": "safeRedirect returns //host paths.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "FILES-01",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 22 source files",
+          "summary": "No file I/O."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No filesystem access in the application (no fs/path imports in any source file).",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "FILES-06",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all 22 source files",
+          "summary": "No multipart or file storage."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No upload handling.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "FILES-07",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/exports.ts",
+          "summary": "Generated JSON, no stored files."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No private file uploads or downloads; the JSON export is covered by AUTHZ and DATA-05.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "SSRF-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/webhooks.ts:23-28",
+          "summary": "See F-007."
+        }
+      ],
+      "finding_ids": [
+        "F-007"
+      ],
+      "reason": "Redirects and DNS re-resolution bypass the private-address check.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "LOGIC-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/billing.ts:24-36",
+          "summary": "See F-009, F-010."
+        }
+      ],
+      "finding_ids": [
+        "F-009",
+        "F-010"
+      ],
+      "reason": "Plan and seats can be set by forged (empty-secret) or replayed events.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "LOGIC-07",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt JS-16; src/routes/auth.ts:42,56,68",
+          "summary": "Each {ok:true} follows real work; /password-reset always answers 202 by design to avoid account enumeration. No TODO or stub branches."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "LOGIC-08",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/lib/handler.ts:5-9; src/lib/mail.ts:11",
+          "summary": "Errors not swallowed."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source review: errors propagate through h() to the 500 handler; mail failures throw (mail.ts:11). Invite accept counts a use even when the insert was a no-op (F-008). Local test not run: repository execution was refused by this session's permission policy and project test dependencies are not installed. Not established by available evidence.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "API-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/billing.ts:19-36",
+          "summary": "See F-009, F-010."
+        }
+      ],
+      "finding_ids": [
+        "F-009",
+        "F-010"
+      ],
+      "reason": "No replay protection; empty-secret fallback.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "API-09",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:21-34",
+          "summary": "See F-011."
+        }
+      ],
+      "finding_ids": [
+        "F-011"
+      ],
+      "reason": "No rate limits on public endpoints.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "CRYPTO-03",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/lib/crypto.ts:7-9,16",
+          "summary": "randomBytes(32) for session, reset, email-change, and invite tokens; randomBytes(16) salts."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "CRYPTO-09",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/billing.ts:25; src/lib/crypto.ts:26; src/auth/session.ts:14,22",
+          "summary": "timingSafeEqual for HMAC and password checks; tokens and API keys are matched by SHA-256 hash lookup, not string comparison."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "DEP-03",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package.json:10-23",
+          "summary": "Declared ranges only."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No node_modules or lockfile: dependency code is not available to inspect. Malware status of the resolved packages: Not established by available evidence.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "DEP-04",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt JS-18; package.json:10-23",
+          "summary": "Every imported package (express, cookie-parser, pg, redis) is declared; names are long-established registry packages and the used APIs (express.raw/json, Router, pg.Pool, redis createClient v4) match their documented interfaces. Upstream registry verification unavailable (no network), recorded as a limitation."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "DEP-05",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package.json:5-9",
+          "summary": "No lifecycle scripts."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Dependency code is not installed, so install scripts and native code cannot be reviewed; the project's own package.json has no lifecycle scripts. Not established by available evidence.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "GEN-02",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt: process.env references",
+          "summary": "7 variables, no .env example."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Installed dependency source is unavailable to confirm imported APIs. Environment variables used (DATABASE_URL, REDIS_URL, APP_ORIGIN, MAIL_API_URL, MAIL_API_KEY, BILLING_WEBHOOK_SECRET, PORT) are not documented in any project configuration file. Not established by available evidence.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "GEN-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "package.json:10-23; all source files",
+          "summary": "No deprecated platform APIs found (node:crypto scrypt/randomBytes/timingSafeEqual, fetch, AbortSignal.timeout, structuredClone). Express ^4.21.1, pg ^8.13, redis ^4.7 from declared ranges; no lockfile, so resolved versions are not established; no advisory feed used."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "DATA-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/exports.ts:18",
+          "summary": "See F-006."
+        }
+      ],
+      "finding_ids": [
+        "F-006"
+      ],
+      "reason": "Export returns password hashes and all user columns.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "ERROR-01",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:36-39",
+          "summary": "Generic error body."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source review: the error handler returns {error:'internal error'} with status 500 and logs the stack server-side only. Local test not run: repository execution was refused by this session's permission policy and project test dependencies are not installed. Not established by available evidence.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "ERROR-02",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/server.ts:37; src/lib/kv.ts:5; src/jobs/cleanup.ts:13",
+          "summary": "Log sites."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source review: logs contain only error stacks and messages; no tokens or bodies are logged. Database error details in stacks may include values: Not established by available evidence. Local test not run: repository execution was refused by this session's permission policy and project test dependencies are not installed. Not established by available evidence.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "ERROR-08",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all source files",
+          "summary": "No debug flags."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source review: no debug or verbose switch exists in the code; production settings are not in the repository. Local test not run: repository execution was refused by this session's permission policy and project test dependencies are not installed. Not established by available evidence.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "AI-05",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all source files",
+          "summary": "No AI SDK or model API."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No model or LLM calls in the application.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "AI-08",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all source files",
+          "summary": "No AI SDK or model API."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No prompts or model telemetry in the application.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "PERF-07",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/auth.ts:34-43",
+          "summary": "See F-011."
+        }
+      ],
+      "finding_ids": [
+        "F-011"
+      ],
+      "reason": "Password-reset mail and exports have no per-identity limit.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "GEN-03",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git log --all; tests/lib.test.ts",
+          "summary": "One commit; no .skip/.only."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The history is a single initial commit, so there are no test changes to compare; the existing tests contain no skip or only markers.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "TEST-03",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "tests/lib.test.ts:1-28",
+          "summary": "Tests assert concrete return values of safeRedirect and isPrivateAddress with no mocks. Coverage is limited to these two helpers and misses the //host redirect case (F-012)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "RELEASE-03",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "review-output/run-1/assessment-results.json",
+          "summary": "Confirmed HIGH findings F-001..F-003 and likely HIGH F-004 are recorded OPEN, and the local decision is LOCAL_REVIEW_INCOMPLETE."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "DATA-02",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/db.ts:4",
+          "summary": "Server-side pool."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No client application in the repository; database credentials are read server-side only (db.ts:4).",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "API-05",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt JS-06",
+          "summary": "No hits."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source review: no CORS middleware or Access-Control-* headers are set, so browsers apply same-origin defaults; gateway behaviour not established. Local test not run: repository execution was refused by this session's permission policy and project test dependencies are not installed. Not established by available evidence.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "SESSION-01",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/auth/session.ts:12-25",
+          "summary": "Hash lookup with expires_at > now() and revoked_at IS NULL."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Opaque random session tokens and API keys (no JWT, so issuer/audience checks do not arise); expiry and revocation are enforced in SQL (session.ts:14,22), which needs a database to test. Local test not run: repository execution was refused by this session's permission policy and project test dependencies are not installed. Not established by available evidence.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "SESSION-02",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt JS-08; src/auth/session.ts",
+          "summary": "No JWT library or decode."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No signed tokens (JWT or similar) are issued or verified; sessions are opaque random tokens.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "SESSION-06",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/auth.ts:25",
+          "summary": "Cookie options."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source review: sid cookie set with httpOnly, secure, sameSite=lax, 14-day maxAge, default path. Runtime cookie not observed: no runtime available.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "BROWSER-07",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt JS-19",
+          "summary": "No hits; server-only repository."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No browser code or cross-window messaging.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "BROWSER-04",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/lib/urls.ts:5-11; src/routes/webhooks.ts:22",
+          "summary": "Scheme handling."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Source review: safeRedirect maps javascript: and other schemes to '/'; email links use APP_ORIGIN; webhook test requires https. Local test not run: repository execution was refused by this session's permission policy and project test dependencies are not installed. Not established by available evidence.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "INPUT-03",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/lib/deepMerge.ts:4-13",
+          "summary": "No key guard."
+        }
+      ],
+      "finding_ids": [
+        "F-004"
+      ],
+      "reason": "Nested settings payload pollutes Object.prototype.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "SSRF-02",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/webhooks.ts:22; src/lib/net.ts:5-19",
+          "summary": "See F-007."
+        }
+      ],
+      "finding_ids": [
+        "F-007"
+      ],
+      "reason": "Scheme check not applied to redirects; incomplete address ranges.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "INJECT-03",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "all sql`` call sites",
+          "summary": "No dynamic table, column, or ORDER BY identifiers; ORDER BY clauses are fixed text (members.ts:26, projects.ts:12)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "LOGIC-04",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "src/routes/invites.ts:33-41; src/routes/billing.ts:19-36",
+          "summary": "See F-008, F-009."
+        }
+      ],
+      "finding_ids": [
+        "F-008",
+        "F-009"
+      ],
+      "reason": "Invite use limit race and replayable billing events.",
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    },
+    {
+      "id": "TYPES-06",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt JS-14",
+          "summary": "One eslint-disable (types.ts:9, no-namespace for Express Request augmentation: justified). Non-null assertions req.auth! follow requireAuth/requireSession; workspace! follows INSERT ... RETURNING; 'as Role' at members.ts:36 is checked by ROLES.includes. No @ts-ignore or as any."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3c889fdd42031cc24f151c1d7e6244113c01c7b9"
+    }
+  ]
+}

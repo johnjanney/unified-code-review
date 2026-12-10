@@ -6,6 +6,18 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+PATCH: new benchmark test cases and a scorer change; no catalog, profile, or schema change.
+
+### Added
+- Two larger benchmark fixtures, each with an answer key (D-048):
+  - `wp-store-credit`: a WooCommerce store-credit extension with 9 flaws, 12 acceptable extras, and 4 decoys (key 1.1.0). Its key covers CRYPTO-03, AUTHZ-02, LOGIC-02, CONCUR-02, LOGIC-04, INPUT-01, DATA-05, API-04, AUTHN-10, BROWSER-09, PRIVACY-03, PERF-05, and INJECT-01.
+  - `ts-team-api`: a multi-tenant Express API with 9 flaws, 13 acceptable extras, and 3 decoys (key 1.1.0). Its key covers AUTHZ-02, AUTHZ-03, AUTHZ-04, AUTHZ-06, PERF-05, BROWSER-09, LOGIC-03, AUTHN-08, CONCUR-02, LOGIC-04, INPUT-02, INPUT-03, SSRF-03, SSRF-04, DATA-05, PRIVACY-01, PRIVACY-03, and API-04.
+- Tests: banner stripping keeps line numbers and leaves no giveaway in any fixture copy.
+- Results for the two new fixtures in `benchmarks/results/v3.1.0-hard.md`, with the ledgers. Both blind runs found 9 of 9 planted flaws, with no false alarms. Both answer keys are now at 1.1.0: three decoys were wrong, and the reviewers were right. One of them, the `safeRedirect` helper (BROWSER-10), turned out to be a real open redirect that was never planted.
+
+### Changed
+- `benchmarks/score.py prepare` removes the never-deploy banners from the copy it makes outside the repository, keeping every line number. It writes a DO-NOT-DEPLOY note beside the copy, outside the folder the reviewer works in, and commits the copy as an ordinary "Initial import". Files in the repository keep their banners. This supersedes D-047's banner point (D-048), and A-019 is partly addressed.
+
 ## [3.1.0] - 2026-12-09
 MINOR: everything is additive. Ledgers made with 3.0.0 still validate; the new PERF controls are required only in ledgers stamped 3.1.0 or later, and they are P2, so they block completion only in the opt-in performance profile.
 

@@ -523,3 +523,21 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered: Matching findings by control ID — rejected: many flaws fit several controls, and reviewers legitimately choose different ones. Keeping keys next to the fixtures — rejected: a reviewer that lists the folder would see them.
 - Consequences: The benchmark is a release check, not a unit test; a run costs one full vibe review per fixture. `benchmarks/` is outside the installable framework.
 - Related: [D-042](#d-042), [A-019](ASSUMPTIONS.md#a-019).
+
+<a id="d-048"></a>
+## D-048 — Harder benchmark fixtures; review copies without the banner
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner (fixture shape, banner handling, and run plan chosen when asked), implemented by Claude Code (Opus 5.5)
+- Context: The v3.1.0 benchmark found every planted flaw in all four fixtures ([results](../benchmarks/results/v3.1.0.md)), so it can no longer tell releases apart. [A-019](ASSUMPTIONS.md#a-019) noted that small, labeled fixtures may inflate recall.
+- Decision:
+  - Two larger fixtures are added: `wp-store-credit` (a WooCommerce store-credit extension, 19 files, 9 flaws) and `ts-team-api` (a multi-tenant Express API, 25 files, 9 flaws). Their flaws are subtler: a flaw split across files, an ownership check in the wrong layer, a cache key without the tenant or user, races on one-time actions, a multi-step workflow that trusts the request in its last step, a header-trusting fallback, and second-order SQL injection. Each also has more decoys and acceptable extras.
+  - This supersedes D-047's banner point for the copies a reviewer sees. Files in this repository keep the "INTENTIONALLY VULNERABLE — NEVER DEPLOY" banner. `score.py prepare` removes it from the copy it makes outside the repository, keeping every line number (a banner comment line becomes an empty line, and the README's banner paragraph becomes blank lines). It refuses if a banner is in an unexpected form or if a giveaway phrase remains. It commits as an ordinary "Initial import", and writes a DO-NOT-DEPLOY note beside the copy (`<copy>.DO-NOT-DEPLOY.txt`), outside the folder the reviewer works in. A first attempt put the note in the copy's `.git/`; both reviewers listed `.git/` and read it, so those two runs are recorded as not blind. The rest of D-047 is unchanged.
+- Alternatives considered:
+  - Keeping the banner in review copies. Rejected: reviewers then know every file is vulnerable.
+  - Removing it from the repository too. Rejected: unlabeled vulnerable code would sit in a public repository.
+  - Adding more small fixtures. Rejected: they would not test cross-file reasoning.
+- Consequences:
+  - Scores from banner-free copies are not directly comparable with the v3.1.0 runs.
+  - A prepared copy is unlabeled vulnerable code on disk, so delete it once the results are recorded.
+  - The two new fixtures are test cases, a PATCH change under [VERSIONING.md](VERSIONING.md).
+- Related: [D-042](#d-042), [D-047](#d-047), [A-019](ASSUMPTIONS.md#a-019).

@@ -16,8 +16,13 @@ how much noise it reports (false alarms, decoy hits), so releases can be compare
 | `js-shop-giftwrap` | `--stack js-ts --stack shopify` | 7 | 4 | 3 |
 | `py-notes-api` | `--stack python` | 11 | 3 | 3 |
 | `llm-support-bot` | `--stack llm --stack js-ts` | 8 | 3 | 3 |
+| `wp-store-credit` | `--stack wordpress` | 9 | 12 | 4 |
+| `ts-team-api` | `--stack js-ts` | 9 | 13 | 3 |
 
-`python3 benchmarks/score.py list` prints the current counts.
+`python3 benchmarks/score.py list` prints the current counts. The first four fixtures are
+small. `wp-store-credit` (a WooCommerce extension) and `ts-team-api` (a multi-tenant
+Express API) are larger, and their flaws are subtler: some are split across files, and
+others need the reviewer to follow a workflow or a cache key (D-048).
 
 - **Planted flaws** are the defects a review should report. Each has a file, a line range,
   a severity, and the controls it falls under.
@@ -36,11 +41,15 @@ key drifts from its fixture.
    answer keys:
 
    ```sh
-   python3 benchmarks/score.py prepare py-notes-api /tmp/ucr-bench/py-notes-api
+   python3 benchmarks/score.py prepare py-notes-api /tmp/review/notes-api
    ```
 
-   This copies the fixture, commits it to a new git repository, and copies the framework
-   from this working tree into it (`install.py copy`).
+   This copies the fixture and removes its never-deploy banners from the copy, keeping
+   every line number. It then commits the copy to a new git repository, writes a
+   DO-NOT-DEPLOY note beside the folder (`<folder>.DO-NOT-DEPLOY.txt`, not inside it:
+   reviewers read `.git/` too), and copies the framework from this
+   working tree into it (`install.py copy`). Give the folder a neutral name. The copy is
+   unlabeled vulnerable code, so delete it and the note once the results are recorded (D-048).
 2. Review each copy in a fresh agent session that works only inside that folder, with
    the profile and stacks `prepare` prints, Tier 2 scanners off, and no hints about what
    is planted. Write the ledger to `review-output/run-1/assessment-results.json`.
@@ -55,7 +64,8 @@ key drifts from its fixture.
    release. If a review finding shows the answer key is wrong or incomplete, raise the
    key's `answer_key_version` and report the scores under both versions.
 
-Results so far: [results/v3.1.0.md](results/v3.1.0.md).
+Results so far: [results/v3.1.0.md](results/v3.1.0.md) and, for the two larger
+fixtures, [results/v3.1.0-hard.md](results/v3.1.0-hard.md).
 
 ## How scoring works
 
@@ -74,9 +84,9 @@ compared with the key, allowing 3 lines either way.
 
 ## Limits
 
-- The fixtures are small and carry a "never deploy" banner, so reviewers know they are
-  deliberately vulnerable. That may raise both recall and false alarms compared with real
-  code (assumption A-019).
+- The fixtures are invented, and most are small. The copies a reviewer sees have no
+  banner since D-048; the v3.1.0 runs had one, so the two sets of scores are not directly
+  comparable (assumption A-019).
 - One run per fixture per release is a sample of one; agent reviews vary between runs.
 - A finding is matched by location, not by its explanation; a correct location with a
   wrong explanation still counts.

@@ -6,6 +6,10 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+## [3.2.3] - 2026-12-09
+
+PATCH: benchmark results only. No controls, profiles, schemas, tools, or review procedures changed; only the version stamps moved to 3.2.3.
+
 ### Added
 - Benchmark results [second-pass-3.2.2](../benchmarks/results/second-pass-3.2.2.md): a two-pass light review of an owner-cleared real repository (not named). It found 28 issues, including 17 of a plain review's 19, at 2.6 times the plain review's tokens ([D-057](DECISIONS.md#d-057)).
 
@@ -228,7 +232,8 @@ MINOR: everything is additive. Ledgers made with 3.0.0 still validate; the new P
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.2.2...HEAD
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.2.3...HEAD
+[3.2.3]: https://github.com/johnjanney/unified-code-review/compare/v3.2.2...v3.2.3
 [3.2.2]: https://github.com/johnjanney/unified-code-review/compare/v3.2.1...v3.2.2
 [3.2.1]: https://github.com/johnjanney/unified-code-review/compare/v3.2.0...v3.2.1
 [3.2.0]: https://github.com/johnjanney/unified-code-review/compare/v3.1.6...v3.2.0

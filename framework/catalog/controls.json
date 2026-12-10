@@ -1,6 +1,6 @@
 {
   "schema_version": "3.0",
-  "framework_version": "3.2.2",
+  "framework_version": "3.2.3",
   "title": "Unified agent-led security and quality framework",
   "catalog_intro": [
     "This is the single control catalog for the workflow in FRAMEWORK.md. It preserves the original 264 master IDs, adapts scanner-specific requirements to agent-led review, and adds objectives found in the Aikido material. The JSON preserves the original wording for comparison. No entry claims exact vendor rule equivalence.",

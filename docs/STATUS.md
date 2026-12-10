@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-09 · Current version: v3.2.2 (annotated tag on `main`) · Branch: `main`
+Last updated: 2026-12-09 · Current version: v3.2.3 (annotated tag on `main`) · Branch: `main`
 
 ## Summary
 
@@ -20,6 +20,7 @@ Last updated: 2026-12-09 · Current version: v3.2.2 (annotated tag on `main`) ·
 - v3.2.0 (MINOR): a light review is the default ([D-053](DECISIONS.md#d-053), [D-054](DECISIONS.md#d-054), answering [Q-16](OPENQUESTIONS.md#q-16) with option C). The new `light` profile records findings and the controls they fail, with no control rows and no completion claim; its whole procedure is the one-page `framework/LIGHT.md`. On `py-facility-desk` it found 8 of 8 at 0.79 times the vibe run's tokens (1.1 times a plain review).
 - v3.2.1 (PATCH): light reviews look for correctness defects too ([D-055](DECISIONS.md#d-055)). Repeat runs and a real repository put a light review's cost at about a plain review's, plus about 11k tokens of framework text.
 - v3.2.2 (PATCH): an optional second pass for light reviews (`/ucr-review light second-pass`); LIGHT.md keeps the security and correctness steps after a plain-wording trial found less ([D-056](DECISIONS.md#d-056), [D-057](DECISIONS.md#d-057)).
+- v3.2.3 (PATCH): a two-pass light review of real code found 28 issues, including 17 of a plain review's 19, at 2.6 times its tokens.
 - Next: macOS check, then the interactive kit checks.
 
 ## Current release contents
@@ -33,7 +34,7 @@ Last updated: 2026-12-09 · Current version: v3.2.2 (annotated tag on `main`) ·
 - **Framework documents:** `FRAMEWORK.md`, `LIGHT.md`, `REVIEW-REQUEST.md`, `CONTROLS.md` (generated), `SCANNERS.md`, `PERFORMANCE.md`.
 - **Agent kits:** 2 (Claude Code, Codex) in `framework/integrations/`.
 - **Tests:** 174 (`python3 -m unittest discover -s tests`).
-- **Schemas:** catalog 3.0, ledger 3.0, profiles 2.0 (optional `gate`, `findings_only`, and `index` fields added), framework 3.2.2. JSON Schema documents are in `framework/schemas/`.
+- **Schemas:** catalog 3.0, ledger 3.0, profiles 2.0 (optional `gate`, `findings_only`, and `index` fields added), framework 3.2.3. JSON Schema documents are in `framework/schemas/`.
 
 ## In progress
 

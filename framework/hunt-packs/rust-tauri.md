@@ -1,6 +1,6 @@
 # Hunt pack: Rust and Tauri
 
-Framework 3.1.4. Covers Rust code in general and Tauri desktop apps (v1 and v2): the Rust
+Framework 3.1.5. Covers Rust code in general and Tauri desktop apps (v1 and v2): the Rust
 backend, its commands, the capability and configuration files that decide what the web
 front end may call, and the updater. Use it with the JavaScript / TypeScript pack for the
 front end: `python3 tools/catalog.py --profile vibe --stack rust-tauri --stack js-ts`.

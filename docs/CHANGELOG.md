@@ -6,6 +6,10 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+## [3.1.5] - 2026-12-09
+
+PATCH: maintainer benchmark fixture, tooling, and results. No controls, profiles, schemas, or review procedures changed; only the version stamps moved to 3.1.5.
+
 ### Added
 - Benchmark fixture `js-fleet-logbook` (D-051, Q-15 option A): 11 flaws mostly outside the application code (git history, the client bundle, the Dockerfile, a vendored install script, a typosquat, the lockfile, logs, production configuration, an always-passing test, and CI). It covers SECRET-02, SECRET-04, DATA-02, SECRET-10, DEP-03, DEP-04, DEP-05, ERROR-02, ERROR-08, ERROR-01, SESSION-01, and TEST-03, plus DEP-06 and PIPE-01 outside the vibe profile. `score.py prepare` replays a fixture's git history from `FIXTURE.history.json`. Answer keys may list more places for a flaw (`also`) and history-only files (`history`). The scorer reports flaws outside the profile separately, and `trend` shows them in their own column.
 - Results: [benchmarks/results/skipped-3.1.4.md](../benchmarks/results/skipped-3.1.4.md). Both the framework run and the plain review found 11 of 11 with no false alarms; the plain review used half the tokens. Open question Q-16 asks what the framework is for, given this.
@@ -176,7 +180,8 @@ MINOR: everything is additive. Ledgers made with 3.0.0 still validate; the new P
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.1.4...HEAD
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.1.5...HEAD
+[3.1.5]: https://github.com/johnjanney/unified-code-review/compare/v3.1.4...v3.1.5
 [3.1.4]: https://github.com/johnjanney/unified-code-review/compare/v3.1.3...v3.1.4
 [3.1.3]: https://github.com/johnjanney/unified-code-review/compare/v3.1.2...v3.1.3
 [3.1.2]: https://github.com/johnjanney/unified-code-review/compare/v3.1.1...v3.1.2

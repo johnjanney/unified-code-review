@@ -1,5 +1,5 @@
 # Instructions
-Last updated: 2026-12-09 · Framework version: 3.1.4
+Last updated: 2026-12-09 · Framework version: 3.1.5
 
 ## 1. What this is and isn't
 
@@ -51,7 +51,7 @@ Keep one central copy of the framework per machine, at the same path on macOS an
 ### Central install (once per machine)
 ```bash
 git clone https://github.com/johnjanney/unified-code-review ~/tools/unified-code-review
-git -C ~/tools/unified-code-review switch --detach v3.1.4
+git -C ~/tools/unified-code-review switch --detach v3.1.5
 ```
 
 ### Connect a repository

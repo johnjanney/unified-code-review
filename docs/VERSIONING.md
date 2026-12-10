@@ -1,6 +1,6 @@
 # Versioning
 
-Last updated: 2026-12-09 · Framework version: 3.0.0
+Last updated: 2026-12-09 · Framework version: 3.1.0
 
 ## 1. Scheme
 
@@ -20,6 +20,7 @@ A major bump to the ledger schema forces a corresponding major bump to the frame
 | 2.1.1 | 2.0 | 2.0 |
 | 2.2.0 | 2.0 | 2.0 |
 | 3.0.0 | 3.0 | 3.0 |
+| 3.1.0 | 3.0 | 3.0 |
 
 ## 3. Meaning of MAJOR, MINOR, and PATCH
 
@@ -49,16 +50,16 @@ The "API" of this framework consists of control IDs, evidence and status semanti
 ## 4. Where the version lives
 
 The framework version number is declared in these places, all under `framework/`:
-- `FRAMEWORK.md` ("Version **3.0.0**")
+- `FRAMEWORK.md` ("Version **3.1.0**")
 - `catalog/controls.json` (`framework_version`; the validator compares ledgers against it)
 - `catalog/profiles.json` (`framework_version`)
-- The header line of each hunt pack in `hunt-packs/` ("Framework 3.0.0.")
+- The header line of each hunt pack in `hunt-packs/` ("Framework 3.1.0."), and the same header line in `SCANNERS.md` and `PERFORMANCE.md`
 - The generated files (`templates/assessment-template*.json`, `catalog/stats.json`, `CONTROLS.md`) take it from `controls.json` when `tools/build.py` runs
 - Git annotated tags
 
 `tests/test_catalog_consistency.py` checks that all hand-edited stamps agree, and `tests/test_generated_in_sync.py` that the generated files are current. `install.py copy` records the version and git description in `VERSION.json`, and `install.py check` compares a repository's copy or pointer with the central install.
 
-Three format versions are separate from the framework version and change only when their format does (MAJOR for an incompatible change): the ledger `schema_version` (3.0 since framework 3.0.0), the catalog `schema_version` in `controls.json` (3.0, recorded in each ledger as `catalog_version`), and the profiles `schema_version` in `profiles.json` (2.0). `framework/schemas/` describes each format.
+Three format versions are separate from the framework version and change only when their format does (MAJOR for an incompatible change): the ledger `schema_version` (3.0 since framework 3.0.0), the catalog `schema_version` in `controls.json` (3.0, recorded in each ledger as `catalog_version`), and the profiles `schema_version` in `profiles.json` (2.0; the optional `gate` field added in 3.1.0 is backward compatible). `framework/schemas/` describes each format.
 
 *Note on two-part vs three-part numbering:* labels before the first tagged release used "2.0" (two-part). Every tagged release uses the three-part form (`2.0.0`).
 

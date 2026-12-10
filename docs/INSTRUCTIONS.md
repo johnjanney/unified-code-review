@@ -1,5 +1,5 @@
 # Instructions
-Last updated: 2026-12-09 · Framework version: 3.0.0
+Last updated: 2026-12-09 · Framework version: 3.1.0
 
 ## 1. What this is and isn't
 
@@ -51,7 +51,7 @@ Keep one central copy of the framework per machine, at the same path on macOS an
 ### Central install (once per machine)
 ```bash
 git clone https://github.com/johnjanney/unified-code-review ~/tools/unified-code-review
-git -C ~/tools/unified-code-review switch --detach v3.0.0
+git -C ~/tools/unified-code-review switch --detach v3.1.0
 ```
 
 ### Connect a repository
@@ -102,7 +102,7 @@ The framework supports five review profiles (defined in `framework/catalog/profi
 
 1. **Baseline** (`baseline`)
    - **Use when:** Reviewing a whole repository for the first time, or re-establishing a full picture.
-   - **Scope:** All 298 controls, applied to the full repository; external-evidence and human controls inventoried and left visibly unresolved. Work in file or service batches with a saved ledger.
+   - **Scope:** All 305 controls, applied to the full repository; external-evidence and human controls inventoried and left visibly unresolved. Work in file or service batches with a saved ledger.
 2. **Change** (`change`)
    - **Use when:** Reviewing a diff, pull request, or feature branch.
    - **Scope:** The diff, new files, callers, tests, shared helpers, configuration, and affected security boundaries. Reuse old evidence only after verifying its commit/file identity; unchanged files don't automatically prove unchanged behavior.
@@ -120,6 +120,11 @@ The framework supports five review profiles (defined in `framework/catalog/profi
      python3 "$FW/tools/catalog.py" --profile vibe --stack wordpress --stack js-ts
      ```
    - **Result:** a completed triage reports `LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE`. It covers only the profile's controls and does not replace a baseline review.
+
+6. **Performance** (`performance`, opt-in)
+   - **Use when:** You want a performance and cost review, and only when you ask for one.
+   - **Scope:** All fifteen PERF controls (N+1 queries, blocking work, bundle weight, re-renders, cold starts, memory growth, cost hot paths, and the earlier PERF-01 to PERF-08), measured following `$FW/PERFORMANCE.md`: old and new code on the same machine, one warm-up run and at least five measured runs, median and range, built-in timers only, local targets only.
+   - **Result:** reports `LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE`. Unlike the other profiles, every one of its local controls blocks completion, P2 included (the profile's `gate` lists P0, P1, and P2; [D-046](DECISIONS.md#d-046)). In the other profiles the PERF controls are P2 and do not block.
 
 Baseline, change, release, and incident cover the whole catalog and differ in what part of the repository they look at. A ledger holds a row for each control in its profile (and stacks), plus rows for any other control a finding fails.
 
@@ -155,6 +160,8 @@ Set `FW` to the framework folder for the session: `FW=~/tools/unified-code-revie
    `python3 "$FW/tools/ledger.py" next "$OUT/assessment-results.json" --batch 10` prints the next unfinished controls (in profile order for a triage). `progress` shows counts by status and the P0 and P1 controls that still block completion. The agent saves the ledger after each batch; after a lost session, start again from `next`.
 8. **Run the hunt packs for your stack:**
    The agent runs the searches in the pack for each stack from the repository root and traces every hit: `php-wordpress.md` (WordPress/WooCommerce), `js-ts.md` (JavaScript/TypeScript), `shopify.md` (Shopify apps), `llm.md` (code that calls a language model), `rust-tauri.md` (Rust and Tauri), and `python.md` (Python). Combine packs: a Shopify app needs `shopify` and `js-ts`; a Tauri app needs `rust-tauri` and `js-ts`. A hit is a lead, not a finding; each pack lists common false alarms.
+9. **Optional: free local scanners (Tier 2, only when you turn them on):**
+   `$FW/SCANNERS.md` lists free tools you may already have installed (gitleaks, semgrep with local rules, bandit, PHPCS with the WordPress rules, and the WPScan CLI against a WordPress site on your own machine) and free advisory lookups (osv-scanner, `npm audit`, `composer audit`, and `pip-audit` for repositories you trust). The framework never installs them. Their output is recorded as `LOCAL_TOOL` evidence; a hit is a lead to trace, and a clean scan never passes a control by itself, except the dependency-vulnerability controls (INTEL-01, INTEL-05), where advisory output plus the agent's review counts. Advisory lookups send package names and versions to public databases; nothing else leaves the machine. With the Claude Code kit, install it with `--advisories` (section 4) to pre-approve only those databases.
 
 ---
 
@@ -193,9 +200,9 @@ python3 "$FW/tools/validate_results.py" review-output/<your-review-folder>/asses
 The validator checks **structural correctness only**, never truth. It checks:
 - **Versions:** `schema_version` 3.x and a `catalog_version` with the same major version as the installed catalog. A 2.x ledger is refused with a pointer to the converter (section 14). A ledger newer than the installed framework is refused.
 - **Rows:** a row for exactly the controls of `scope.profile` and `scope.stacks`, as of the ledger's `framework_version`; extra rows are allowed only for real catalog controls.
-- **Evidence:** every PASS records `reviewed_version` and the evidence kinds the control's modes require. Modes read like `C,(E or H)`: agent code inspection (C) plus either user-provided external evidence (E) or a human decision (H). FAIL, NOT_APPLICABLE, and BLOCKED need a `reason`.
+- **Evidence:** every PASS records `reviewed_version` and the evidence kinds the control's modes require. Modes read like `C,(E or H)`: agent code inspection (C) plus either user-provided external evidence (E) or a human decision (H). `L` is output from an optional Tier 2 tool (`LOCAL_TOOL` evidence, which records the tool, command, time, and result). FAIL, NOT_APPLICABLE, and BLOCKED need a `reason`.
 - **Findings:** each finding has the fields and values in `templates/FINDING-TEMPLATE.md` (V4); `finding_ids` names existing findings, and every FAIL links at least one (V5).
-- **Decisions:** values come from the catalog, and a completion decision is the profile's own and is supported: every P0 and P1 profile control that local evidence can satisfy is PASS or NOT_APPLICABLE, and no finding is OPEN at CRITICAL or HIGH severity ([D-017](DECISIONS.md#d-017), [D-037](DECISIONS.md#d-037)). P2 results and lower-severity findings are reported but do not block.
+- **Decisions:** values come from the catalog, and a completion decision is the profile's own and is supported: every P0 and P1 profile control that local evidence can satisfy (every priority listed in the profile's `gate`, for the performance profile P0, P1, and P2) is PASS or NOT_APPLICABLE, and no finding is OPEN at CRITICAL or HIGH severity ([D-017](DECISIONS.md#d-017), [D-037](DECISIONS.md#d-037), [D-046](DECISIONS.md#d-046)). Other P2 results and lower-severity findings are reported but do not block.
 
 ### Common Validation Errors
 - *"ledger schema_version '2.0' is not 3.x; convert a 2.x ledger with ..."* — Convert it with `ledger.py upgrade` (section 14).

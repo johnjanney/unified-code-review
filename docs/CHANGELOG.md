@@ -1,10 +1,14 @@
 # Changelog
-Last updated: 2026-12-09 · Framework version: 3.0.0 (see [VERSIONING.md](VERSIONING.md))
+Last updated: 2026-12-09 · Framework version: 3.1.0 (see [VERSIONING.md](VERSIONING.md))
 
 All notable changes to this framework are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versioning: SemVer 2.0.0 (see [VERSIONING.md](VERSIONING.md))
 
 ## [Unreleased]
+
+## [3.1.0] - 2026-12-09
+MINOR: everything is additive. Ledgers made with 3.0.0 still validate; the new PERF controls are required only in ledgers stamped 3.1.0 or later, and they are P2, so they block completion only in the opt-in performance profile.
+
 ### Fixed
 - Docs: the Claude Code kit was described as blocking all network access. Its sandbox pre-approves no hosts and asks before any other connection; a hard block is possible only in user-level settings ([D-044](DECISIONS.md#d-044)). Kit README, INSTRUCTIONS, ARCHITECTURE, README, and SCANNERS.md corrected.
 
@@ -118,7 +122,8 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/johnjanney/unified-code-review/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/johnjanney/unified-code-review/compare/v2.2.0...v3.0.0
 [2.2.0]: https://github.com/johnjanney/unified-code-review/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/johnjanney/unified-code-review/compare/v2.1.0...v2.1.1

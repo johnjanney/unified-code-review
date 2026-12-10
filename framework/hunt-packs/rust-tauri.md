@@ -20,10 +20,14 @@ BSD grep (macOS), in bash or zsh. They never build or execute repository code; r
 `Cargo.lock` is enough for dependency facts.
 
 ```sh
-hunt() { grep -rnE --exclude-dir=.git --exclude-dir=code-assurance --exclude-dir=node_modules --exclude-dir=target --exclude-dir=dist --exclude-dir=build --exclude-dir=gen "$@" . ; }
+hunt() { grep -rnE --exclude-dir=.git --exclude-dir=code-assurance --exclude-dir=review-output --exclude-dir=node_modules --exclude-dir=target --exclude-dir=dist --exclude-dir=build --exclude-dir=gen "$@" . ; }
 hunt_rs() { hunt --include='*.rs' "$@" ; }
 hunt_conf() { hunt --include='tauri*.conf.json' --include='tauri*.conf.json5' --include='Tauri*.toml' --include='*.json' --include='*.toml' "$@" ; }
 ```
+
+`grep` does not read `.gitignore`. If the repository keeps earlier review results, build
+output, or other generated files in a folder the `hunt` function does not skip, add
+`--exclude-dir=FOLDER` to it before searching, or those files will flood the results.
 
 The front end of a Tauri app is a web page. Treat everything it sends to a command as
 input from an attacker: one cross-site scripting bug, or a page loaded from a remote site,
@@ -76,7 +80,7 @@ when only one window should use it (AUTHZ-05).
 Feeds: AUTHZ-05, FILES-01, INJECT-04, SSRF-02
 
 ```sh
-hunt_conf '"(fs|shell|http|process|opener|os|updater|sql|store|clipboard-manager|global-shortcut):(default|allow-[a-z-]+)"|"\$HOME/\*\*"|"\*\*"|"all"[[:space:]]*:[[:space:]]*true|"remote"[[:space:]]*:'
+hunt_conf '"(fs|shell|http|process|opener|os|updater|sql|store|clipboard-manager|global-shortcut):(default|allow-[a-z-]+)"|"\$(HOME|DOCUMENT|DOWNLOAD|DESKTOP|PICTURE|VIDEO|AUDIO|PUBLIC)/\*\*"|"\*\*"|"all"[[:space:]]*:[[:space:]]*true|"remote"[[:space:]]*:'
 ```
 
 - Hit: `"permissions": ["core:default", "fs:allow-read-text-file", "shell:allow-execute"],`
@@ -88,7 +92,10 @@ features that need it:
 - `shell:allow-execute` or `shell:allow-spawn` lets the page run programs: the scope must
   name exact programs and fixed or validated arguments (INJECT-04).
 - `fs:` permissions need a scope limited to the app's own folders (`$APPDATA`), not
-  `$HOME/**` or `**` (FILES-01).
+  `$HOME/**`, `**`, or a whole user folder such as `$DOCUMENT/**` (FILES-01). Files the
+  user picks with the dialog plugin's `open()` or `save()` are added to the scope until
+  the app restarts, so opening and saving chosen files needs no broad scope; one is needed
+  only to reopen files after a restart, or for paths the user never picked.
 - `http:` permissions need a URL scope listing only the app's hosts (SSRF-02).
 - `"all": true` in a v1 allowlist grants everything.
 - A `"remote"` block lets web pages from those URLs call the granted commands: anything

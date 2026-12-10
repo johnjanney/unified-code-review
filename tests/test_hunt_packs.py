@@ -120,6 +120,18 @@ class TestHuntPacks(unittest.TestCase):
         self.assertTrue(grep_matches(templ, 'const SYSTEM = `You are the support assistant.'))
         self.assertTrue(grep_matches(templ, 'PROMPT_TEMPLATE = f"""Answer as {name}'))
         self.assertFalse(grep_matches(templ, 'const SYSTEM_NAME = "support";'))
+        php = cmds_of('llm.md', 'LLM-04')[0]
+        self.assertTrue(grep_matches(php, "$system = 'You answer questions about ' . $site_name . '. Rules:';"))
+        self.assertTrue(grep_matches(php, '$system_prompt = "Answer for {$post->post_title}.";'))
+        self.assertTrue(grep_matches(php, "$system_prompt = sprintf( 'Answer as %s.', $persona );"))
+        self.assertFalse(grep_matches(php, "$system = 'You classify support tickets. Reply with one word: '"))
+        self.assertTrue(grep_matches(templ, '$prompt = <<<PROMPT'))
+        sinks = cmds_of('llm.md', 'LLM-02')[0]
+        self.assertTrue(grep_matches(sinks, "panel.innerHTML = payload.markup;"))
+        self.assertFalse(grep_matches(sinks, 'panel.textContent = payload.answer;'))
+        rt03 = cmds_of('rust-tauri.md', 'RT-03')[0]
+        self.assertTrue(grep_matches(rt03, '"allow": [{ "path": "$DOCUMENT/**" }]'))
+        self.assertFalse(grep_matches(rt03, '"allow": [{ "path": "$APPDATA/**" }]'))
         raw = cmds_of('js-ts.md', 'JS-05')[1]
         self.assertTrue(grep_matches(raw, 'return db.prepare(String(args.sql)).all();'))
         self.assertTrue(grep_matches(raw, 'await pool.query(req.body.sql);'))
@@ -262,6 +274,20 @@ class TestHuntRuns(unittest.TestCase):
             'src/agent.ts': 'for (let step = 0; step < 8; step++) { await step1(); }\n',
         })
         self.assertEqual(out, ['no output-token limit: ./src/summary.ts'])
+
+    def test_llm05_skips_embedding_only_files(self):
+        out = self.run_hunt('llm.md', 'LLM-05', {
+            'inc/embeddings.php': "$r = wp_remote_post( 'https://api.openai.com/v1/embeddings', $args );\n",
+            'inc/chat.php': "$r = wp_remote_post( 'https://api.openai.com/v1/chat/completions', $args );\n",
+        })
+        self.assertEqual(out, ['no output-token limit: ./inc/chat.php'])
+
+    def test_hunts_skip_review_output(self):
+        for pack, hid, files in (
+            ('llm.md', 'LLM-05', {'review-output/run-1/x.ts': 'await client.messages.create({ model });\n'}),
+            ('rust-tauri.md', 'RT-03', {'review-output/caps.json': '"permissions": ["fs:default"]\n'}),
+        ):
+            self.assertEqual(self.run_hunt(pack, hid, files), [], pack)
 
     def test_rt12_lists_crates_missing_from_cargo_toml(self):
         out = self.run_hunt('rust-tauri.md', 'RT-12', {

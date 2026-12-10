@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-09 · Current version: v3.1.2 (annotated tag on `main`) · Branch: `main`
+Last updated: 2026-12-09 · Current version: v3.1.2 (annotated tag on `main`), plus unreleased PATCH work · Branch: `fix/hunt-calibration`
 
 ## Summary
 
@@ -36,7 +36,7 @@ Last updated: 2026-12-09 · Current version: v3.1.2 (annotated tag on `main`) ·
 
 1. **macOS check:** run the tools, hunts, and install on a Mac ([A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
 2. **Interactive kit checks:** the owner opens `/permissions` and `/sandbox` in Claude Code, types `/ucr-review`, and runs an interactive `codex --profile ucr-review` session, on WSL and macOS. The headless WSL runs are done ([A-017](ASSUMPTIONS.md#a-017), [D-049](DECISIONS.md#d-049)).
-3. **First real review per new stack:** calibrate the LLM, Rust/Tauri, and Python packs on real code when the owner designates a repository ([A-016](ASSUMPTIONS.md#a-016)).
+3. **Python pack calibration:** the LLM and Rust/Tauri packs were run on owner-designated repositories and fixed. The Python pack waits for the owner to name a Python repository ([A-016](ASSUMPTIONS.md#a-016)).
 4. **Make the benchmark discriminate:** the larger fixtures were still found 9 of 9, blind. Options include several runs per release, tracking precision and key errors over time, or real-world-sized fixtures ([A-019](ASSUMPTIONS.md#a-019)).
 5. **First real use of Tier 2 tools and the performance profile:** none has run on real code. osv-scanner, semgrep, bandit, pip-audit, and WPScan are not installed here; gitleaks 8.30.1 ran on a throwaway repository.
 
@@ -79,7 +79,8 @@ Last updated: 2026-12-09 · Current version: v3.1.2 (annotated tag on `main`) ·
 - **Hunt packs:**
   - Every pattern compiles under `grep -E` and matches its invented examples (tested).
   - Eight multi-step hunts run end to end on invented repositories.
-  - The WordPress, JS/TS, and Shopify packs also ran read-only on one owner-designated repository, with GNU grep 3.7 in a clean bash. The LLM, Rust/Tauri, and Python packs ran only on invented code.
+  - The WordPress, JS/TS, and Shopify packs also ran read-only on one owner-designated repository, with GNU grep 3.7 in a clean bash.
+  - The LLM and Rust/Tauri packs ran read-only on two more owner-designated repositories on 2026-12-09, and four pattern gaps were fixed. The Python pack has run only on invented code.
   - The designated repository was not modified, and nothing from it is in this repository.
   - The four widened searches (LLM-03, LLM-04, LLM-06, JS-05) add no new hits on the designated repository.
 - **First real review (2026-12-09):** vibe triage with both stacks on the owner-designated repository.
@@ -91,6 +92,8 @@ Last updated: 2026-12-09 · Current version: v3.1.2 (annotated tag on `main`) ·
   - Larger fixtures (`benchmarks/results/v3.1.0-hard.md`): the blind runs found 9 of 9 flaws in each. Precision was 1.0 under key 1.1.0 (0.818 and 1.0 under key 1.0.0), with no false alarms. Three decoys were wrong and are fixed in key 1.1.0; one was a real open redirect that was never planted.
 
 ## Recent changes
+
+- **Unreleased:** hunt-pack calibration on real code: LLM-02, LLM-04, LLM-05, RT-03, and `review-output/` skipped by every pack ([A-016](ASSUMPTIONS.md#a-016)).
 
 - **[3.1.2] (2026-12-09):** the kit write-limit corrections and the Codex `/tmp` exclusion ([D-049](DECISIONS.md#d-049)).
 

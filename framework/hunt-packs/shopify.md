@@ -20,9 +20,13 @@ so they behave the same with GNU grep (Linux, WSL) and BSD grep (macOS), in bash
 They never execute repository code or install packages.
 
 ```sh
-hunt() { grep -rnE --exclude-dir=.git --exclude-dir=code-assurance --exclude-dir=node_modules --exclude-dir=vendor --exclude-dir=dist --exclude-dir=build --exclude-dir=.cache --exclude-dir=.shopify --exclude-dir=coverage "$@" . ; }
+hunt() { grep -rnE --exclude-dir=.git --exclude-dir=code-assurance --exclude-dir=review-output --exclude-dir=node_modules --exclude-dir=vendor --exclude-dir=dist --exclude-dir=build --exclude-dir=.cache --exclude-dir=.shopify --exclude-dir=coverage "$@" . ; }
 hunt_js() { hunt --include='*.js' --include='*.jsx' --include='*.mjs' --include='*.cjs' --include='*.ts' --include='*.tsx' "$@" ; }
 ```
+
+`grep` does not read `.gitignore`. If the repository keeps earlier review results, build
+output, or other generated files in a folder the `hunt` function does not skip, add
+`--exclude-dir=FOLDER` to it before searching, or those files will flood the results.
 
 If grep reports `binary file matches` for a source file, search it again with `grep -a`.
 

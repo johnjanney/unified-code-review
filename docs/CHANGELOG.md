@@ -6,6 +6,14 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+### Fixed
+- Hunt packs, after read-only runs on two owner-designated repositories (a Tauri app, and a WordPress plugin that calls LLM APIs; A-016 partly confirmed):
+  - Every pack's `hunt` function now skips `review-output/`. The Setup sections note that `grep` ignores `.gitignore`, so other output folders need `--exclude-dir`; leftover review evidence had flooded the results.
+  - LLM-02 gains a second search for raw-HTML sinks in front-end files. Model output usually reaches the page in a different file from the model call.
+  - LLM-04 now finds PHP prompt building (`.` concatenation, `"{$value}"`, `sprintf(`) and PHP heredoc templates.
+  - LLM-05 skips files that only create embeddings; they had been reported as missing an output-token limit.
+  - RT-03 flags whole-user-folder file scopes such as `$DOCUMENT/**`. It also explains that files picked with the dialog plugin are added to the scope until the app restarts.
+
 ## [3.1.2] - 2026-12-09
 
 PATCH: kit settings and documentation corrected after headless runs. No controls, profiles, or schemas changed; only the version stamps moved to 3.1.2.

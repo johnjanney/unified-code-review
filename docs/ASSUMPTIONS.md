@@ -159,7 +159,7 @@ This file records every place where the coding agent proceeded on an assumption 
 - Assumption: Patterns written from the frameworks' documented APIs and tested on invented code catch the intended problems with tolerable false alarms in real LLM, Rust/Tauri, and Python code. SDK and config names (Tauri capabilities, LLM SDK methods, Shopify app library helpers) are as of 2026-12.
 - Basis: Every pattern matches its example hit and misses its example non-hit (tests); multi-step hunts ran end to end on invented repositories; the Shopify pack ran read-only on the allowed repository and found its compliance webhooks, public routes, and cart-transform pricing with one false alarm, now documented.
 - Impact if wrong: A pack misses a common real-world form of a problem, or produces so many leads that reviewers skip it.
-- Resolve via: The first real review of each stack; fix patterns as PATCH releases ([D-031](DECISIONS.md#d-031)). macOS behavior as in [A-014](#a-014) and [A-015](#a-015) · Resolution: _Pending_
+- Resolve via: The first real review of each stack; fix patterns as PATCH releases ([D-031](DECISIONS.md#d-031)). macOS behavior as in [A-014](#a-014) and [A-015](#a-015) · Resolution: 2026-12-09, partly confirmed. The owner cleared two more repositories for read-only runs: a Tauri app and a WordPress plugin that calls LLM APIs. The LLM and Rust/Tauri packs found the right places, with four gaps, fixed in the next PATCH (LLM-02, LLM-04, LLM-05, RT-03; see the CHANGELOG). Searches also picked up earlier review output, so every pack now skips `review-output/`. The Python pack is still uncalibrated: no Python repository has been named.
 
 <a id="a-017"></a>
 ## A-017 — The agent kits' settings work as documented

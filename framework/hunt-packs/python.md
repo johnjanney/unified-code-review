@@ -20,9 +20,13 @@ BSD grep (macOS), in bash or zsh. They never import or run repository code, and 
 install packages.
 
 ```sh
-hunt() { grep -rnE --exclude-dir=.git --exclude-dir=code-assurance --exclude-dir=node_modules --exclude-dir=.venv --exclude-dir=venv --exclude-dir=env --exclude-dir=__pycache__ --exclude-dir=.tox --exclude-dir=site-packages --exclude-dir=dist --exclude-dir=build --exclude-dir=migrations "$@" . ; }
+hunt() { grep -rnE --exclude-dir=.git --exclude-dir=code-assurance --exclude-dir=review-output --exclude-dir=node_modules --exclude-dir=.venv --exclude-dir=venv --exclude-dir=env --exclude-dir=__pycache__ --exclude-dir=.tox --exclude-dir=site-packages --exclude-dir=dist --exclude-dir=build --exclude-dir=migrations "$@" . ; }
 hunt_py() { hunt --include='*.py' "$@" ; }
 ```
+
+`grep` does not read `.gitignore`. If the repository keeps earlier review results, build
+output, or other generated files in a folder the `hunt` function does not skip, add
+`--exclude-dir=FOLDER` to it before searching, or those files will flood the results.
 
 Add `--exclude-dir=tests` to a command when test code makes the output too noisy, and say
 so in the ledger's scope exclusions.

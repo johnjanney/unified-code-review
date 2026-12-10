@@ -23,10 +23,14 @@ regular expressions (`grep -E`), so they behave the same with GNU grep (Linux, W
 BSD grep (macOS), in bash or zsh. They never execute repository code or call a model.
 
 ```sh
-hunt() { grep -rnE --exclude-dir=.git --exclude-dir=code-assurance --exclude-dir=node_modules --exclude-dir=vendor --exclude-dir=dist --exclude-dir=build --exclude-dir=.venv --exclude-dir=venv --exclude-dir=__pycache__ --exclude-dir=coverage "$@" . ; }
+hunt() { grep -rnE --exclude-dir=.git --exclude-dir=code-assurance --exclude-dir=review-output --exclude-dir=node_modules --exclude-dir=vendor --exclude-dir=dist --exclude-dir=build --exclude-dir=.venv --exclude-dir=venv --exclude-dir=__pycache__ --exclude-dir=coverage "$@" . ; }
 hunt_code() { hunt --include='*.js' --include='*.jsx' --include='*.mjs' --include='*.cjs' --include='*.ts' --include='*.tsx' --include='*.py' --include='*.php' "$@" ; }
 llm_files() { hunt_code -l 'messages\.create|chat\.completions\.create|responses\.create|generateContent|generateText|streamText|generateObject|streamObject|ChatOpenAI|ChatAnthropic|ChatGoogleGenerativeAI|api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com|openrouter\.ai' ; }
 ```
+
+`grep` does not read `.gitignore`. If the repository keeps earlier review results, build
+output, or other generated files in a folder the `hunt` function does not skip, add
+`--exclude-dir=FOLDER` to it before searching, or those files will flood the results.
 
 `llm_files` lists the files that call a model; several hunts check those files only.
 
@@ -58,6 +62,7 @@ Feeds: AI-05, INJECT-07, BROWSER-02, INJECT-04
 
 ```sh
 llm_files | while read -r f; do grep -nE 'eval[[:space:]]*\(|new Function|exec[[:space:]]*\(|execSync|spawn[[:space:]]*\(|subprocess\.|os\.system|innerHTML|dangerouslySetInnerHTML|v-html|\.query[[:space:]]*\(|\.execute[[:space:]]*\(|\$wpdb->(query|get_)|shell_exec|passthru' "$f" | sed "s|^|$f:|"; done
+hunt --include='*.js' --include='*.jsx' --include='*.mjs' --include='*.ts' --include='*.tsx' --include='*.vue' --include='*.svelte' 'innerHTML|outerHTML|insertAdjacentHTML|dangerouslySetInnerHTML|v-html|[{]@html'
 ```
 
 - Hit: `el.innerHTML = completion.choices[0].message.content;`
@@ -70,7 +75,13 @@ can steer what it writes. Rendering it as HTML is cross-site scripting; running 
 code, SQL, or a shell command gives the attacker that power. Markdown renderers must
 sanitize or escape HTML.
 
-False alarms: sinks in the same file that never see model output.
+The second search lists raw-HTML sinks in front-end files. Model output usually reaches
+the page in a different file from the model call: the server returns it, and a script
+inserts it. Trace each sink back to its data; if the server builds the HTML, check that it
+escapes or sanitizes the model's text first.
+
+False alarms: sinks in the same file that never see model output, and front-end sinks
+fed only by the app's own markup.
 
 ### LLM-03 Tools the model can call
 
@@ -101,12 +112,14 @@ in the code that runs it, not in the prompt:
 Feeds: AI-02, AI-11, AI-08
 
 ```sh
-hunt_code '(role[[:space:]]*:[[:space:]]*.system.|system[[:space:]]*[:=]|systemPrompt|system_prompt|SYSTEM_PROMPT).*(\$\{|" *\+|\+ *"|\.format\(|[{][a-z_]+[}])'
-hunt_code '([Ss]ystem|SYSTEM|[Pp]rompt|PROMPT|[Ii]nstructions|INSTRUCTIONS)[A-Za-z_]*[[:space:]]*=[[:space:]]*(`|f?""")'
+hunt_code '(role[[:space:]]*:[[:space:]]*.system.|system[[:space:]]*[:=]|systemPrompt|system_prompt|SYSTEM_PROMPT).*(\$\{|" *\+|\+ *"|\.format\(|[{][a-z_]+[}]|[{]\$|[.][[:space:]]*\$|sprintf[[:space:]]*\()'
+hunt_code '([Ss]ystem|SYSTEM|[Pp]rompt|PROMPT|[Ii]nstructions|INSTRUCTIONS)[A-Za-z_]*[[:space:]]*=[[:space:]]*(`|f?"""|<<<)'
 ```
 
-The second search lists multi-line prompt templates assigned to prompt-like names; read
-each whole template, because the inserted values are often on later lines.
+The first search also covers PHP (`'...' . $value`, `"{$value}"`, `sprintf(`). The second
+lists multi-line prompt templates assigned to prompt-like names (template literals, Python
+triple quotes, PHP heredocs); read each whole template, because the inserted values are
+often on later lines, as are PHP `.` concatenations.
 
 - Hit: `` const systemPrompt = `You are a helper for ${user.company}. Rules: ...`; ``
 - Not a hit: `const systemPrompt = "You are a helpful support assistant.";`
@@ -124,15 +137,16 @@ not do anyway (LLM-03). Test with a harmless planted instruction (AI-02, AI-11).
 Feeds: AI-09, PERF-07, RESILIENCE-01, RESILIENCE-02
 
 ```sh
-llm_files | while read -r f; do grep -qE 'max_tokens|maxTokens|max_output_tokens|maxOutputTokens|max_completion_tokens|maxCompletionTokens' "$f" || echo "no output-token limit: $f"; done
+llm_files | while read -r f; do grep -qE 'messages\.create|chat\.completions|chat/completions|/v1/messages|responses\.create|/v1/responses|generateContent|generateText|streamText|generateObject|streamObject|ChatOpenAI|ChatAnthropic|ChatGoogleGenerativeAI' "$f" || continue; grep -qE 'max_tokens|maxTokens|max_output_tokens|maxOutputTokens|max_completion_tokens|maxCompletionTokens' "$f" || echo "no output-token limit: $f"; done
 hunt_code 'while[[:space:]]*\(?[[:space:]]*(true|True|1)[[:space:]]*\)?[[:space:]]*:?|maxSteps|max_iterations|stopWhen|recursion_limit|max_retries|maxRetries'
 ```
 
 - Hit: `while (true) {`
 - Not a hit: `for (let step = 0; step < MAX_STEPS; step++) {`
 
-What a hit means: the first command lists files that call a model with no output limit
-(some SDKs require one; others default to the model maximum). The second finds agent
+What a hit means: the first command lists files that ask a model for text with no output
+limit (some SDKs require one; others default to the model maximum). Files that only
+create embeddings are skipped: embeddings have no output tokens. The second finds agent
 loops and retry settings: check every loop has a step limit, retries are bounded with
 backoff, requests have a timeout, and each user or IP has a request or spending limit,
 so one user, or a prompt that makes the model loop, cannot run up an unbounded bill

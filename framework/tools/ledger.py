@@ -435,6 +435,29 @@ def cmd_report(args):
     return 0
 
 
+def cmd_import_findings(args):
+    """Replace the ledger's findings with those in a JSON file and check them (D-053)."""
+    catalog = load('controls.json')
+    ledger = read_ledger(args.ledger)
+    try:
+        data = json.loads(Path(args.file).read_text(encoding='utf-8'))
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f'cannot read findings from {args.file}: {exc}')
+    findings = data.get('findings') if isinstance(data, dict) else data
+    if not isinstance(findings, list):
+        raise SystemExit('the file must hold a JSON array of findings, or an object with a "findings" array')
+    errors = []
+    V._check_findings(catalog, {c['id']: c for c in catalog['checks']}, findings, errors)
+    if errors:
+        print('Not imported; fix these first:')
+        print('\n'.join('  ' + e for e in errors))
+        return 1
+    ledger['findings'] = findings
+    Path(args.ledger).write_text(json.dumps(ledger, indent=2) + '\n', encoding='utf-8')
+    print(f'Imported {len(findings)} findings into {args.ledger}.')
+    return 0
+
+
 def upgrade_ledger(old, catalog, profiles, today=None):
     """Convert a 2.x ledger to schema 3 (D-037). Returns (ledger, notes)."""
     notes = []
@@ -549,6 +572,10 @@ def main(argv=None):
     p.add_argument('--batch', type=int, default=10)
     p.add_argument('--priority', action='append', choices=['P0', 'P1', 'P2'])
     p.set_defaults(func=cmd_next)
+    p = sub.add_parser('import-findings', help='replace the findings with those in a JSON file, after checking them')
+    p.add_argument('ledger')
+    p.add_argument('file')
+    p.set_defaults(func=cmd_import_findings)
     p = sub.add_parser('upgrade', help='convert a 2.x ledger to schema 3')
     p.add_argument('ledger')
     p.add_argument('--out', required=True)

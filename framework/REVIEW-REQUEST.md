@@ -3,7 +3,7 @@
 Use FRAMEWORK.md for a review of this repository. Commands below are relative to
 the framework folder that the repository's AGENTS.md names. Choose the profile
 first. A light review, the default, records findings and the controls they fail,
-and makes no completion claim. When an auditable control-by-control record is
+and makes no completion claim; its whole procedure is in LIGHT.md. When an auditable control-by-control record is
 needed, a vibe-code triage covers the `vibe` profile in catalog/profiles.json, and
 a baseline review covers the full catalog. Light and vibe take the stacks in use
 (`wordpress`, `js-ts`, `shopify`, `llm`, `rust-tauri`, `python`). Read

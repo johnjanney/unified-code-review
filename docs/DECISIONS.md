@@ -629,3 +629,15 @@ This file is an append-only log of significant decisions made by the coding agen
 - Versioning: MINOR (3.2.0). A new profile and an optional profiles-schema field are additions. The completion gate and the existing decisions are unchanged, and every earlier ledger still validates. Which profile the skill runs when none is named is not part of the API in VERSIONING.md section 3 ([A-021](ASSUMPTIONS.md#a-021)).
 - Consequences: A default review no longer tells the user which controls passed. Anyone who needs that record must ask for vibe or baseline.
 - Related: [Q-16](OPENQUESTIONS.md#q-16), [D-052](#d-052).
+
+<a id="d-054"></a>
+## D-054 — A one-page procedure for light reviews
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner (chose to add LIGHT.md and a control index, then re-run), implemented by Claude Code (Opus 5.5)
+- Context: The first light run found 8 of 8 but used 205k tokens: 0.95 times the vibe run, and 1.3 times a plain review ([results](../benchmarks/results/light-3.2.0.md)). It read all of FRAMEWORK.md, the review request, the finding template, the ledger tool's help, and control lists for sixteen categories, about 26k tokens of framework text.
+- Decision:
+  - `framework/LIGHT.md` (about 600 words) holds a light review's whole procedure: the safety rules, eight steps, a finding example, and short severity and confidence scales. The pointer, the skill, FRAMEWORK.md, and REVIEW-REQUEST.md send a light review there and nowhere else.
+  - The light profile gains `"index": "vibe"`. `catalog.py --profile light --stack S` prints that profile's controls for the stacks as one line each, with requirements cut to 90 characters (about 1.5k tokens for Python), so findings can be named without category lookups.
+  - `ledger.py import-findings LEDGER FILE` checks a findings file with the validator's finding rules and copies it into the ledger, so the reviewer does not write a script to build the ledger.
+- Consequences: LIGHT.md repeats the safety rules from FRAMEWORK.md; a test keeps the key ones in all three files. LIGHT.md carries the framework version stamp.
+- Related: [D-053](#d-053).

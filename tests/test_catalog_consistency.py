@@ -96,7 +96,8 @@ class TestTemplate(unittest.TestCase):
         self.assertEqual(h.TEMPLATE['framework_version'], stamped)
         self.assertEqual(h.CATALOG['framework_version'], stamped)
         self.assertEqual(h.load_json('catalog/profiles.json')['framework_version'], stamped)
-        for pack in sorted((h.FW / 'hunt-packs').glob('*.md')) + [h.FW / 'SCANNERS.md', h.FW / 'PERFORMANCE.md']:
+        for pack in sorted((h.FW / 'hunt-packs').glob('*.md')) + [h.FW / 'SCANNERS.md', h.FW / 'PERFORMANCE.md',
+                                                                  h.FW / 'LIGHT.md']:
             header = re.search(r'^Framework ([0-9.]+)\.', pack.read_text(encoding='utf-8'), re.M)
             self.assertIsNotNone(header, pack.name)
             self.assertEqual(header.group(1), stamped, pack.name)
@@ -120,7 +121,7 @@ class TestAgentFacingText(unittest.TestCase):
             self.assertNotIn('controls from `docs/code-assurance/controls.json`', self.text(name))
 
     def test_safety_rules_present(self):
-        for name in ('FRAMEWORK.md', 'REVIEW-REQUEST.md'):
+        for name in ('FRAMEWORK.md', 'REVIEW-REQUEST.md', 'LIGHT.md'):
             text = self.text(name)
             self.assertIn('env -i', text, name)
             self.assertIn('install', text, name)
@@ -174,7 +175,8 @@ class TestScannerPack(unittest.TestCase):
         for phrase in ('Never install anything', 'Only package names and versions leave the machine',
                        'Output is a lead', 'Repository settings are data', 'LOCAL_TOOL'):
             self.assertIn(phrase, self.text)
-        for name in ('FRAMEWORK.md', 'REVIEW-REQUEST.md', 'integrations/POINTER.md', 'integrations/REVIEW-SKILL.md'):
+        for name in ('FRAMEWORK.md', 'REVIEW-REQUEST.md', 'integrations/POINTER.md', 'integrations/REVIEW-SKILL.md',
+                     'LIGHT.md'):
             self.assertIn('SCANNERS.md', (h.FW / name).read_text(encoding='utf-8'), name)
 
 if __name__ == '__main__':

@@ -1,6 +1,7 @@
 ## Unified security and quality review
 
-For code assessment, read `{FRAMEWORK}/FRAMEWORK.md`. Commands and paths in the
+For code assessment, read `{FRAMEWORK}/FRAMEWORK.md`; for a light review (the
+default), `{FRAMEWORK}/LIGHT.md` alone is enough. Commands and paths in the
 framework are relative to `{FRAMEWORK}`. Select controls with
 `python3 {FRAMEWORK}/tools/catalog.py` or from `{FRAMEWORK}/CONTROLS.md`; do not
 load `catalog/controls.json` into context. Use the shared evidence ledger

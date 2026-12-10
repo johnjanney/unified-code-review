@@ -146,17 +146,20 @@ def listing(catalog, profiles):
     return '\n'.join(out)
 
 
-def findings_only_guide(catalog, name, stacks):
-    """What a findings-only profile (light, D-053) prints instead of a control list."""
-    counts = {}
-    for c in catalog['checks']:
-        counts[c['category']] = counts.get(c['category'], 0) + 1
-    lines = [f'# profile {name}: no control list (findings only, D-053).',
-             '# Review the code directly; run the hunt pack for each stack as leads.',
-             '# For each finding, name the controls it fails: look them up with',
-             '#   --category CAT (compact list) or --id ID (full detail).',
-             '# The review makes no completion claim; absence of a finding is not a PASS.', '']
-    lines += [f"{c['id']}: {c['title']} ({counts.get(c['id'], 0)})" for c in catalog['categories']]
+def findings_only_guide(catalog, profiles, name, stacks):
+    """What a findings-only profile (light, D-053) prints instead of a control list:
+    a short index of its index profile's controls, for naming each finding's controls."""
+    by_id = {c['id']: c for c in catalog['checks']}
+    index = profiles['profiles'][name].get('index')
+    ids = profile_ids(profiles, index, stacks, catalog) if index in profiles['profiles'] else []
+    lines = [f'# profile {name}: no control list (findings only, D-053). Name the controls each finding fails.',
+             f'# Index: the {len(ids)} controls of profile {index}' + (' + ' + ', '.join(stacks) if stacks else '')
+             + ' (requirements shortened). Any catalog control may be named; for others or',
+             '# for full text use --category CAT or --id ID. Absence of a finding is not a PASS.', '']
+    for cid in ids:
+        req = by_id[cid]['requirement']
+        lines.append(f"{cid} {req if len(req) <= 90 else req[:87].rstrip() + '...'}")
+    lines += ['', '# Other categories: ' + ', '.join(c['id'] for c in catalog['categories'])]
     return '\n'.join(lines)
 
 
@@ -178,7 +181,7 @@ def main(argv=None):
     chosen = select(catalog, profiles, args)
     profile = profiles['profiles'].get(args.profile) if args.profile else None
     if profile and profile.get('findings_only') and args.format == 'compact' and not args.id:
-        print(findings_only_guide(catalog, args.profile, args.stack or []))
+        print(findings_only_guide(catalog, profiles, args.profile, args.stack or []))
         return 0
     if args.id and args.format == 'compact':
         print('\n\n'.join(detail(catalog, c) for c in chosen))

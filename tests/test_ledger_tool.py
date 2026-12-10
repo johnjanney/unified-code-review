@@ -204,8 +204,32 @@ class TestLightProfile(LedgerToolCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.assertEqual(tool.main(['--profile', 'light', '--stack', 'python']), 0)
-        self.assertIn('no control list', out.getvalue())
-        self.assertIn('AUTHZ: ', out.getvalue())
+        text = out.getvalue()
+        self.assertIn('no control list', text)
+        self.assertIn('\nAUTHZ-02 ', text)
+        self.assertIn('\nINJECT-03 ', text)  # a python stack control
+        self.assertLess(len(text), 8000)
+
+    def test_import_findings_checks_then_copies(self):
+        self.light()
+        good = self.dir / 'findings.json'
+        good.write_text(json.dumps({'findings': json.loads(self.path.read_text())['findings'][:1]}))
+        bad = self.dir / 'bad.json'
+        bad.write_text(json.dumps([{'id': 'F-9', 'controls': ['NOPE-01']}]))
+        code, out = run('import-findings', self.path, bad)
+        self.assertEqual(code, 1)
+        self.assertIn('unknown control IDs NOPE-01', out)
+        self.assertEqual(len(json.loads(self.path.read_text())['findings']), 2)
+        code, out = run('import-findings', self.path, good)
+        self.assertEqual(code, 0)
+        ledger = json.loads(self.path.read_text())
+        self.assertEqual([f['id'] for f in ledger['findings']], ['F-001'])
+        self.assertEqual(V.validate(h.CATALOG, ledger, PROFILES), [])
+
+    def test_light_procedure_commands_exist(self):
+        text = (h.FW / 'LIGHT.md').read_text(encoding='utf-8')
+        for needed in ('--profile light', 'import-findings', 'validate_results.py', 'report', 'hunt-packs/'):
+            self.assertIn(needed, text)
 
     def test_light_stacks_match_vibe_hunt_packs(self):
         light, vibe = PROFILES['profiles']['light'], PROFILES['profiles']['vibe']

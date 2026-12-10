@@ -48,6 +48,10 @@
             "type": "boolean",
             "description": "Lists no controls; the ledger records findings and the controls they fail (D-053)."
           },
+          "index": {
+            "type": "string",
+            "description": "For a findings_only profile: the profile whose controls catalog.py prints as a short index."
+          },
           "all_controls": {
             "type": "boolean",
             "description": "Covers every control in controls.json."

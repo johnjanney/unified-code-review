@@ -27,19 +27,15 @@ them from the repository's languages and frameworks.
 
 1. Find the framework folder: the path named in this repository's AGENTS.md between the
    `unified-code-review` markers, otherwise `~/tools/unified-code-review/framework`. Below,
-   `FW` is that folder. Read `FW/FRAMEWORK.md` and `FW/REVIEW-REQUEST.md` in full.
+   `FW` is that folder. For `light`, read only `FW/LIGHT.md` and follow it instead of the
+   steps below. For other profiles, read `FW/FRAMEWORK.md` and `FW/REVIEW-REQUEST.md` in full.
 2. Create the ledger: `python3 FW/tools/ledger.py init --repo . --profile PROFILE [--stack S ...]
    --out review-output/DATE-PROFILE/assessment-results.json` (DATE as YYYY-MM-DD).
 3. Read the profile's controls with `python3 FW/tools/catalog.py --profile PROFILE --stack S`,
-   never by loading `FW/catalog/controls.json`. For `light`, this prints how to look up the
-   controls a finding fails (`--category CAT`, `--id ID`).
+   never by loading `FW/catalog/controls.json`.
 4. For each stack, run the searches in `FW/hunt-packs/` from the repository root and trace
    every hit. A hit is a lead, not a finding.
-5. For `light`: review the code directly (entry points, identity and permission checks,
-   data flows, side effects; in a large repository, compare similar modules rather than
-   reading everything), and record each defect as a finding with the fields in
-   `FW/templates/FINDING-TEMPLATE.md`, naming the controls it fails. Skip control rows.
-   For other profiles, work in batches: `python3 FW/tools/ledger.py next LEDGER --batch 10`. For each control,
+5. Work in batches: `python3 FW/tools/ledger.py next LEDGER --batch 10`. For each control,
    record PASS, FAIL, NOT_APPLICABLE, BLOCKED, or NOT_TESTED with the evidence kinds its
    modes require, and save the ledger after each batch. Record each defect as a finding
    with the fields in `FW/templates/FINDING-TEMPLATE.md`, and link every FAIL to it.

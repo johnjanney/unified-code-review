@@ -6,6 +6,9 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+### Added
+- Benchmark results [real-3.2.1](../benchmarks/results/real-3.2.1.md): a light and a plain review of a second real repository the owner cleared (not named). The light review found 8 issues and the plain review 14, with 5 shared, at 1.05 times the plain review's tokens. On both real repositories the plain review found more, each review found something the other missed, and a light review cost 1.05 to 1.15 times a plain one.
+
 ## [3.2.1] - 2026-12-09
 
 PATCH: light reviews look for correctness defects too, plus benchmark results. No controls, profiles, schemas, or tools changed.

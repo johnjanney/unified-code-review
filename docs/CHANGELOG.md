@@ -6,6 +6,10 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-09
+
+MINOR: a light review is the default ([D-053](DECISIONS.md#d-053), [D-054](DECISIONS.md#d-054)). No control changed; every earlier ledger still validates.
+
 ### Added
 - Light review, the new default ([D-053](DECISIONS.md#d-053), answering [Q-16](OPENQUESTIONS.md#q-16) with option C). Profile `light` (`"findings_only": true`): the reviewer reviews the code directly, uses the stack's hunt pack for leads, and records each defect as a finding that names the controls it fails. The ledger needs no control rows. A light review never completes (local decision `LOCAL_REVIEW_INCOMPLETE`), and the absence of a finding is not a PASS. No control changed.
 - `ledger.py init`, `next`, `progress`, and `report` handle findings-only profiles. The validator rejects a completion decision for one with its own message.
@@ -200,7 +204,8 @@ MINOR: everything is additive. Ledgers made with 3.0.0 still validate; the new P
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.1.6...HEAD
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/johnjanney/unified-code-review/compare/v3.1.6...v3.2.0
 [3.1.6]: https://github.com/johnjanney/unified-code-review/compare/v3.1.5...v3.1.6
 [3.1.5]: https://github.com/johnjanney/unified-code-review/compare/v3.1.4...v3.1.5
 [3.1.4]: https://github.com/johnjanney/unified-code-review/compare/v3.1.3...v3.1.4

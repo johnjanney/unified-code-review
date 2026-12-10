@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-09 · Current version: v3.1.6 (annotated tag on `main`) · Branch: `main`
+Last updated: 2026-12-09 · Current version: v3.2.0 (annotated tag on `main`) · Branch: `main`
 
 ## Summary
 
@@ -16,21 +16,22 @@ Last updated: 2026-12-09 · Current version: v3.1.6 (annotated tag on `main`) ·
 - v3.1.3 (PATCH): the LLM and Rust/Tauri hunt packs were calibrated on real code. Four pattern gaps are fixed, and every pack now skips `review-output/` ([A-016](ASSUMPTIONS.md#a-016)).
 - v3.1.4 (PATCH): benchmark baselines and better scoring. A plain review found every planted flaw at about half the cost, so the benchmark's next direction waits on Q-15.
 - v3.1.5 (PATCH): a fixture built around flaws a plain review may skip gave the same parity, so the benchmark's direction waits on Q-16.
-- v3.1.6 (PATCH): a fixture too large to read in full also showed parity. Q-16 (A, C, or D) is the owner's next decision.
+- v3.1.6 (PATCH): a fixture too large to read in full also showed parity.
+- v3.2.0 (MINOR): a light review is the default ([D-053](DECISIONS.md#d-053), [D-054](DECISIONS.md#d-054), answering [Q-16](OPENQUESTIONS.md#q-16) with option C). The new `light` profile records findings and the controls they fail, with no control rows and no completion claim; its whole procedure is the one-page `framework/LIGHT.md`. On `py-facility-desk` it found 8 of 8 at 0.79 times the vibe run's tokens (1.1 times a plain review).
 - Next: macOS check, then the interactive kit checks.
 
 ## Current release contents
 
 - **Controls:** 305 across 36 categories (287 original, 11 added in 2.1.0, 7 added in 3.1.0). Priorities: P0 39 · P1 238 · P2 28.
 - **Mappings:** 178 Aikido tasks in `reference/AIKIDO-CROSSWALK.md`.
-- **Profiles:** 6, all in `framework/catalog/profiles.json`. Baseline, change, release, and incident cover all 305 controls; vibe has 56 core controls plus six stacks (`wordpress` +7, `js-ts` +12, `shopify` +6, `llm` +9, `rust-tauri` +9, `python` +11); performance is opt-in, covers all 15 PERF controls, and gates P0–P2.
+- **Profiles:** 7, all in `framework/catalog/profiles.json`. Light, the default, lists no controls (findings only) and indexes the vibe controls for its stacks. Baseline, change, release, and incident cover all 305 controls; vibe has 56 core controls plus six stacks (`wordpress` +7, `js-ts` +12, `shopify` +6, `llm` +9, `rust-tauri` +9, `python` +11); performance is opt-in, covers all 15 PERF controls, and gates P0–P2.
 - **Hunt packs:** 6, in `framework/hunt-packs/`: `php-wordpress.md` (WP-01–WP-20), `js-ts.md` (JS-01–JS-20), `shopify.md` (SH-01–SH-11), `llm.md` (LLM-01–LLM-10), `rust-tauri.md` (RT-01–RT-12), `python.md` (PY-01–PY-13).
 - **Templates:** 4 in `framework/templates/`: `FINDING-TEMPLATE.md`, `REPORT-TEMPLATE.md`, and two generated ledger templates.
 - **Tools:** 5 in `framework/tools/`: `validate_results.py`, `catalog.py`, `ledger.py`, `build.py`, `install.py`; plus `benchmarks/score.py` (maintainer-only).
-- **Framework documents:** `FRAMEWORK.md`, `REVIEW-REQUEST.md`, `CONTROLS.md` (generated), `SCANNERS.md`, `PERFORMANCE.md`.
+- **Framework documents:** `FRAMEWORK.md`, `LIGHT.md`, `REVIEW-REQUEST.md`, `CONTROLS.md` (generated), `SCANNERS.md`, `PERFORMANCE.md`.
 - **Agent kits:** 2 (Claude Code, Codex) in `framework/integrations/`.
-- **Tests:** 158 (`python3 -m unittest discover -s tests`).
-- **Schemas:** catalog 3.0, ledger 3.0, profiles 2.0 (optional `gate` field added), framework 3.1.6. JSON Schema documents are in `framework/schemas/`.
+- **Tests:** 174 (`python3 -m unittest discover -s tests`).
+- **Schemas:** catalog 3.0, ledger 3.0, profiles 2.0 (optional `gate`, `findings_only`, and `index` fields added), framework 3.2.0. JSON Schema documents are in `framework/schemas/`.
 
 ## In progress
 
@@ -41,7 +42,7 @@ Last updated: 2026-12-09 · Current version: v3.1.6 (annotated tag on `main`) ·
 1. **macOS check:** run the tools, hunts, and install on a Mac ([A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
 2. **Interactive kit checks:** the owner opens `/permissions` and `/sandbox` in Claude Code, types `/ucr-review`, and runs an interactive `codex --profile ucr-review` session, on WSL and macOS. The headless WSL runs are done ([A-017](ASSUMPTIONS.md#a-017), [D-049](DECISIONS.md#d-049)).
 3. **Python pack calibration:** the LLM and Rust/Tauri packs were run on owner-designated repositories and fixed. The Python pack waits for the owner to name a Python repository ([A-016](ASSUMPTIONS.md#a-016)).
-4. **What the framework is for:** four fixtures, including one built around what a plain review should skip and one too large to read in full (`py-facility-desk`), show no flaw that the framework found and a plain review missed. The plain review costs 0.5–0.7 times as much. The framework alone produces the control-by-control ledger. The owner chooses Q-16 option A, C, or D ([Q-16](OPENQUESTIONS.md#q-16)).
+4. **Light review in real use:** light is now the default. It has run twice, blind, on one invented fixture. Next, run it on a real repository the owner names, and repeat the light and plain runs to see how much token counts vary between runs.
 5. **First real use of Tier 2 tools and the performance profile:** none has run on real code. osv-scanner, semgrep, bandit, pip-audit, and WPScan are not installed here; gitleaks 8.30.1 ran on a throwaway repository.
 
 ## Blocked
@@ -69,7 +70,7 @@ Last updated: 2026-12-09 · Current version: v3.1.6 (annotated tag on `main`) ·
 
 ## Verification state
 
-- **Tests:** 158 passing on Python 3.10.12, WSL (2026-12-09); hunt-pack tests use GNU grep 3.7.
+- **Tests:** 174 passing on Python 3.10.12, WSL (2026-12-09); hunt-pack tests use GNU grep 3.7.
 - **Compatibility:**
   - The real 2.1.0 triage ledger converts with `ledger.py upgrade` to a valid schema 3.0 ledger (71 profile rows plus 4 reviewed outside the profile).
   - Other 2.x ledgers are refused, with a pointer to the converter.

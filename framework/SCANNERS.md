@@ -1,6 +1,6 @@
 # Scanner pack (Tier 2, optional)
 
-Framework 3.1.6. Free local tools and free advisory lookups that a review **may** use when
+Framework 3.2.0. Free local tools and free advisory lookups that a review **may** use when
 the user turns Tier 2 on for the run (decisions D-015 and D-039 in the framework
 repository's docs). Tier 1, which uses no tools, is the default; a review
 is complete without any of this.

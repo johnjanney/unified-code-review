@@ -2,7 +2,7 @@
 
 # Unified agent-led security and quality controls
 
-Framework version 3.2.1. Controls added after the original catalog carry `added_in` in controls.json (11 in 2.1.0, 7 in 3.1.0); ledgers made with an earlier framework version need not list them.
+Framework version 3.2.2. Controls added after the original catalog carry `added_in` in controls.json (11 in 2.1.0, 7 in 3.1.0); ledgers made with an earlier framework version need not list them.
 
 This is the single control catalog for the workflow in FRAMEWORK.md. It preserves the original 264 master IDs, adapts scanner-specific requirements to agent-led review, and adds objectives found in the Aikido material. The JSON preserves the original wording for comparison. No entry claims exact vendor rule equivalence.
 

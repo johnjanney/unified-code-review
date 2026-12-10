@@ -6,6 +6,10 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+## [3.2.2] - 2026-12-09
+
+PATCH: an optional second pass for light reviews, and results from a second real repository. No controls, profiles, schemas, or tools changed.
+
 ### Changed
 - LIGHT.md step 3 briefly became the plain-review request ([D-056](DECISIONS.md#d-056)). Re-runs found fewer issues with it, so it is back to the security and correctness steps ([D-057](DECISIONS.md#d-057)). Results: [real-3.2.1](../benchmarks/results/real-3.2.1.md).
 
@@ -221,7 +225,8 @@ MINOR: everything is additive. Ledgers made with 3.0.0 still validate; the new P
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.2.1...HEAD
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.2.2...HEAD
+[3.2.2]: https://github.com/johnjanney/unified-code-review/compare/v3.2.1...v3.2.2
 [3.2.1]: https://github.com/johnjanney/unified-code-review/compare/v3.2.0...v3.2.1
 [3.2.0]: https://github.com/johnjanney/unified-code-review/compare/v3.1.6...v3.2.0
 [3.1.6]: https://github.com/johnjanney/unified-code-review/compare/v3.1.5...v3.1.6

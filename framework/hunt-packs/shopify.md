@@ -1,6 +1,6 @@
 # Hunt pack: Shopify apps
 
-Framework 3.2.1. Covers Shopify apps built on Shopify's Remix or React Router app
+Framework 3.2.2. Covers Shopify apps built on Shopify's Remix or React Router app
 templates and their extensions: webhooks, admin and public routes, Shopify Functions, and
 checkout or customer-account UI extensions. Use it together with the JavaScript /
 TypeScript pack: `python3 tools/catalog.py --profile vibe --stack js-ts --stack shopify`.

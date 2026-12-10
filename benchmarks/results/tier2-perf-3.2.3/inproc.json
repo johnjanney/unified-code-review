@@ -1,0 +1,43 @@
+{
+  "PERF-01 validate() scaling": [
+    {
+      "rows": 305,
+      "ms_median": 1.08,
+      "ms_min": 1.03,
+      "ms_max": 1.09
+    },
+    {
+      "rows": 3050,
+      "ms_median": 12.34,
+      "ms_min": 12.01,
+      "ms_max": 12.47
+    },
+    {
+      "rows": 30500,
+      "ms_median": 230.02,
+      "ms_min": 218.08,
+      "ms_max": 244.71
+    }
+  ],
+  "PERF-04 tracemalloc": {
+    "controls.json bytes": 445923,
+    "after load current KiB": 1017,
+    "peak KiB (load + validate baseline)": 1462
+  },
+  "PERF-02 json file opens per command": {
+    "catalog --profile vibe": "{'controls.json': 1, 'profiles.json': 1}",
+    "validate_results": "{'controls.json': 1, 'profiles.json': 1, 'baseline-for-opens.json': 1}",
+    "ledger report": "{'controls.json': 1, 'profiles.json': 1, 'baseline-for-opens.json': 1}",
+    "ledger progress": "{'controls.json': 1, 'profiles.json': 1, 'baseline-for-opens.json': 1}",
+    "build --check": "{'controls.json': 3, 'profiles.json': 2, 'assessment-template.json': 1, 'assessment-template-vibe.json': 1, 'stats.json': 1}"
+  },
+  "PERF-03/15 catalog.py output bytes": {
+    "light --stack python (index)": 6191,
+    "vibe --stack python": 9504,
+    "performance": 1653,
+    "baseline": 33057,
+    "--all": 33053,
+    "--all --format json": 293882,
+    "controls.json (not to be loaded)": 445923
+  }
+}

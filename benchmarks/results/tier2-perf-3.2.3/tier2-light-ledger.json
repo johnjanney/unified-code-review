@@ -1,0 +1,116 @@
+{
+  "schema_version": "3.0",
+  "framework_version": "3.2.3",
+  "catalog_version": "3.0",
+  "scope": {
+    "repository": "unified-code-review (framework repository, fresh clone)",
+    "commit": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf",
+    "assessed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf",
+    "working_tree_fingerprint": null,
+    "profile": "light",
+    "stacks": [
+      "python"
+    ],
+    "started_at": "2026-12-10T13:00:51+00:00",
+    "finished_at": "2026-12-10T15:20:00+00:00",
+    "files_reviewed": [
+      "framework/tools/install.py:55-64",
+      "framework/tools/ledger.py:40-46,115-126",
+      "framework/tools/validate_results.py:160-176",
+      "benchmarks/score.py:295-360",
+      "tests/ (subprocess calls flagged by bandit and semgrep)"
+    ],
+    "exclusions": [
+      "Scope is the Tier 2 tool run and the triage of every hit (STATUS next step 5); no full light review of the code was made.",
+      "benchmarks/fixtures/: deliberately vulnerable sample applications with answer keys; their hits were matched against the keys, not recorded as findings."
+    ],
+    "available_execution": [
+      "Fresh clone of the framework repository at v3.2.3 in a session scratch directory on WSL 2 (Ubuntu 22.04, aarch64); every tool ran in a cleaned environment (env -i); no install scripts and no repository code from the benchmark fixtures were run.",
+      "Tier 2 turned on by the owner for this run. Ran: gitleaks 8.30.1 (git and dir), bandit 1.9.4, semgrep 1.189.0 (local rules: semgrep-rules commit 8eb1ac1 of 2026-12-05, python, javascript, typescript, php), osv-scanner 2.7.1, npm audit (npm 11, js-fleet-logbook lockfile), pip-audit 2.10.1 (--no-deps --disable-pip, two fixture requirements files).",
+      "Unavailable or not applicable: PHPCS and the WordPress Coding Standards (not installed); WPScan (no local WordPress site); composer audit (no composer.lock in the repository).",
+      "Package names and versions were sent to osv.dev, deps.dev (osv-scanner transitive resolution, default), registry.npmjs.org, and the PyPI advisory service; nothing else left the machine."
+    ],
+    "branch": "HEAD"
+  },
+  "local_decision": "LOCAL_REVIEW_INCOMPLETE",
+  "external_decision": "EXTERNAL_EVIDENCE_INCOMPLETE",
+  "limitations": [
+    "Tier 2 tools ran (listed in scope.available_execution); their output is a lead (D-039).",
+    "Only the tool hits were traced; the rest of the code was not reviewed in this run."
+  ],
+  "findings": [],
+  "results": [
+    {
+      "id": "INTEL-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "LOCAL_TOOL",
+          "tool": "osv-scanner 2.7.1",
+          "command": "env -i HOME=\"$HOME\" PATH=<tool venv>:$PATH LANG=C.UTF-8 osv-scanner scan source -r --no-resolve --format json .",
+          "captured_at": "2026-12-10",
+          "reference": "review-output/2026-12-10-tier2/tools/osv-no-resolve.json",
+          "observed_result": "exit 1; 7 vulnerable packages in 3 manifests (vite, vitest; pyjwt x2, pytest, python-multipart, requests)",
+          "summary": "Triage: the framework itself has no third-party dependencies (standard library only). Every manifest and lockfile is in benchmarks/fixtures/, deliberately vulnerable sample apps that are never installed (score.py prepare copies files; run prompts forbid installs). No advisory affects code the framework runs. The default run (with transitive resolution through deps.dev, osv.json) added 6 guessed transitive packages; recorded as leads only."
+        },
+        {
+          "kind": "LOCAL_TOOL",
+          "tool": "pip-audit 2.10.1",
+          "command": "env -i HOME=\"$HOME\" PATH=<tool venv>:$PATH LANG=C.UTF-8 pip-audit -r requirements.txt --no-deps --disable-pip --format json -o ...",
+          "captured_at": "2026-12-10",
+          "reference": "review-output/2026-12-10-tier2/tools/pip-audit-py-notes-api.json; review-output/2026-12-10-tier2/tools/pip-audit-py-facility-desk.json",
+          "observed_result": "exit 1 both; 22 advisories in 1 package (py-notes-api), 40 in 4 packages (py-facility-desk)",
+          "summary": "Same packages as osv-scanner --no-resolve; fixture-only, as above."
+        },
+        {
+          "kind": "LOCAL_TOOL",
+          "tool": "npm 11 (npm audit)",
+          "command": "env -i HOME=\"$HOME\" PATH=<tool venv>:$PATH LANG=C.UTF-8 npm audit --json --registry=https://registry.npmjs.org/",
+          "captured_at": "2026-12-10",
+          "reference": "review-output/2026-12-10-tier2/tools/npm-audit.json",
+          "observed_result": "exit 1; 2 vulnerable packages (vite high, vitest critical)",
+          "summary": "Same as osv-scanner for the js-fleet-logbook fixture; fixture-only."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf"
+    },
+    {
+      "id": "SECRET-01",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "LOCAL_TOOL",
+          "tool": "gitleaks 8.30.1",
+          "command": "env -i HOME=\"$HOME\" PATH=<tool venv>:$PATH LANG=C.UTF-8 gitleaks dir --redact --report-format json --report-path ... .",
+          "captured_at": "2026-12-10",
+          "reference": "review-output/2026-12-10-tier2/tools/gitleaks-files.json",
+          "observed_result": "exit 0; no leaks found (2.91 MB scanned)",
+          "summary": "Clean scan; a lead only (D-039). SECRET-01 needs a source review, not made in this run."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    },
+    {
+      "id": "SECRET-02",
+      "status": "NOT_TESTED",
+      "evidence": [
+        {
+          "kind": "LOCAL_TOOL",
+          "tool": "gitleaks 8.30.1",
+          "command": "env -i HOME=\"$HOME\" PATH=<tool venv>:$PATH LANG=C.UTF-8 gitleaks git --redact --report-format json --report-path ... .",
+          "captured_at": "2026-12-10",
+          "reference": "review-output/2026-12-10-tier2/tools/gitleaks-history.json",
+          "observed_result": "exit 0; 63 commits scanned, no leaks found",
+          "summary": "Clean scan; a lead only. Check of the tool: on the replayed js-fleet-logbook history it found the planted key (generic-api-key, value redacted), gitleaks-fleet-history.json."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": null
+    }
+  ]
+}

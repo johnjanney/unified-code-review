@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-09 · Current version: v3.2.3 (annotated tag on `main`) · Branch: `main`
+Last updated: 2026-12-10 · Current version: v3.2.3 (annotated tag on `main`) · Branch: `tier2-perf-first-use` (uncommitted, for 3.2.4)
 
 ## Summary
 
@@ -21,7 +21,8 @@ Last updated: 2026-12-09 · Current version: v3.2.3 (annotated tag on `main`) ·
 - v3.2.1 (PATCH): light reviews look for correctness defects too ([D-055](DECISIONS.md#d-055)). Repeat runs and a real repository put a light review's cost at about a plain review's, plus about 11k tokens of framework text.
 - v3.2.2 (PATCH): an optional second pass for light reviews (`/ucr-review light second-pass`); LIGHT.md keeps the security and correctness steps after a plain-wording trial found less ([D-056](DECISIONS.md#d-056), [D-057](DECISIONS.md#d-057)).
 - v3.2.3 (PATCH): a two-pass light review of real code found 28 issues, including 17 of a plain review's 19, at 2.6 times its tokens.
-- Next: macOS check, then the interactive kit checks.
+- Unreleased (PATCH, for 3.2.4): the first real use of the Tier 2 tools and the performance profile, on this repository ([tier2-perf-3.2.3](../benchmarks/results/tier2-perf-3.2.3.md)). The offline tools pointed at 12 of 68 planted fixture flaws. Fixes: osv-scanner `--no-resolve` ([D-058](DECISIONS.md#d-058)) and other SCANNERS.md corrections, a PERFORMANCE.md timing note, a validator loop (PERF-01), and a cost claim in INSTRUCTIONS.md (PERF-08). [Q-17](OPENQUESTIONS.md#q-17) is open.
+- Next: owner approval of the 3.2.4 release and Q-17, then the macOS check.
 
 ## Current release contents
 
@@ -42,11 +43,12 @@ Last updated: 2026-12-09 · Current version: v3.2.3 (annotated tag on `main`) ·
 
 ## Next up (ordered)
 
-1. **macOS check:** run the tools, hunts, and install on a Mac ([A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
-2. **Interactive kit checks:** the owner opens `/permissions` and `/sandbox` in Claude Code, types `/ucr-review`, and runs an interactive `codex --profile ucr-review` session, on WSL and macOS. The headless WSL runs are done ([A-017](ASSUMPTIONS.md#a-017), [D-049](DECISIONS.md#d-049)).
-3. **Python pack calibration:** the LLM and Rust/Tauri packs were run on owner-designated repositories and fixed. The Python pack waits for the owner to name a Python repository ([A-016](ASSUMPTIONS.md#a-016)).
-4. **Second pass measured:** on one real repository, a two-pass light review found 28 issues, including 17 of a plain review's 19, at 2.6 times its tokens ([second-pass-3.2.2](../benchmarks/results/second-pass-3.2.2.md)). The interactive check of `/ucr-review light second-pass` is part of item 2.
-5. **First real use of Tier 2 tools and the performance profile:** none has run on real code. osv-scanner, semgrep, bandit, pip-audit, and WPScan are not installed here; gitleaks 8.30.1 ran on a throwaway repository.
+1. **Release 3.2.4 (owner):** approve committing branch `tier2-perf-first-use`, fast-forward `main`, and tag v3.2.4. Answer [Q-17](OPENQUESTIONS.md#q-17). Local `main` is a stale ref at v3.0.0; `origin/main` is at v3.2.3.
+2. **macOS check:** run the tools, hunts, and install on a Mac ([A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
+3. **Interactive kit checks:** the owner opens `/permissions` and `/sandbox` in Claude Code, types `/ucr-review`, and runs an interactive `codex --profile ucr-review` session, on WSL and macOS. The headless WSL runs are done ([A-017](ASSUMPTIONS.md#a-017), [D-049](DECISIONS.md#d-049)).
+4. **Python pack calibration:** the LLM and Rust/Tauri packs were run on owner-designated repositories and fixed. The Python pack waits for the owner to name a Python repository ([A-016](ASSUMPTIONS.md#a-016)).
+5. **Second pass measured:** on one real repository, a two-pass light review found 28 issues, including 17 of a plain review's 19, at 2.6 times its tokens ([second-pass-3.2.2](../benchmarks/results/second-pass-3.2.2.md)). The interactive check of `/ucr-review light second-pass` is part of item 2.
+6. **Rest of Tier 2 and the performance profile:** both ran on this repository on 2026-12-10 ([tier2-perf-3.2.3](../benchmarks/results/tier2-perf-3.2.3.md)). Still to do: Tier 2 on an owner-cleared repository with its own lockfiles; PHPCS/WPCS and WPScan, never run; the performance profile on an application with a database or frontend.
 
 ## Blocked
 
@@ -73,7 +75,8 @@ Last updated: 2026-12-09 · Current version: v3.2.3 (annotated tag on `main`) ·
 
 ## Verification state
 
-- **Tests:** 174 passing on Python 3.10.12, WSL (2026-12-09); hunt-pack tests use GNU grep 3.7.
+- **Tests:** 174 passing on Python 3.10.12, WSL (2026-12-10); hunt-pack tests use GNU grep 3.7.
+- **Tier 2 tools (2026-12-10, WSL on aarch64):** gitleaks 8.30.1, bandit 1.9.4, semgrep 1.189.0 with local community rules, osv-scanner 2.7.1, npm audit, and pip-audit 2.10.1 ran on this repository. They are installed at user level, outside any repository. PHPCS/WPCS and WPScan are not installed.
 - **Compatibility:**
   - The real 2.1.0 triage ledger converts with `ledger.py upgrade` to a valid schema 3.0 ledger (71 profile rows plus 4 reviewed outside the profile).
   - Other 2.x ledgers are refused, with a pointer to the converter.

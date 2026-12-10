@@ -200,10 +200,11 @@ def validate(catalog, report, profiles=None):
             errors.append(f'unknown stack {s!r} for profile {name!r}')
     required = profile_controls(profiles, catalog, name, [s for s in stacks if s in known_stacks], ledger_version)
 
-    if len(ids) != len(set(ids)):
+    id_set = set(ids)
+    if len(ids) != len(id_set):
         errors.append('duplicate result IDs')
-    unknown = sorted(set(ids) - set(controls))
-    missing = [cid for cid in required if cid not in set(ids)]
+    unknown = sorted(id_set - set(controls))
+    missing = [cid for cid in required if cid not in id_set]
     if unknown:
         errors.append('unknown result IDs: ' + ', '.join(unknown[:5]))
     if missing:

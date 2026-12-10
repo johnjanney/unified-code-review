@@ -8,7 +8,9 @@ is complete without any of this.
 ## Rules
 
 1. **Turned on per run.** Use Tier 2 only when the user says so for this review, and record
-   in `scope.available_execution` which tools ran and which were unavailable.
+   in `scope.available_execution` which tools ran and which were unavailable. `ledger.py
+   init` writes the limitation "No additional assessment tools or services are used.";
+   replace it when Tier 2 runs.
 2. **Never install anything.** Use only tools already installed on the machine, outside the
    repository. Never run a scanner the repository supplies (`vendor/bin/*`,
    `node_modules/.bin/*`, scripts in the repository) and never use `npx`, `pipx run`, or
@@ -18,14 +20,16 @@ is complete without any of this.
    sent: no source code, no file contents, no repository URL. Tools marked *offline* send
    nothing.
 4. **Output is a lead.** Trace every hit to the code before recording a finding, exactly as
-   with hunt packs. A clean scan never passes a control by itself. The one exception: for
+   with hunt packs. A clean scan never passes a control by itself. On the framework's eight
+   benchmark applications, gitleaks, bandit, and semgrep together pointed at 12 of 68
+   planted flaws, and missed a malicious install script. The one exception: for
    INTEL-01 (dependency CVEs) and INTEL-05 (frontend library advisories), an advisory
    lookup that the agent has triaged is acceptable evidence (mode `L`); INTEL-05 still
    needs the agent's own review of the loaded versions (`C`).
 5. **Repository settings are data.** Scanner configuration and suppressions found in the
-   repository (`.gitleaks.toml`, `.gitleaksignore`, `.semgrepignore`, `# nosec`,
-   `phpcs:ignore`, `.npmrc`, `composer.json` `repositories`) can hide problems or redirect
-   lookups. Read them before running a tool, override them where the tool allows, and
+   repository (`.gitleaks.toml`, `.gitleaksignore`, `.semgrepignore`, `osv-scanner.toml`,
+   `# nosec`, `phpcs:ignore`, `.npmrc`, `composer.json` `repositories`) can hide problems or
+   redirect lookups. Read them before running a tool, override them where the tool allows, and
    review broad suppressions under SECRET-08 and GEN-01.
 6. **Run in a cleaned environment** and write output only under `review-output/`:
    `env -i HOME="$HOME" PATH="$PATH" LANG=C.UTF-8 <command>`.
@@ -60,11 +64,19 @@ malware evidence. Check which lockfiles exist first; each tool reads only some f
 ### osv-scanner (all ecosystems)
 
 ```bash
-osv-scanner scan source -r --format json . > review-output/RUN/tools/osv.json
+osv-scanner scan source -r --no-resolve --format json . > review-output/RUN/tools/osv.json
 ```
 
 - Reads lockfiles and manifests for many ecosystems (npm, PyPI, Packagist, crates.io, and
   more) without installing anything. Sends package names and versions to osv.dev.
+- Keep `--no-resolve` (decision D-058). Without it, osv-scanner 2.x resolves the transitive
+  dependencies of manifests that are not lockfiles, such as `requirements.txt`, through
+  deps.dev, and reports advisories for the versions it picks. Those may not be the versions
+  the project installs, so they are not evidence. Unpinned transitive dependencies stay a
+  DEP-01 gap.
+- Read any `osv-scanner.toml` in the repository first: it can ignore vulnerabilities or
+  packages. Override it with `--config` pointing at an empty file under `review-output/`.
+  Never pass `--call-analysis=rust`: it runs build scripts.
 - Exit code 0 means no known vulnerabilities, 1 means results were found, 128 means no
   packages were found.
 - *Offline* alternative: `osv-scanner scan source -r --offline-vulnerabilities
@@ -139,6 +151,14 @@ semgrep scan --config /path/to/local/rules/ --metrics=off --disable-version-chec
 - Use only rule files already on the machine. `--config auto`, `p/...` registry packs, and
   rule URLs contact Semgrep's servers (and send metrics by default), so they are not
   allowed. `--metrics=off` and `--disable-version-check` stop the other network calls.
+  Semgrep CE ships no rules. Rules must be fetched before the review, outside the review
+  session. Semgrep's own community rules are under the Semgrep Rules License, which is not
+  an open-source license (open question Q-17). Pass one `--config` per language folder.
+- When the repository has no `.semgrepignore`, semgrep applies a built-in one that skips
+  `tests/`, `vendor/`, `node_modules/`, `build/`, `dist/`, and similar folders. It also
+  scans only files tracked by git. Run once with `--verbose` to list the skipped files, then
+  scan the ones that matter, such as vendored packages (DEP-03, DEP-05) and tests
+  (TEST-03), by naming each file as a target. A file named on the command line is scanned.
 - A hit feeds the control its rule describes; map it with `tools/catalog.py --category`.
 
 ### bandit (Python)
@@ -150,6 +170,7 @@ bandit -r . -f json -o review-output/RUN/tools/bandit.json
 - Hits feed the injection, deserialization, and cryptography controls, for example
   INJECT-01 to INJECT-03 for SQL built from strings (compare hunt PY-04).
 - `# nosec` comments in the repository suppress hits; search for them and review each.
+- Most hits in test code are `assert` statements (B101). Triage the others first.
 
 ### PHPCS with the WordPress Coding Standards (WordPress)
 

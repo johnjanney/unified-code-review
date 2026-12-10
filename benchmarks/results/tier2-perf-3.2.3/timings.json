@@ -1,0 +1,146 @@
+{
+  "v3.1.6": {
+    "catalog --profile vibe --stack python": {
+      "ms_median": 19.63572400563862,
+      "ms_min": 18.489019013941288,
+      "ms_max": 23.140136996516958,
+      "rss_kb_median": 12412,
+      "rss_kb_min": 12412,
+      "rss_kb_max": 12476,
+      "exit": 0,
+      "stdout_bytes": 9504
+    },
+    "catalog --all": {
+      "ms_median": 19.15817199915182,
+      "ms_min": 18.413087993394583,
+      "ms_max": 20.22550099354703,
+      "rss_kb_median": 12408,
+      "rss_kb_min": 12408,
+      "rss_kb_max": 12412,
+      "exit": 0,
+      "stdout_bytes": 33053
+    },
+    "ledger init --profile baseline": {
+      "ms_median": 26.473628007806838,
+      "ms_min": 25.21415799856186,
+      "ms_max": 31.9915339932777,
+      "rss_kb_median": 14240,
+      "rss_kb_min": 14240,
+      "rss_kb_max": 14260,
+      "exit": 0,
+      "stdout_bytes": 153
+    },
+    "validate_results (baseline, 305 rows)": {
+      "ms_median": 21.470430001500063,
+      "ms_min": 18.33931299916003,
+      "ms_max": 22.451705008279532,
+      "rss_kb_median": 12156,
+      "rss_kb_min": 12152,
+      "rss_kb_max": 12160,
+      "exit": 0,
+      "stdout_bytes": 188
+    },
+    "ledger report (baseline)": {
+      "ms_median": 25.765593993128277,
+      "ms_min": 25.282549002440646,
+      "ms_max": 27.38640399184078,
+      "rss_kb_median": 14236,
+      "rss_kb_min": 14236,
+      "rss_kb_max": 14312,
+      "exit": 0,
+      "stdout_bytes": 4849
+    },
+    "build --check": {
+      "ms_median": 27.4182830034988,
+      "ms_min": 26.000277008279227,
+      "ms_max": 31.01941400382202,
+      "rss_kb_median": 14972,
+      "rss_kb_min": 14972,
+      "rss_kb_max": 14972,
+      "exit": 0,
+      "stdout_bytes": 0
+    },
+    "python3 -c pass (interpreter floor)": {
+      "ms_median": 8.679287988343276,
+      "ms_min": 8.429957990301773,
+      "ms_max": 10.451743000885472,
+      "rss_kb_median": 7808,
+      "rss_kb_min": 7808,
+      "rss_kb_max": 7808,
+      "exit": 0,
+      "stdout_bytes": 0
+    }
+  },
+  "v3.2.3": {
+    "catalog --profile vibe --stack python": {
+      "ms_median": 22.063762007746845,
+      "ms_min": 19.01794399600476,
+      "ms_max": 24.01037100935355,
+      "rss_kb_median": 12504,
+      "rss_kb_min": 12504,
+      "rss_kb_max": 12504,
+      "exit": 0,
+      "stdout_bytes": 9504
+    },
+    "catalog --all": {
+      "ms_median": 20.235732998116873,
+      "ms_min": 18.84002001315821,
+      "ms_max": 25.856708991341293,
+      "rss_kb_median": 12504,
+      "rss_kb_min": 12504,
+      "rss_kb_max": 12508,
+      "exit": 0,
+      "stdout_bytes": 33053
+    },
+    "ledger init --profile baseline": {
+      "ms_median": 27.487966988701373,
+      "ms_min": 26.83572300884407,
+      "ms_max": 29.570282000349835,
+      "rss_kb_median": 14492,
+      "rss_kb_min": 14448,
+      "rss_kb_max": 14496,
+      "exit": 0,
+      "stdout_bytes": 153
+    },
+    "validate_results (baseline, 305 rows)": {
+      "ms_median": 20.97650799260009,
+      "ms_min": 20.43853599752765,
+      "ms_max": 22.57448599266354,
+      "rss_kb_median": 12160,
+      "rss_kb_min": 12160,
+      "rss_kb_max": 12160,
+      "exit": 0,
+      "stdout_bytes": 188
+    },
+    "ledger report (baseline)": {
+      "ms_median": 26.125964999664575,
+      "ms_min": 25.39208201051224,
+      "ms_max": 30.287147004855797,
+      "rss_kb_median": 14484,
+      "rss_kb_min": 14484,
+      "rss_kb_max": 14484,
+      "exit": 0,
+      "stdout_bytes": 4849
+    },
+    "build --check": {
+      "ms_median": 30.503952002618462,
+      "ms_min": 27.33212200109847,
+      "ms_max": 33.226447994820774,
+      "rss_kb_median": 15100,
+      "rss_kb_min": 15100,
+      "rss_kb_max": 15100,
+      "exit": 0,
+      "stdout_bytes": 0
+    },
+    "python3 -c pass (interpreter floor)": {
+      "ms_median": 10.106557994731702,
+      "ms_min": 8.419295001658611,
+      "ms_max": 10.81534598779399,
+      "rss_kb_median": 7808,
+      "rss_kb_min": 7808,
+      "rss_kb_max": 7808,
+      "exit": 0,
+      "stdout_bytes": 0
+    }
+  }
+}

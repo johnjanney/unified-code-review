@@ -1,0 +1,279 @@
+{
+  "schema_version": "3.0",
+  "framework_version": "3.2.3",
+  "catalog_version": "3.0",
+  "scope": {
+    "repository": "unified-code-review (framework repository, fresh clone)",
+    "commit": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf",
+    "assessed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf",
+    "working_tree_fingerprint": null,
+    "profile": "performance",
+    "stacks": [],
+    "started_at": "2026-12-10T13:10:15+00:00",
+    "finished_at": "2026-12-10T15:40:00+00:00",
+    "files_reviewed": [
+      "framework/tools/validate_results.py",
+      "framework/tools/catalog.py",
+      "framework/tools/ledger.py (loops and loads)",
+      "framework/tools/build.py:86-120",
+      "docs/INSTRUCTIONS.md:98-112",
+      "benchmarks/results/*.md (cost figures)"
+    ],
+    "exclusions": [
+      "benchmarks/fixtures/: sample applications that the framework never runs; their performance is not the framework's."
+    ],
+    "available_execution": [
+      "Fresh clone of the framework repository at v3.2.3 in a session scratch directory on WSL 2 (Ubuntu 22.04, aarch64); every tool ran in a cleaned environment (env -i); no install scripts and no repository code from the benchmark fixtures were run.",
+      "Environment: Qualcomm aarch64, 12 CPUs, 15.7 GB RAM; WSL 2, Ubuntu 22.04; Python 3.10.12; git 2.34.1; power supply reported \"Not charging\"; nothing else heavy running.",
+      "Measurements: perf/timings.json (perf_harness.py: 1 warm-up, 7 runs, time.perf_counter() around each command, max RSS from /usr/bin/time -v) and perf/inproc.json (perf_inproc.py: validate() scaling, tracemalloc, an audit hook counting file opens, catalog.py output sizes)."
+    ],
+    "branch": "HEAD"
+  },
+  "local_decision": "LOCAL_REVIEW_INCOMPLETE",
+  "external_decision": "EXTERNAL_EVIDENCE_INCOMPLETE",
+  "limitations": [
+    "GNU time -v reports elapsed time to 1/100 s only, so wall time was taken with time.perf_counter() instead (PERFORMANCE.md lists time -v for time).",
+    "Baseline for PERF-06 is v3.1.6, the last release before the tool changes in 3.2.0."
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "validate() rebuilds set(ids) once per required control",
+      "controls": [
+        "PERF-01"
+      ],
+      "location": "framework/tools/validate_results.py:206",
+      "status": "OPEN",
+      "severity": "INFO",
+      "severity_rationale": "About 1 ms at real ledger sizes; only a ledger with tens of thousands of rows makes it visible.",
+      "confidence": "CONFIRMED",
+      "expected": "One set of result IDs, built once.",
+      "actual": "missing = [cid for cid in required if cid not in set(ids)] builds the set inside the loop.",
+      "evidence": [
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/2026-12-10-performance/perf/inproc.json",
+          "observed_result": "30,500 rows: 230 ms median (218-245)",
+          "summary": "100x the rows costs 213x the time."
+        }
+      ],
+      "proposed_fix": "Build the set once before the comprehension."
+    },
+    {
+      "id": "F-002",
+      "title": "INSTRUCTIONS.md overstates the saving of a light review",
+      "controls": [
+        "PERF-08"
+      ],
+      "location": "docs/INSTRUCTIONS.md:104",
+      "status": "OPEN",
+      "severity": "LOW",
+      "severity_rationale": "Misleads users choosing a profile about cost; no security impact.",
+      "confidence": "CONFIRMED",
+      "expected": "A cost statement that matches the benchmark results.",
+      "actual": "\"at about half the cost of a control-by-control review\"; light-3.2.0 measured 0.79 (LIGHT.md) and 0.95 times the vibe run, and real-3.2.1 1.05-1.15 times a plain review.",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "benchmarks/results/light-3.2.0.md:24-45; benchmarks/results/real-3.2.1.md:36-47",
+          "summary": "Measured ratios as quoted."
+        }
+      ],
+      "proposed_fix": "State the measured ratios: about a plain review's cost plus about 11k tokens of framework text, and 0.79 times a vibe triage in the one direct comparison."
+    }
+  ],
+  "results": [
+    {
+      "id": "PERF-01",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "framework/tools/validate_results.py:206",
+          "summary": "set(ids) is rebuilt for every required control (305 times)."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/2026-12-10-performance/perf/inproc.json",
+          "observed_result": "validate(): 305 rows 1.08 ms (1.03-1.09); 3,050 rows 12.3 ms (12.0-12.5); 30,500 rows 230 ms (218-245)",
+          "summary": "Cost grows with rows x required controls; negligible at real ledger sizes."
+        }
+      ],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Accidental repeated work in the validator (F-001).",
+      "reviewed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf"
+    },
+    {
+      "id": "PERF-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/2026-12-10-performance/perf/inproc.json",
+          "observed_result": "audit hook: catalog, validate, ledger report and progress each open controls.json and profiles.json once; build --check opens controls.json 3 times and profiles.json twice",
+          "summary": "No database or network calls exist. build.py rereads the catalog through ledger.py, costing well under its 30 ms total; not worth changing."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf"
+    },
+    {
+      "id": "PERF-03",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "framework/tools/catalog.py; framework/tools/validate_results.py:207-210",
+          "summary": "Output is bounded by the catalog: compact lines per control; unknown result IDs are listed 5 at most."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/2026-12-10-performance/perf/inproc.json",
+          "observed_result": "catalog.py output bytes: light+python index 6,191; performance 1,653; vibe+python 9,504; baseline/--all 33,053; --all --format json 293,882; controls.json 445,923",
+          "summary": "Largest output (JSON of all controls) is explicit opt-in; compact forms stay under 34 KB (about 8k tokens)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf"
+    },
+    {
+      "id": "PERF-04",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "framework/tools/validate_results.py; framework/tools/ledger.py",
+          "summary": "No retained copies beyond the parsed catalog and ledger; dict indexes built once per call."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/2026-12-10-performance/perf/inproc.json",
+          "observed_result": "tracemalloc: catalog parsed 1,017 KiB; peak 1,462 KiB with a 305-row validation; max RSS 11.9-14.7 MB against 7.6 MB for python3 -c pass",
+          "summary": "Allocation is dominated by the parsed catalog."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf"
+    },
+    {
+      "id": "PERF-05",
+      "status": "NOT_APPLICABLE",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": "No caches: no functools caches, module-level memo tables, or cache files in framework/tools (searched lru_cache, cache, global dicts).",
+      "reviewed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf"
+    },
+    {
+      "id": "PERF-06",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/2026-12-10-performance/perf/timings.json",
+          "observed_result": "v3.1.6 vs v3.2.3, medians (min-max) of 7 runs: catalog vibe+python 19.6 (18-23) vs 22.1 (19-24) ms; validate 21.5 (18-22) vs 21.0 (20-23) ms; ledger report 25.8 (25-27) vs 26.1 (25-30) ms; build --check 27.4 (26-31) vs 30.5 (27-33) ms; max RSS within 0.3 MB",
+          "summary": "Every difference is within the spread, so inconclusive: no regression shown."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf"
+    },
+    {
+      "id": "PERF-07",
+      "status": "NOT_APPLICABLE",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": "No AI, email, SMS, or export calls: the tools make no network calls; ledger.py report writes Markdown locally.",
+      "reviewed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf"
+    },
+    {
+      "id": "PERF-08",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "docs/INSTRUCTIONS.md:104",
+          "summary": "Says a light review costs \"about half\" a control-by-control review; the only direct comparison measured 0.79-0.95 times a vibe triage."
+        }
+      ],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "A cost claim that the measurements do not support (F-002).",
+      "reviewed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf"
+    },
+    {
+      "id": "PERF-09",
+      "status": "NOT_APPLICABLE",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": "No database or query layer: the tools read two local JSON files.",
+      "reviewed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf"
+    },
+    {
+      "id": "PERF-10",
+      "status": "NOT_APPLICABLE",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": "No async event loop or UI thread: every tool is a one-shot command-line program.",
+      "reviewed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf"
+    },
+    {
+      "id": "PERF-11",
+      "status": "NOT_APPLICABLE",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": "No frontend, bundle, or images are served.",
+      "reviewed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf"
+    },
+    {
+      "id": "PERF-12",
+      "status": "NOT_APPLICABLE",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": "No rendering UI.",
+      "reviewed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf"
+    },
+    {
+      "id": "PERF-13",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "framework/tools/*.py",
+          "summary": "Each tool parses controls.json (446 KB) once at start; ledger.py loads validate_results.py by path. Measured 19-31 ms per command against a 10 ms interpreter floor (perf/timings.json)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf"
+    },
+    {
+      "id": "PERF-14",
+      "status": "NOT_APPLICABLE",
+      "evidence": [],
+      "finding_ids": [],
+      "reason": "No long-running process: each tool exits within about 30 ms (perf/timings.json).",
+      "reviewed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf"
+    },
+    {
+      "id": "PERF-15",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "framework/FRAMEWORK.md:32; docs/INSTRUCTIONS.md:165; framework/LIGHT.md; benchmarks/results/*.md",
+          "summary": "The cost hot path is model tokens spent reading framework text. Agents are told not to load controls.json and to use catalog.py; benchmarks record tokens per run (e.g. light review framework text about 11k tokens, light-3.2.0)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "d18b7773760026a834b5fbdf9cb4a3fa70172dbf"
+    }
+  ]
+}

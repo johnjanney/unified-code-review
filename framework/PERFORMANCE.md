@@ -53,7 +53,9 @@ Keep raw output under `review-output/RUN/perf/`.
 | Browser | DevTools Performance panel, `performance.now()` | DevTools Memory panel | DevTools Performance panel; Lighthouse in DevTools |
 
 `/usr/bin/time` is the system program, not the shell's `time` keyword; call it by its full
-path. Linux reports maximum resident set size in kilobytes, macOS in bytes. Some Linux images do not include it; record the gap instead of installing it.
+path. GNU `time -v` reports elapsed time only to 1/100 s. For commands that finish in under
+a second, take memory from it but time each run with the runtime's clock, for example
+`time.perf_counter()` around `subprocess.run`. Linux reports maximum resident set size in kilobytes, macOS in bytes. Some Linux images do not include it; record the gap instead of installing it.
 
 ## By control
 

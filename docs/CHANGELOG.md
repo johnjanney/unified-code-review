@@ -1,10 +1,25 @@
 # Changelog
-Last updated: 2026-12-09 · Framework version: 3.1.0 (see [VERSIONING.md](VERSIONING.md))
+Last updated: 2026-12-10 · Framework version: 3.1.0 (see [VERSIONING.md](VERSIONING.md))
 
 All notable changes to this framework are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versioning: SemVer 2.0.0 (see [VERSIONING.md](VERSIONING.md))
 
 ## [Unreleased]
+
+PATCH: corrections found by the first real use of the Tier 2 tools and the performance profile. No controls, profiles, or schemas changed.
+
+### Added
+- Benchmark results [tier2-perf-3.2.3](../benchmarks/results/tier2-perf-3.2.3.md): Tier 2 tools and the performance profile run on this repository at v3.2.3. The offline tools pointed at 12 of 68 planted fixture flaws. INTEL-01 passed on triaged advisory output; the performance ledger fails PERF-01 and PERF-08 on the assessed commit (both fixed below).
+- [Q-17](OPENQUESTIONS.md#q-17): whether Tier 2 may use semgrep's community rules, which are not open source.
+
+### Changed
+- SCANNERS.md: the osv-scanner command passes `--no-resolve`, because by default osv-scanner 2.x resolves transitive dependencies through deps.dev and reports guessed versions ([D-058](DECISIONS.md#d-058); INTEL-01, DEP-01). Repository `osv-scanner.toml` files are listed with the other scanner settings that can hide results, with the `--config` override; `--call-analysis=rust` is forbidden.
+- SCANNERS.md: semgrep ships no rules, and its built-in ignore list skips `tests/` and `vendor/` folders when a repository has none; how to scan skipped files (DEP-03, DEP-05, TEST-03). Replace the ledger's default "no additional tools" limitation when Tier 2 runs. Rule 4 gives the measured tool coverage.
+- PERFORMANCE.md: GNU `time -v` reports elapsed time to 1/100 s; time short commands with the runtime's clock (PERF-06).
+
+### Fixed
+- `validate_results.py` built the set of result IDs once per required control. It is now built once: 30,500 rows validate in 24 ms instead of 230 ms (PERF-01).
+- INSTRUCTIONS.md overstated a light review's saving ("about half the cost"); it now gives the measured ratios (PERF-08).
 
 ## [3.2.3] - 2026-12-09
 

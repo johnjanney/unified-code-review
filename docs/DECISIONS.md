@@ -1,6 +1,6 @@
 # Decisions
 
-Last updated: 2026-12-09 · Framework version: 3.0.0
+Last updated: 2026-12-10 · Framework version: 3.0.0
 
 This file is an append-only log of significant decisions made by the coding agent or the owner about this framework, with the reasoning, so later sessions don't reopen them. Never edit an Accepted entry's decision text. Supersede it with a new entry. Log a decision when it changes behavior, schema, policy, or structure, or when a reasonable maintainer could have chosen differently.
 
@@ -670,3 +670,13 @@ This file is an append-only log of significant decisions made by the coding agen
   - New LIGHT.md step 6, used only when the user asks: a second reviewer that has not seen the first one's findings does steps 3 to 5 and writes `findings-2.json`. The first reviewer checks each of its findings against the code, drops those that are not real, merges duplicates, adds the rest, and records in the ledger's limitations that two passes ran. In the `ucr-review` skill, the argument `second-pass` turns it on.
 - Consequences: A two-pass light review costs about twice as much. Whether it finds more than one pass, as the combined earlier runs suggest, has not yet been measured as a single review.
 - Related: [D-053](#d-053), [D-054](#d-054), [D-055](#d-055), [D-056](#d-056).
+
+<a id="d-058"></a>
+## D-058 — osv-scanner runs without transitive resolution
+- Date: 2026-12-10 · Status: Accepted
+- Decided by: Claude Code (Opus 5.5), during the first real Tier 2 run (STATUS step 5); the owner reviews it with the 3.2.4 release
+- Context: SCANNERS.md said osv-scanner sends package names and versions to osv.dev. On manifests that are not lockfiles, such as `requirements.txt`, osv-scanner 2.7.1 also resolves transitive dependencies through deps.dev by default (`--data-source`, default `deps.dev`). On two fixture requirements files it added 6 packages at versions it picked, for example h11 0.9.0 under uvicorn 0.30.6. Those are not the versions the project installs. [D-044](#d-044) left deps.dev unapproved because its use was not documented ([tier2-perf-3.2.3](../benchmarks/results/tier2-perf-3.2.3.md)).
+- Decision: The scanner pack's osv-scanner command passes `--no-resolve`. SCANNERS.md explains why, says to read any repository `osv-scanner.toml` and override it with `--config` pointing at an empty file, and forbids `--call-analysis=rust`, which runs build scripts.
+- Alternatives considered: Keep resolution and treat the transitive hits as leads — rejected: guessed versions are not advisory evidence for INTEL-01, and the run would contact a host the pack does not name. Pre-approve deps.dev in the kit — rejected for the same reason.
+- Consequences: Lockfiles are still read in full. Transitive dependencies of a project without a lockfile stay a recorded DEP-01 gap.
+- Related: [D-039](#d-039), [D-040](#d-040), [D-044](#d-044), [Q-17](OPENQUESTIONS.md#q-17).

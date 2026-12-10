@@ -650,3 +650,12 @@ This file is an append-only log of significant decisions made by the coding agen
 - Decision: LIGHT.md step 3 has two parts. Security keeps the earlier trace points. Correctness asks the reviewer to read the main features as a user would, and check that state stays consistent, multi-item edits, errors and partial failures, retries and restarts, large or unusual input, and work that could be lost. FRAMEWORK.md's description of light says the same in one clause.
 - Consequences: Light reviews may cost more and report more LOW and MEDIUM findings. A re-run on the same repository measures the change.
 - Related: [D-053](#d-053), [D-054](#d-054).
+
+<a id="d-056"></a>
+## D-056 — A light review uses the plain-review request
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner (chose the plain-review wording and a re-run), implemented by Claude Code (Opus 5.5)
+- Context: On two real repositories, a light review following LIGHT.md's checklist found fewer issues than a plain review asked to "review for security and quality problems, as thoroughly as for a real client" (18 against 19, and 8 against 14), at 1.05 to 1.15 times its tokens ([real-3.2.1](../benchmarks/results/real-3.2.1.md)). A checklist may narrow what a reviewer looks for.
+- Decision: LIGHT.md step 3 is the plain-review request, with no checklist. This supersedes the wording of step 3 in [D-055](#d-055). The other steps stay: the control index, the hunt packs as leads, the findings file, the ledger, validation, and the report. FRAMEWORK.md's description of light review says the same.
+- Consequences: Light re-runs on both real repositories measure the change against the existing plain runs.
+- Related: [D-053](#d-053), [D-054](#d-054), [D-055](#d-055).

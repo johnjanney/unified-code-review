@@ -49,6 +49,31 @@ Neither review reported anything at CRITICAL or HIGH. Both rated the same findin
 - The light reviews' extra findings suggest that a second review, with either method,
   would find more than repeating the same one. That was not tested.
 
+## Re-runs with the plain-review request in LIGHT.md
+
+After these results, LIGHT.md's review step became the plain-review request with no
+checklist ([D-056](../../docs/DECISIONS.md#d-056)). One new light review ran on a fresh clone of
+each repository. Shared findings are counted against the same plain reviews as above.
+
+| Repository | LIGHT.md step 3 | Light findings (MEDIUM / LOW / INFO) | Shared with plain | Light tokens / plain | Repository code in context |
+|---|---|---|---|---|---|
+| First | Security checklist (before D-055) | 9 (0 / 9 / 0) | 6 of 19 | 0.87 | about 40k |
+| First | Security and correctness checklist (D-055) | 18 (1 / 16 / 1) | 12 of 19 | 1.15 | about 67k |
+| First | Plain-review request (D-056) | 12 (2 / 9 / 1) | 7 of 19 | 0.92 | about 46k |
+| Second | Security and correctness checklist (D-055) | 8 (1 / 7 / 0) | 5 of 14 | 1.05 | about 96k |
+| Second | Plain-review request (D-056) | 7 (2 / 4 / 1) | 2 of 14 | 0.98 | about 93k |
+
+- **Fewer findings than with the checklist:** with the plain request, each light review
+  found fewer issues, and fewer of the plain review's, than with the D-055 checklist. It
+  cost slightly less.
+- **Different findings each run:** every light run reported issues that neither the plain
+  review nor the other light runs had reported. On the second repository, four of the
+  seven were new. Which issues a single review finds varies more from run to run than
+  between these wordings.
+- **Same instructions, different result:** the plain-request light review and the plain
+  review got nearly the same review instruction, yet shared only 7 of 19 and 2 of 14
+  findings. Single runs cannot rank these wordings.
+
 ## Limits
 
 - One run per condition on each repository. Run-to-run variation on the fixture was up to

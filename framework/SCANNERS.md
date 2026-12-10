@@ -152,8 +152,10 @@ semgrep scan --config /path/to/local/rules/ --metrics=off --disable-version-chec
   rule URLs contact Semgrep's servers (and send metrics by default), so they are not
   allowed. `--metrics=off` and `--disable-version-check` stop the other network calls.
   Semgrep CE ships no rules. Rules must be fetched before the review, outside the review
-  session. Semgrep's own community rules are under the Semgrep Rules License, which is not
-  an open-source license (open question Q-17). Pass one `--config` per language folder.
+  session. Semgrep's own community rules (the `semgrep-rules` repository) may be used: they
+  are under the Semgrep Rules License, which is not open source, so keep them on the
+  reviewer's machine, outside the repository under review, and never copy or commit them
+  (D-059). Pass one `--config` per language folder.
 - When the repository has no `.semgrepignore`, semgrep applies a built-in one that skips
   `tests/`, `vendor/`, `node_modules/`, `build/`, `dist/`, and similar folders. It also
   scans only files tracked by git. Run once with `--verbose` to list the skipped files, then

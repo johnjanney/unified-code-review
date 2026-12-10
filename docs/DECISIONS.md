@@ -680,3 +680,13 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered: Keep resolution and treat the transitive hits as leads — rejected: guessed versions are not advisory evidence for INTEL-01, and the run would contact a host the pack does not name. Pre-approve deps.dev in the kit — rejected for the same reason.
 - Consequences: Lockfiles are still read in full. Transitive dependencies of a project without a lockfile stay a recorded DEP-01 gap.
 - Related: [D-039](#d-039), [D-040](#d-040), [D-044](#d-044), [Q-17](OPENQUESTIONS.md#q-17).
+
+<a id="d-059"></a>
+## D-059 — Tier 2 may use semgrep's community rules for local use
+- Date: 2026-12-10 · Status: Accepted
+- Decided by: Owner (answer to [Q-17](OPENQUESTIONS.md#q-17), option A), following the Claude Code (Opus 5.5) recommendation
+- Context: [D-015](#d-015) allows free, local, open-source tools, and semgrep CE is one. But semgrep CE ships no rules, and Semgrep's community rules (the `semgrep-rules` repository) are under the Semgrep Rules License v1.0, which is source-available, not open source. On the benchmark applications, semgrep with these rules pointed at 11 of 68 planted flaws ([tier2-perf-3.2.3](../benchmarks/results/tier2-perf-3.2.3.md)).
+- Decision: A reviewer may run semgrep CE with the community rules, fetched to their own machine before the review and outside the repository under review. The framework never bundles, copies, or redistributes the rules, and a review never commits them to the target repository. Every hit stays a lead to triage ([D-039](#d-039)).
+- Alternatives considered: Only open-source rule sets (B) — semgrep would rarely be useful. Drop semgrep (C) — loses the 11 leads it gave on the benchmark.
+- Consequences: SCANNERS.md says the community rules are allowed for local use. D-015 is unchanged for tools; this decision covers rule data for an allowed tool.
+- Related: [D-015](#d-015), [D-039](#d-039), [D-058](#d-058), [Q-17](OPENQUESTIONS.md#q-17).

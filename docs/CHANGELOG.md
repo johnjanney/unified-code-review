@@ -6,6 +6,11 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+PATCH: an owner answer recorded in the documentation. No controls, profiles, schemas, or tools changed.
+
+### Changed
+- SCANNERS.md: semgrep's community rules may be used for the reviewer's own local use, never bundled or committed ([Q-17](OPENQUESTIONS.md#q-17) answered with option A, [D-059](DECISIONS.md#d-059); INTEL-05 and the controls semgrep hits feed).
+
 ## [3.2.4] - 2026-12-10
 
 PATCH: corrections found by the first real use of the Tier 2 tools and the performance profile. No controls, profiles, or schemas changed; the version stamps moved to 3.2.4.

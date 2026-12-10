@@ -23,7 +23,7 @@ This document tracks decisions that only the owner can make and that block speci
 | [Q-14](#q-14) | Add LOGIC-08 to the vibe profile | Answered | v2.2.0 profile changes | Resolved 2026-12-09 |
 | [Q-15](#q-15) | What the benchmark should test, now that a plain review matches the framework | Answered | STATUS item 4 | Resolved 2026-12-09 |
 | [Q-16](#q-16) | What the framework is for, if a plain review finds the same flaws | Answered | Benchmark direction, framework cost | Option B, then option C (2026-12-09) |
-| [Q-17](#q-17) | Semgrep community rules are not open source | Open | semgrep guidance in SCANNERS.md | Before semgrep is recommended for routine use |
+| [Q-17](#q-17) | Semgrep community rules are not open source | Answered | semgrep guidance in SCANNERS.md | Option A (2026-12-10) |
 
 ## Entry template
 
@@ -224,7 +224,7 @@ This document tracks decisions that only the owner can make and that block speci
 
 <a id="q-17"></a>
 ## Q-17 — May Tier 2 use semgrep's community rules, which are not open source?
-- Raised: 2026-12-10 by Claude Code (Opus 5.5), during the first real Tier 2 run ([tier2-perf-3.2.3](../benchmarks/results/tier2-perf-3.2.3.md)) · Status: Open
+- Raised: 2026-12-10 by Claude Code (Opus 5.5), during the first real Tier 2 run ([tier2-perf-3.2.3](../benchmarks/results/tier2-perf-3.2.3.md)) · Status: Answered
 - Blocks: the semgrep guidance in `framework/SCANNERS.md`
 - Context: Semgrep CE ships no rules. The run used Semgrep's community rules (the `semgrep-rules` repository), fetched beside the tool and outside any repository. They are under the Semgrep Rules License v1.0, which is source-available, not open source. [D-015](DECISIONS.md#d-015) allows "free, local, open-source tools". On the benchmark applications, semgrep pointed at 11 of 68 planted flaws.
 - Options:
@@ -232,11 +232,13 @@ This document tracks decisions that only the owner can make and that block speci
   - B — Allow only open-source rule sets, for example rules the reviewer writes. Semgrep would then rarely be useful.
   - C — Drop semgrep from the scanner pack and rely on bandit, the hunt packs, and the model.
 - Recommendation: A. The rules stay on the reviewer's machine, and the pack already treats every hit as a lead.
-- Answer: Pending.
+- Answer: Option A. (2026-12-10)
+- Follow-up: [D-059](DECISIONS.md#d-059) created; SCANNERS.md updated.
 
 ## Answered
 - [Q-01](#q-01), [Q-02](#q-02), [Q-03](#q-03), [Q-04](#q-04), [Q-07](#q-07), [Q-10](#q-10) — answered 2026-12-08.
 - [Q-14](#q-14), [Q-05](#q-05), [Q-13](#q-13), [Q-15](#q-15), [Q-16](#q-16) — answered 2026-12-09.
+- [Q-17](#q-17) — answered 2026-12-10.
 
 ## Withdrawn
 None yet.

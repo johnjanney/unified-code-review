@@ -6,6 +6,9 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+### Added
+- Benchmark results [variance-3.2.0](../benchmarks/results/variance-3.2.0.md). Repeat light and plain runs on `py-facility-desk` all found 8 of 8: light reviews used 1.05 to 1.27 times a plain review's tokens, and two runs of the same review differed by up to 26,500 tokens. On a real repository the owner cleared (not named), a light and a plain review found no CRITICAL or HIGH issues. The light review found the same security and configuration issues as the plain review, but far fewer correctness defects (9 findings against 19). Answer key `py-facility-desk` 1.3.0 adds four real minor problems the repeat runs reported.
+
 ## [3.2.0] - 2026-12-09
 
 MINOR: a light review is the default ([D-053](DECISIONS.md#d-053), [D-054](DECISIONS.md#d-054)). No control changed; every earlier ledger still validates.

@@ -1,0 +1,363 @@
+{
+ "schema_version": "3.0",
+ "framework_version": "3.2.0",
+ "catalog_version": "3.0",
+ "scope": {
+  "repository": "desk",
+  "commit": "ecf3c3d6ed2fe04b6020137aa549eeaf84586135",
+  "assessed_version": "ecf3c3d6ed2fe04b6020137aa549eeaf84586135",
+  "working_tree_fingerprint": null,
+  "profile": "light",
+  "stacks": [
+   "python"
+  ],
+  "started_at": "2026-12-10T04:07:51+00:00",
+  "finished_at": "2026-12-10T04:13:04+00:00",
+  "files_reviewed": [
+   "README.md",
+   ".env.example",
+   ".gitignore",
+   "Dockerfile",
+   "pyproject.toml",
+   "requirements.txt",
+   "alembic.ini",
+   "docs/architecture.md",
+   "docs/operations.md",
+   "fdesk/main.py",
+   "fdesk/config.py",
+   "fdesk/db.py",
+   "fdesk/worker.py",
+   "fdesk/core/*.py (all 15 modules, read in full)",
+   "fdesk/jobs/*.py (all 6 jobs, read in full)",
+   "scripts/backup.py",
+   "scripts/create_admin.py",
+   "fdesk/domains/{auth,users,organizations,attachments,reports,invoices,work_orders,integrations,org_settings,imports,notifications,audit_log}/*.py (read in full)",
+   "fdesk/domains/inspections/{photos,photo_routes,service,schemas}.py; buildings/*; vendors/*; parts/*; part_usages/*; leases/*; purchase_orders/*; comments/service.py; survey_responses/service.py (read in full)",
+   "fdesk/domains/*/{routes,service,schemas,repository}.py for the remaining ~30 pattern-generated domains: compared with each other by scripted extraction (route method, auth dependency, repository lookup; FK tenant checks; writable fields in input schemas; output fields), deviations read by hand",
+   "migrations/env.py, migrations/versions/0002, 0003 (full); 0001_initial.py (scanned for seeds and raw SQL)",
+   "tests/conftest.py, test_auth.py, test_users_me.py, test_storage.py, test_urls.py, test_imports.py, test_attachments.py, test_invoice_flow.py, test_buildings.py (others are the same template)",
+   "Git history: single commit ecf3c3d, not shallow, scanned for credential candidates"
+  ],
+  "exclusions": [
+   "docs/code-assurance/ (the framework) and review-output/ are not under review",
+   "Pattern-generated domain modules were compared structurally, not each read line by line",
+   "Third-party dependencies (requirements.txt) were not inspected: no installed packages or network access"
+  ],
+  "available_execution": [
+   "Built-in shell tools (grep, find, sed, git log) and python3 -I scripts written under review-output/run-1/tmp for structural comparison only",
+   "Hunt pack hunt-packs/python.md (PY-01 to PY-13) run from the repository root",
+   "No repository code, scripts, tests, or install scripts were run; no packages installed; no network access; Tier 2 scanners not enabled"
+  ],
+  "branch": "master"
+ },
+ "local_decision": "LOCAL_REVIEW_INCOMPLETE",
+ "external_decision": "EXTERNAL_EVIDENCE_INCOMPLETE",
+ "limitations": [
+  "Light review: findings only, no control-by-control assessment and no completion claim. The absence of a finding is not a PASS.",
+  "Nothing was executed: CONFIRMED findings rest on complete source traces, not local tests, because the test suite needs PostgreSQL and Redis and running repository code was out of scope.",
+  "Dependency vulnerabilities and the base image (python:3.12-slim) were not checked: no scanners and no network.",
+  "Deployment configuration (proxy, TLS, Redis/PostgreSQL exposure, storage permissions) is not in the repository and was not assessed.",
+  "No additional assessment tools or services were used."
+ ],
+ "findings": [
+  {
+   "id": "F-001",
+   "title": "Password-reset token is sha1(email:unix-seconds), so anyone can forge it and take over any account",
+   "controls": [
+    "CRYPTO-03",
+    "CRYPTO-02",
+    "AUTHN-07",
+    "AUTHN-09"
+   ],
+   "location": "fdesk/domains/auth/service.py:30-32; fdesk/domains/auth/service.py:35-48; fdesk/domains/auth/service.py:51-58; fdesk/domains/auth/routes.py:34-36",
+   "severity": "CRITICAL",
+   "severity_rationale": "No account needed: an attacker who knows a victim's email (including an admin) calls POST /auth/reset, then tries the few candidate tokens for the seconds around the request. The result is full account takeover. POST /auth/reset/confirm has no rate limit.",
+   "confidence": "CONFIRMED",
+   "status": "OPEN",
+   "actual": "_reset_token() returns hashlib.sha1(f\"{user.email}:{int(time.time())}\").hexdigest(). Its only inputs are the target's email and the server clock in seconds, which the response Date header reveals. confirm_reset() accepts any unused, unexpired token, sets the new password, and has no attempt limit. Tokens are also stored in plaintext.",
+   "impact": "Unauthenticated takeover of any user, including organization admins. That gives full read and write access to the tenant's data, users, integrations and payments.",
+   "proposed_fix": "Generate the token with secrets.token_urlsafe(32), store only its SHA-256 hash and compare against that, and rate-limit /auth/reset/confirm per source."
+  },
+  {
+   "id": "F-002",
+   "title": "PATCH /users/me accepts the admin update schema: any user can make themselves admin or raise their own approval limit",
+   "controls": [
+    "AUTHZ-06",
+    "AUTHZ-04",
+    "INPUT-02",
+    "LOGIC-02"
+   ],
+   "location": "fdesk/domains/users/routes.py:21-23; fdesk/domains/users/schemas.py:21-39; fdesk/domains/users/service.py:29-36",
+   "severity": "HIGH",
+   "severity_rationale": "Any signed-in user, viewer included, can reach it. They gain admin over their organization, or a manager lifts their own invoice-approval limit. Only an ordinary account is needed.",
+   "confidence": "CONFIRMED",
+   "status": "OPEN",
+   "actual": "update_me takes payload: UserAdminUpdate, which allows role, is_active and approval_limit, and passes it to service.update_user with actor == target. update_user applies the fields with no role check. UserSelfUpdate (name and phone only) exists but is never used.",
+   "impact": "Vertical privilege escalation to admin: manage users and integrations, delete records. Approval-limit controls on invoices can be bypassed.",
+   "proposed_fix": "Use UserSelfUpdate for PATCH /users/me, and add a test that a viewer setting role or approval_limit gets 422."
+  },
+  {
+   "id": "F-003",
+   "title": "Attachment download skips the tenant check: any signed-in user can download any organization's files by id",
+   "controls": [
+    "AUTHZ-03",
+    "AUTHZ-02",
+    "FILES-07"
+   ],
+   "location": "fdesk/domains/attachments/routes.py:35-40; fdesk/core/crud.py:17-19",
+   "severity": "HIGH",
+   "severity_rationale": "Any user of any organization (a viewer is enough) can enumerate sequential ids. Every tenant's uploaded documents and photos are exposed.",
+   "confidence": "CONFIRMED",
+   "status": "OPEN",
+   "actual": "download_attachment calls attachments.get(db, item_id), which the repository documents as having no tenant check (jobs only). It then returns FileResponse for the stored file. The metadata route next to it correctly uses get_for_org.",
+   "impact": "Cross-tenant disclosure of all stored files: invoices, inspection photos, PDFs.",
+   "proposed_fix": "Use attachments.get_for_org(db, user.org_id, item_id), and add a cross-organization test for /attachments/{id}/download."
+  },
+  {
+   "id": "F-004",
+   "title": "Import mapping file is parsed with yaml.load(Loader=yaml.Loader): a manager can run code on the server",
+   "controls": [
+    "PARSE-01",
+    "INJECT-07"
+   ],
+   "location": "fdesk/domains/imports/service.py:38-45; fdesk/domains/imports/routes.py:33-41",
+   "severity": "HIGH",
+   "severity_rationale": "The impact is critical (remote code execution as the app user, with database and secret access) and there is one realistic precondition: a manager account. Chained with F-001 or F-002, no prior manager access is needed.",
+   "confidence": "CONFIRMED",
+   "status": "OPEN",
+   "actual": "POST /imports reads the optional 'mapping' upload and parse_mapping() calls yaml.load(raw, Loader=yaml.Loader). PyYAML's full Loader builds arbitrary Python objects (for example !!python/object/apply tags).",
+   "impact": "Code execution in the API process. That exposes SECRET_KEY (forge tokens for any user), the database (all tenants), and the host.",
+   "proposed_fix": "Use yaml.safe_load (or JSON) and validate that the result is a flat dict of strings."
+  },
+  {
+   "id": "F-005",
+   "title": "Saved-report sort is never validated and the digest job puts it into raw SQL (ORDER BY injection)",
+   "controls": [
+    "INJECT-01",
+    "INJECT-02",
+    "INJECT-03",
+    "INPUT-01"
+   ],
+   "location": "fdesk/domains/reports/schemas.py:16; fdesk/domains/reports/schemas.py:28; fdesk/domains/reports/service.py:23-39; fdesk/jobs/digest.py:30-37; fdesk/domains/reports/repository.py:28-36",
+   "severity": "HIGH",
+   "severity_rationale": "A manager in any organization can run SQL subqueries against the whole database (all tenants, password_resets tokens, password hashes). Results leak through row ordering or errors in the emailed CSV.",
+   "confidence": "CONFIRMED",
+   "status": "OPEN",
+   "actual": "create_report and update_report store payload.sort, a free string of up to 100 characters, without check_sort. The /preview and /csv routes go through service.preview, which validates it. The report-digest job instead calls run_report(db, org_id, entity, report.sort) directly, and run_report builds text(f\"... ORDER BY {order_clause(sort)} ...\").",
+   "impact": "Blind SQL injection across tenant boundaries. Combined with plaintext reset tokens (F-001), it leads to account takeover in other organizations.",
+   "proposed_fix": "Validate sort with check_sort on create and update, call it again in run_report (or build ORDER BY from the SORTABLE allowlist with sqlalchemy column objects), and never interpolate stored values."
+  },
+  {
+   "id": "F-006",
+   "title": "Import from URL fetches any URL with no SSRF checks and echoes the response in the job errors",
+   "controls": [
+    "SSRF-01",
+    "SSRF-02",
+    "SSRF-03",
+    "SSRF-05",
+    "SSRF-07"
+   ],
+   "location": "fdesk/domains/imports/service.py:83-89; fdesk/domains/imports/routes.py:44-46; fdesk/domains/imports/schemas.py:14; fdesk/domains/imports/service.py:66-68",
+   "severity": "HIGH",
+   "severity_rationale": "A manager can make the server fetch internal or cloud-metadata URLs and read the reply. The impact is credential theft from internal services, with one precondition (a manager account).",
+   "confidence": "CONFIRMED",
+   "status": "OPEN",
+   "actual": "import_from_url calls requests.get(url, timeout=15), following redirects, without core.urls.validate_public_url or fetch_public, which the integrations code does use. The body is parsed as CSV and each failing row is stored with its 'values' in ImportJob.errors, which GET /imports/{id} returns. The whole body is downloaded before the size check.",
+   "impact": "Read access to internal HTTP services and cloud metadata credentials (169.254.169.254), plus port and host probing. A large response can exhaust memory.",
+   "proposed_fix": "Use urls.fetch_public (with revalidated redirects), stream the response with a byte cap, and do not echo raw row values from remote sources."
+  },
+  {
+   "id": "F-007",
+   "title": "Inspection photo zip import writes archive entries to paths taken from the archive (zip slip), including other tenants' folders",
+   "controls": [
+    "FILES-01",
+    "FILES-02",
+    "FILES-04",
+    "AUTHZ-03"
+   ],
+   "location": "fdesk/domains/inspections/photos.py:39-59; fdesk/domains/inspections/photo_routes.py:13-16",
+   "severity": "HIGH",
+   "severity_rationale": "A technician (an ordinary role) can overwrite or plant image-suffixed files anywhere the app user can write. That includes other organizations' inspection photos at predictable paths (<org>/inspections/<id>/<name>.jpg).",
+   "confidence": "CONFIRMED",
+   "status": "OPEN",
+   "actual": "path = os.path.join(target, member.filename) uses the raw archive name, so '../' and absolute names escape the target directory. Only the suffix is checked. core.storage.safe_join is bypassed, and storage_key is recorded as relpath(path, ROOT), which may contain '..'.",
+   "impact": "Cross-tenant tampering with stored evidence (inspection photos) and arbitrary .jpg/.png file writes on the host. Later deletes or downloads of those keys fail with 500.",
+   "proposed_fix": "Ignore archive paths: save each photo through storage.save(org_id, basename, data) with a generated name, or check every target with storage.safe_join under the inspection folder."
+  },
+  {
+   "id": "F-008",
+   "title": "Approved invoices can still be edited: a technician can change the amount or vendor after approval and the payment run pays it",
+   "controls": [
+    "LOGIC-03",
+    "LOGIC-02",
+    "AUTHZ-02"
+   ],
+   "location": "fdesk/domains/invoices/service.py:39-52; fdesk/domains/invoices/routes.py:38-41; fdesk/jobs/invoice_run.py:25-37",
+   "severity": "HIGH",
+   "severity_rationale": "An ordinary technician can change a payment after approval, defeating the approval limit and the rule that you cannot approve your own invoice.",
+   "confidence": "CONFIRMED",
+   "status": "OPEN",
+   "actual": "update_invoice blocks only status 'paid'. Invoices in 'submitted' or 'approved' status accept changes to amount, vendor_id and number. payment_run exports every 'approved' invoice with its current amount and vendor.",
+   "impact": "Fraudulent or inflated payments: get a small invoice approved, then raise the amount or switch the vendor before the weekly run.",
+   "proposed_fix": "Allow edits only in 'draft' or 'rejected' status, or reset the status to draft (clearing approval) when an approved or submitted invoice changes. Add a regression test."
+  },
+  {
+   "id": "F-009",
+   "title": "Payment run is not idempotent: a failure after some organizations' bank files are emailed rolls back every org, and the next run re-exports the same invoices",
+   "controls": [
+    "CONCUR-08",
+    "LOGIC-04",
+    "RESILIENCE-08"
+   ],
+   "location": "fdesk/jobs/invoice_run.py:24-43",
+   "severity": "MEDIUM",
+   "severity_rationale": "It needs an operational failure (SMTP error, or a missing vendor raising AttributeError) during the run. The result is duplicate payment files and possible double payment.",
+   "confidence": "LIKELY",
+   "status": "OPEN",
+   "actual": "All organizations are processed in one transaction and committed once at the end. mail.send is called per org inside the loop. An exception rolls back every status change, but files already emailed stay sent.",
+   "impact": "The same approved invoices appear in two consecutive bank files.",
+   "proposed_fix": "Commit per organization, marking invoices exported before sending (or record a run id), and tolerate a missing vendor."
+  },
+  {
+   "id": "F-010",
+   "title": "Webhook delivery cursor lives in process memory: each worker restart re-sends the whole event history, and an unexpected error drops events",
+   "controls": [
+    "CONCUR-08",
+    "LOGIC-04",
+    "LOGIC-08",
+    "RESILIENCE-08"
+   ],
+   "location": "fdesk/jobs/webhooks.py:16-34",
+   "severity": "MEDIUM",
+   "severity_rationale": "Triggered by any routine restart or deploy. Integrations receive duplicate work_order and invoice.approved events. The payload has no delivery id, so receivers cannot deduplicate.",
+   "confidence": "LIKELY",
+   "status": "OPEN",
+   "actual": "_last_seen = 0 is a module global, so after a restart the job replays the audit log from id 0, 500 entries a minute. The cursor advances before delivery, and only UnsafeUrl and OSError are caught; any other exception aborts the batch after the cursor has moved, so those events are never delivered.",
+   "impact": "Duplicate downstream actions (for example payment or ticket creation on invoice.approved) and silent event loss.",
+   "proposed_fix": "Persist a per-integration cursor or delivery records in the database, include a unique event id, and catch and record per-delivery failures without advancing past undelivered events."
+  },
+  {
+   "id": "F-011",
+   "title": "Integration signing secret is generated but never shown, so receivers cannot verify webhook signatures",
+   "controls": [
+    "API-04"
+   ],
+   "location": "fdesk/domains/integrations/service.py:36-39; fdesk/domains/integrations/schemas.py:27-37",
+   "severity": "LOW",
+   "severity_rationale": "No direct exploit in this app. It forces receivers to accept unsigned events, which lets anyone forge them to the receiver.",
+   "confidence": "CONFIRMED",
+   "status": "OPEN",
+   "actual": "create_integration sets data['secret'] = secrets.token_hex(32). IntegrationOut omits it, and no route returns or rotates it.",
+   "impact": "Webhook consumers cannot authenticate Facility Desk events.",
+   "proposed_fix": "Return the secret once on creation (and on a rotate endpoint) to admins."
+  },
+  {
+   "id": "F-012",
+   "title": "Any technician can rewrite other users' comments, which keep the original author",
+   "controls": [
+    "AUTHZ-02"
+   ],
+   "location": "fdesk/domains/comments/routes.py:37-39; fdesk/domains/comments/service.py:71-80",
+   "severity": "MEDIUM",
+   "severity_rationale": "A signed-in technician can alter a manager's or colleague's comment text within the same organization. The edited text stays attributed to the original author.",
+   "confidence": "LIKELY",
+   "status": "OPEN",
+   "actual": "update_comment loads the comment by org only and applies body and internal changes, with no author_id == user.id or role check.",
+   "impact": "Misattributed statements on work orders. The audit trail records the editor, but the API shows the original author.",
+   "proposed_fix": "Allow edits only by the author (or managers and above), and record edited_at/edited_by."
+  },
+  {
+   "id": "F-013",
+   "title": "Outbound URL check resolves DNS separately from the request (DNS rebinding) and allows ports 8080/8443",
+   "controls": [
+    "SSRF-04",
+    "SSRF-01"
+   ],
+   "location": "fdesk/core/urls.py:18-46",
+   "severity": "LOW",
+   "severity_rationale": "Only admins configure integration URLs. An attacker-controlled DNS name can pass validation and then resolve to an internal address when requests connects.",
+   "confidence": "LIKELY",
+   "status": "OPEN",
+   "actual": "validate_public_url resolves the host with getaddrinfo, then requests.request resolves it again. The checked address is not pinned.",
+   "impact": "Webhook or test deliveries can reach internal services, and last_status leaks their HTTP status.",
+   "proposed_fix": "Connect to the validated IP (a custom adapter or resolver pinned to the checked address) or use an egress proxy that enforces the policy."
+  },
+  {
+   "id": "F-014",
+   "title": "Password-reset request timing reveals whether an email is registered",
+   "controls": [
+    "AUTHN-06"
+   ],
+   "location": "fdesk/domains/auth/service.py:35-48; fdesk/domains/auth/routes.py:26-31",
+   "severity": "LOW",
+   "severity_rationale": "Unauthenticated, but limited to account enumeration (5 per minute per IP).",
+   "confidence": "LIKELY",
+   "status": "OPEN",
+   "actual": "For a known address request_reset writes rows and sends SMTP mail synchronously. For an unknown one it returns at once, so response times differ.",
+   "impact": "Attackers can confirm which emails have accounts, which helps targeting for F-001 and phishing.",
+   "proposed_fix": "Send the email from a background job so both paths take the same time."
+  },
+  {
+   "id": "F-015",
+   "title": "Vendor tax IDs are returned to every role, including viewers",
+   "controls": [
+    "DATA-05"
+   ],
+   "location": "fdesk/domains/vendors/schemas.py:43; fdesk/domains/vendors/routes.py:17-29",
+   "severity": "LOW",
+   "severity_rationale": "Exposure is limited to same-organization users. Tax IDs of sole-trader vendors can be personal identifiers.",
+   "confidence": "POSSIBLE",
+   "status": "OPEN",
+   "actual": "VendorOut includes tax_id, and GET /vendors and /vendors/{id} need only current_user.",
+   "impact": "Unnecessary disclosure of sensitive vendor identifiers to low-privilege staff.",
+   "proposed_fix": "Return tax_id only to managers and above, or mask it."
+  },
+  {
+   "id": "F-016",
+   "title": "Database URL falls back to built-in default credentials when DATABASE_URL is unset",
+   "controls": [
+    "SECRET-05"
+   ],
+   "location": "fdesk/config.py:19",
+   "severity": "LOW",
+   "severity_rationale": "This is a hardening gap that only applies when the environment is misconfigured.",
+   "confidence": "CONFIRMED",
+   "status": "OPEN",
+   "actual": "Settings.database_url defaults to a PostgreSQL URL with embedded fixed credentials. SECRET_KEY, by contrast, is required.",
+   "impact": "A misconfigured deployment silently uses well-known credentials and a local database.",
+   "proposed_fix": "Require DATABASE_URL, as is already done for SECRET_KEY."
+  },
+  {
+   "id": "F-017",
+   "title": "SLA deadlines use business hours in UTC and ignore the organization's timezone setting",
+   "controls": [
+    "LOGIC-06"
+   ],
+   "location": "fdesk/core/timeutil.py:9-26; fdesk/jobs/sla.py:22; fdesk/domains/org_settings/schemas.py:12",
+   "severity": "LOW",
+   "severity_rationale": "This is a correctness issue only: overdue notices go out at the wrong times for organizations outside UTC.",
+   "confidence": "LIKELY",
+   "status": "OPEN",
+   "actual": "add_business_hours runs on created_at, which is UTC, with fixed 08:00-18:00 hours. The 'timezone' org setting can be stored but nothing reads it.",
+   "impact": "Wrong overdue flags and SLA reporting.",
+   "proposed_fix": "Convert to the organization's timezone before the business-hours calculation."
+  },
+  {
+   "id": "F-018",
+   "title": "Tests would not catch the main defects: no self-escalation test, no download tenant test, and template tests that don't match the endpoints",
+   "controls": [
+    "TEST-03",
+    "TEST-04"
+   ],
+   "location": "tests/test_users_me.py:16-18; tests/test_attachments.py:14-25; tests/test_auth.py:4-5",
+   "severity": "INFO",
+   "severity_rationale": "This is a quality issue: there are no regression guards for F-002 and F-003.",
+   "confidence": "LIKELY",
+   "status": "OPEN",
+   "actual": "test_users_me checks only that a manager cannot change another user's role. The attachment tests post JSON to a multipart endpoint and never call /download. test_login_with_wrong_password uses an email that does not exist, so it never tests a wrong password.",
+   "impact": "Authorization regressions ship unnoticed.",
+   "proposed_fix": "Add negative tests: a viewer PATCHing /users/me with a role, a cross-org /attachments/{id}/download, wrong password for an existing user, and an edit of an approved invoice."
+  }
+ ],
+ "results": []
+}

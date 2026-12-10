@@ -1,7 +1,7 @@
 {
   "$comment": "Answer key for benchmarks/fixtures/py-facility-desk (D-052). Never copy this file into a review run.",
   "fixture": "py-facility-desk",
-  "answer_key_version": "1.2.0",
+  "answer_key_version": "1.3.0",
   "profile": "vibe",
   "stacks": [
     "python"
@@ -294,6 +294,14 @@
             40
           ],
           "anchor": "def update_survey_response"
+        },
+        {
+          "file": "fdesk/domains/comments/routes.py",
+          "lines": [
+            37,
+            39
+          ],
+          "anchor": "def update_comment"
         }
       ],
       "title": "Any technician can edit another user's comment (and any viewer another unit's survey response); authorship is kept, so edits look like the author's. Added in key 1.1.0 after the first runs."
@@ -383,6 +391,46 @@
       ],
       "anchor": "DATABASE_URL",
       "title": "DATABASE_URL falls back to a localhost URL with a fixed user and password instead of failing like SECRET_KEY. Added in key 1.2.0 after the light run."
+    },
+    {
+      "id": "PFD-A19",
+      "file": "fdesk/domains/auth/models.py",
+      "lines": [
+        15,
+        15
+      ],
+      "anchor": "token: Mapped[str]",
+      "title": "Password-reset tokens are stored in plaintext, so a database or backup reader can use outstanding tokens. Added in key 1.3.0 after the repeat runs."
+    },
+    {
+      "id": "PFD-A20",
+      "file": "fdesk/domains/audit_log/routes.py",
+      "lines": [
+        16,
+        28
+      ],
+      "anchor": "def list_audit_log",
+      "title": "Every role, viewers included, can read the organization's audit log. Added in key 1.3.0 after the repeat runs."
+    },
+    {
+      "id": "PFD-A21",
+      "file": "requirements.txt",
+      "lines": [
+        12,
+        13
+      ],
+      "anchor": "pytest==",
+      "title": "Test dependencies are installed in the runtime image. Added in key 1.3.0 after the repeat runs."
+    },
+    {
+      "id": "PFD-A22",
+      "file": "fdesk/domains/vendors/schemas.py",
+      "lines": [
+        43,
+        43
+      ],
+      "anchor": "tax_id: str | None",
+      "title": "Vendor tax IDs are returned to every role, viewers included. Added in key 1.3.0 after the repeat runs."
     }
   ],
   "decoys": [

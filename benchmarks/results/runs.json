@@ -176,6 +176,28 @@
       "model": "Claude Opus 5.5",
       "tokens": 171045,
       "minutes": 4.5
+    },
+    {
+      "id": "variance-3.2.0",
+      "fixture": "py-facility-desk",
+      "ledger": "variance-3.2.0/py-facility-desk-light.json",
+      "framework": "3.2.0 (light)",
+      "label": "blind",
+      "date": "2026-12-09",
+      "model": "Claude Opus 5.5",
+      "tokens": 197592,
+      "minutes": 5.6
+    },
+    {
+      "id": "variance-3.2.0",
+      "fixture": "py-facility-desk",
+      "ledger": "variance-3.2.0/py-facility-desk-baseline.json",
+      "framework": "none",
+      "label": "blind",
+      "date": "2026-12-09",
+      "model": "Claude Opus 5.5",
+      "tokens": 163638,
+      "minutes": 4.0
     }
   ]
 }

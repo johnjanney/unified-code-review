@@ -42,7 +42,7 @@ Last updated: 2026-12-09 · Current version: v3.2.0 (annotated tag on `main`) ·
 1. **macOS check:** run the tools, hunts, and install on a Mac ([A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
 2. **Interactive kit checks:** the owner opens `/permissions` and `/sandbox` in Claude Code, types `/ucr-review`, and runs an interactive `codex --profile ucr-review` session, on WSL and macOS. The headless WSL runs are done ([A-017](ASSUMPTIONS.md#a-017), [D-049](DECISIONS.md#d-049)).
 3. **Python pack calibration:** the LLM and Rust/Tauri packs were run on owner-designated repositories and fixed. The Python pack waits for the owner to name a Python repository ([A-016](ASSUMPTIONS.md#a-016)).
-4. **Light review in real use:** light is now the default. It has run twice, blind, on one invented fixture. Next, run it on a real repository the owner names, and repeat the light and plain runs to see how much token counts vary between runs.
+4. **Light review scope:** on a real repository, the light review found the plain review's security and configuration issues but few of its correctness defects ([variance-3.2.0](../benchmarks/results/variance-3.2.0.md)). On the fixture, light and plain runs cost about the same, within the variation between runs. The owner decides whether LIGHT.md's third step should also ask for correctness defects.
 5. **First real use of Tier 2 tools and the performance profile:** none has run on real code. osv-scanner, semgrep, bandit, pip-audit, and WPScan are not installed here; gitleaks 8.30.1 ran on a throwaway repository.
 
 ## Blocked

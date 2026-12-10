@@ -1,6 +1,6 @@
 # Unified agent-led code review
 
-A framework that guides an AI coding agent (Claude Code or Codex) through a security and quality review of a repository, on your own machine, with no review-service subscription. It unifies Aikido and 12 other researched platforms into **298 controls across 36 categories**, with a fast vibe-code triage profile for code written mostly by AI.
+A framework that guides an AI coding agent (Claude Code or Codex) through a security and quality review of a repository, on your own machine, with no review-service subscription. It unifies Aikido and 12 other researched platforms into **305 controls across 36 categories**. A light review, the default, records the defects found and the controls they fail; a vibe-code triage profile and the full-catalog profiles give an auditable control-by-control record.
 
 ## Layout
 
@@ -18,7 +18,7 @@ git -C ~/tools/unified-code-review switch --detach vX.Y.Z
 python3 ~/tools/unified-code-review/framework/tools/install.py pointer /path/to/your/repo
 ```
 
-`pointer` adds a short block to the repository's AGENTS.md (and CLAUDE.md, if it has one) that tells the agent where the framework is. `install.py copy` puts a self-contained copy in the repository instead. Optional kits make the agent enforce most of the review rules (no package installs, no pre-approved network access, no writes outside the repository): `install.py kit claude /path/to/your/repo` for Claude Code (then `/ucr-review vibe wordpress js-ts`) or `install.py kit codex` (then `codex --profile ucr-review`). See [INSTRUCTIONS.md](docs/INSTRUCTIONS.md) for a full walkthrough.
+`pointer` adds a short block to the repository's AGENTS.md (and CLAUDE.md, if it has one) that tells the agent where the framework is. `install.py copy` puts a self-contained copy in the repository instead. Optional kits make the agent enforce most of the review rules (no package installs, no pre-approved network access, no writes outside the repository): `install.py kit claude /path/to/your/repo` for Claude Code (then `/ucr-review` for a light review, or `/ucr-review vibe wordpress js-ts`) or `install.py kit codex` (then `codex --profile ucr-review`). See [INSTRUCTIONS.md](docs/INSTRUCTIONS.md) for a full walkthrough.
 
 The tools need only Python 3 (standard library). The validator checks a results ledger's structure, required evidence fields, and unsupported completion claims:
 

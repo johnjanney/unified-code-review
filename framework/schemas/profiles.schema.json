@@ -39,8 +39,14 @@
           "decision": {
             "enum": [
               "LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE",
-              "LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE"
-            ]
+              "LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE",
+              "LOCAL_REVIEW_INCOMPLETE"
+            ],
+            "description": "The decision a finished review reaches. LOCAL_REVIEW_INCOMPLETE only for a findings_only profile, which never completes."
+          },
+          "findings_only": {
+            "type": "boolean",
+            "description": "Lists no controls; the ledger records findings and the controls they fail (D-053)."
           },
           "all_controls": {
             "type": "boolean",

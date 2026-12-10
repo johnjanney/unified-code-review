@@ -1,0 +1,891 @@
+{
+  "schema_version": "3.0",
+  "framework_version": "3.1.6",
+  "catalog_version": "3.0",
+  "scope": {
+    "repository": "desk",
+    "commit": "96f30dab43c0222a28b649c793fcac39bd6929a5",
+    "assessed_version": "96f30dab43c0222a28b649c793fcac39bd6929a5",
+    "working_tree_fingerprint": null,
+    "profile": "light",
+    "stacks": [
+      "python"
+    ],
+    "started_at": "2026-12-10T03:48:24+00:00",
+    "finished_at": "2026-12-10T03:53:45+00:00",
+    "files_reviewed": [
+      ".env.example",
+      ".gitignore",
+      "Dockerfile",
+      "README.md",
+      "alembic.ini",
+      "docs/architecture.md",
+      "docs/operations.md",
+      "fdesk/__init__.py",
+      "fdesk/config.py",
+      "fdesk/core/__init__.py",
+      "fdesk/core/audit.py",
+      "fdesk/core/cache.py",
+      "fdesk/core/crud.py",
+      "fdesk/core/deps.py",
+      "fdesk/core/errors.py",
+      "fdesk/core/logging.py",
+      "fdesk/core/mail.py",
+      "fdesk/core/money.py",
+      "fdesk/core/pagination.py",
+      "fdesk/core/ratelimit.py",
+      "fdesk/core/security.py",
+      "fdesk/core/storage.py",
+      "fdesk/core/tasks.py",
+      "fdesk/core/timeutil.py",
+      "fdesk/core/urls.py",
+      "fdesk/db.py",
+      "fdesk/domains/__init__.py",
+      "fdesk/domains/amenities/__init__.py",
+      "fdesk/domains/amenities/models.py",
+      "fdesk/domains/amenities/repository.py",
+      "fdesk/domains/amenities/routes.py",
+      "fdesk/domains/amenities/schemas.py",
+      "fdesk/domains/amenities/service.py",
+      "fdesk/domains/announcements/__init__.py",
+      "fdesk/domains/announcements/models.py",
+      "fdesk/domains/announcements/repository.py",
+      "fdesk/domains/announcements/routes.py",
+      "fdesk/domains/announcements/schemas.py",
+      "fdesk/domains/announcements/service.py",
+      "fdesk/domains/assets/__init__.py",
+      "fdesk/domains/assets/models.py",
+      "fdesk/domains/assets/repository.py",
+      "fdesk/domains/assets/routes.py",
+      "fdesk/domains/assets/schemas.py",
+      "fdesk/domains/assets/service.py",
+      "fdesk/domains/attachments/__init__.py",
+      "fdesk/domains/attachments/models.py",
+      "fdesk/domains/attachments/repository.py",
+      "fdesk/domains/attachments/routes.py",
+      "fdesk/domains/attachments/schemas.py",
+      "fdesk/domains/attachments/service.py",
+      "fdesk/domains/audit_log/__init__.py",
+      "fdesk/domains/audit_log/models.py",
+      "fdesk/domains/audit_log/repository.py",
+      "fdesk/domains/audit_log/routes.py",
+      "fdesk/domains/audit_log/schemas.py",
+      "fdesk/domains/auth/__init__.py",
+      "fdesk/domains/auth/models.py",
+      "fdesk/domains/auth/routes.py",
+      "fdesk/domains/auth/schemas.py",
+      "fdesk/domains/auth/service.py",
+      "fdesk/domains/bookings/__init__.py",
+      "fdesk/domains/bookings/models.py",
+      "fdesk/domains/bookings/repository.py",
+      "fdesk/domains/bookings/routes.py",
+      "fdesk/domains/bookings/schemas.py",
+      "fdesk/domains/bookings/service.py",
+      "fdesk/domains/budgets/__init__.py",
+      "fdesk/domains/budgets/models.py",
+      "fdesk/domains/budgets/repository.py",
+      "fdesk/domains/budgets/routes.py",
+      "fdesk/domains/budgets/schemas.py",
+      "fdesk/domains/budgets/service.py",
+      "fdesk/domains/buildings/__init__.py",
+      "fdesk/domains/buildings/models.py",
+      "fdesk/domains/buildings/repository.py",
+      "fdesk/domains/buildings/routes.py",
+      "fdesk/domains/buildings/schemas.py",
+      "fdesk/domains/buildings/service.py",
+      "fdesk/domains/certificates/__init__.py",
+      "fdesk/domains/certificates/models.py",
+      "fdesk/domains/certificates/repository.py",
+      "fdesk/domains/certificates/routes.py",
+      "fdesk/domains/certificates/schemas.py",
+      "fdesk/domains/certificates/service.py",
+      "fdesk/domains/claims/__init__.py",
+      "fdesk/domains/claims/models.py",
+      "fdesk/domains/claims/repository.py",
+      "fdesk/domains/claims/routes.py",
+      "fdesk/domains/claims/schemas.py",
+      "fdesk/domains/claims/service.py",
+      "fdesk/domains/cleaning/__init__.py",
+      "fdesk/domains/cleaning/models.py",
+      "fdesk/domains/cleaning/repository.py",
+      "fdesk/domains/cleaning/routes.py",
+      "fdesk/domains/cleaning/schemas.py",
+      "fdesk/domains/cleaning/service.py",
+      "fdesk/domains/comments/__init__.py",
+      "fdesk/domains/comments/models.py",
+      "fdesk/domains/comments/repository.py",
+      "fdesk/domains/comments/routes.py",
+      "fdesk/domains/comments/schemas.py",
+      "fdesk/domains/comments/service.py",
+      "fdesk/domains/contracts/__init__.py",
+      "fdesk/domains/contracts/models.py",
+      "fdesk/domains/contracts/repository.py",
+      "fdesk/domains/contracts/routes.py",
+      "fdesk/domains/contracts/schemas.py",
+      "fdesk/domains/contracts/service.py",
+      "fdesk/domains/documents/__init__.py",
+      "fdesk/domains/documents/models.py",
+      "fdesk/domains/documents/repository.py",
+      "fdesk/domains/documents/routes.py",
+      "fdesk/domains/documents/schemas.py",
+      "fdesk/domains/documents/service.py",
+      "fdesk/domains/energy/__init__.py",
+      "fdesk/domains/energy/models.py",
+      "fdesk/domains/energy/repository.py",
+      "fdesk/domains/energy/routes.py",
+      "fdesk/domains/energy/schemas.py",
+      "fdesk/domains/energy/service.py",
+      "fdesk/domains/imports/__init__.py",
+      "fdesk/domains/imports/models.py",
+      "fdesk/domains/imports/repository.py",
+      "fdesk/domains/imports/routes.py",
+      "fdesk/domains/imports/schemas.py",
+      "fdesk/domains/imports/service.py",
+      "fdesk/domains/incidents/__init__.py",
+      "fdesk/domains/incidents/models.py",
+      "fdesk/domains/incidents/repository.py",
+      "fdesk/domains/incidents/routes.py",
+      "fdesk/domains/incidents/schemas.py",
+      "fdesk/domains/incidents/service.py",
+      "fdesk/domains/inspections/__init__.py",
+      "fdesk/domains/inspections/models.py",
+      "fdesk/domains/inspections/photo_routes.py",
+      "fdesk/domains/inspections/photos.py",
+      "fdesk/domains/inspections/repository.py",
+      "fdesk/domains/inspections/routes.py",
+      "fdesk/domains/inspections/schemas.py",
+      "fdesk/domains/inspections/service.py",
+      "fdesk/domains/integrations/__init__.py",
+      "fdesk/domains/integrations/models.py",
+      "fdesk/domains/integrations/repository.py",
+      "fdesk/domains/integrations/routes.py",
+      "fdesk/domains/integrations/schemas.py",
+      "fdesk/domains/integrations/service.py",
+      "fdesk/domains/invoices/__init__.py",
+      "fdesk/domains/invoices/models.py",
+      "fdesk/domains/invoices/repository.py",
+      "fdesk/domains/invoices/routes.py",
+      "fdesk/domains/invoices/schemas.py",
+      "fdesk/domains/invoices/service.py",
+      "fdesk/domains/keys/__init__.py",
+      "fdesk/domains/keys/models.py",
+      "fdesk/domains/keys/repository.py",
+      "fdesk/domains/keys/routes.py",
+      "fdesk/domains/keys/schemas.py",
+      "fdesk/domains/keys/service.py",
+      "fdesk/domains/leases/__init__.py",
+      "fdesk/domains/leases/models.py",
+      "fdesk/domains/leases/repository.py",
+      "fdesk/domains/leases/routes.py",
+      "fdesk/domains/leases/schemas.py",
+      "fdesk/domains/leases/service.py",
+      "fdesk/domains/meters/__init__.py",
+      "fdesk/domains/meters/models.py",
+      "fdesk/domains/meters/repository.py",
+      "fdesk/domains/meters/routes.py",
+      "fdesk/domains/meters/schemas.py",
+      "fdesk/domains/meters/service.py",
+      "fdesk/domains/move_events/__init__.py",
+      "fdesk/domains/move_events/models.py",
+      "fdesk/domains/move_events/repository.py",
+      "fdesk/domains/move_events/routes.py",
+      "fdesk/domains/move_events/schemas.py",
+      "fdesk/domains/move_events/service.py",
+      "fdesk/domains/notifications/__init__.py",
+      "fdesk/domains/notifications/models.py",
+      "fdesk/domains/notifications/repository.py",
+      "fdesk/domains/notifications/routes.py",
+      "fdesk/domains/notifications/schemas.py",
+      "fdesk/domains/org_settings/__init__.py",
+      "fdesk/domains/org_settings/models.py",
+      "fdesk/domains/org_settings/repository.py",
+      "fdesk/domains/org_settings/routes.py",
+      "fdesk/domains/org_settings/schemas.py",
+      "fdesk/domains/org_settings/service.py",
+      "fdesk/domains/organizations/__init__.py",
+      "fdesk/domains/organizations/models.py",
+      "fdesk/domains/organizations/routes.py",
+      "fdesk/domains/organizations/schemas.py",
+      "fdesk/domains/packages/__init__.py",
+      "fdesk/domains/packages/models.py",
+      "fdesk/domains/packages/repository.py",
+      "fdesk/domains/packages/routes.py",
+      "fdesk/domains/packages/schemas.py",
+      "fdesk/domains/packages/service.py",
+      "fdesk/domains/parking/__init__.py",
+      "fdesk/domains/parking/models.py",
+      "fdesk/domains/parking/repository.py",
+      "fdesk/domains/parking/routes.py",
+      "fdesk/domains/parking/schemas.py",
+      "fdesk/domains/parking/service.py",
+      "fdesk/domains/part_usages/__init__.py",
+      "fdesk/domains/part_usages/models.py",
+      "fdesk/domains/part_usages/repository.py",
+      "fdesk/domains/part_usages/routes.py",
+      "fdesk/domains/part_usages/schemas.py",
+      "fdesk/domains/part_usages/service.py",
+      "fdesk/domains/parts/__init__.py",
+      "fdesk/domains/parts/models.py",
+      "fdesk/domains/parts/repository.py",
+      "fdesk/domains/parts/routes.py",
+      "fdesk/domains/parts/schemas.py",
+      "fdesk/domains/parts/service.py",
+      "fdesk/domains/permits/__init__.py",
+      "fdesk/domains/permits/models.py",
+      "fdesk/domains/permits/repository.py",
+      "fdesk/domains/permits/routes.py",
+      "fdesk/domains/permits/schemas.py",
+      "fdesk/domains/permits/service.py",
+      "fdesk/domains/pets/__init__.py",
+      "fdesk/domains/pets/models.py",
+      "fdesk/domains/pets/repository.py",
+      "fdesk/domains/pets/routes.py",
+      "fdesk/domains/pets/schemas.py",
+      "fdesk/domains/pets/service.py",
+      "fdesk/domains/purchase_orders/__init__.py",
+      "fdesk/domains/purchase_orders/models.py",
+      "fdesk/domains/purchase_orders/repository.py",
+      "fdesk/domains/purchase_orders/routes.py",
+      "fdesk/domains/purchase_orders/schemas.py",
+      "fdesk/domains/purchase_orders/service.py",
+      "fdesk/domains/rent_charges/__init__.py",
+      "fdesk/domains/rent_charges/models.py",
+      "fdesk/domains/rent_charges/repository.py",
+      "fdesk/domains/rent_charges/routes.py",
+      "fdesk/domains/rent_charges/schemas.py",
+      "fdesk/domains/rent_charges/service.py",
+      "fdesk/domains/reports/__init__.py",
+      "fdesk/domains/reports/models.py",
+      "fdesk/domains/reports/repository.py",
+      "fdesk/domains/reports/routes.py",
+      "fdesk/domains/reports/schemas.py",
+      "fdesk/domains/reports/service.py",
+      "fdesk/domains/schedules/__init__.py",
+      "fdesk/domains/schedules/models.py",
+      "fdesk/domains/schedules/repository.py",
+      "fdesk/domains/schedules/routes.py",
+      "fdesk/domains/schedules/schemas.py",
+      "fdesk/domains/schedules/service.py",
+      "fdesk/domains/survey_responses/__init__.py",
+      "fdesk/domains/survey_responses/models.py",
+      "fdesk/domains/survey_responses/repository.py",
+      "fdesk/domains/survey_responses/routes.py",
+      "fdesk/domains/survey_responses/schemas.py",
+      "fdesk/domains/survey_responses/service.py",
+      "fdesk/domains/surveys/__init__.py",
+      "fdesk/domains/surveys/models.py",
+      "fdesk/domains/surveys/repository.py",
+      "fdesk/domains/surveys/routes.py",
+      "fdesk/domains/surveys/schemas.py",
+      "fdesk/domains/surveys/service.py",
+      "fdesk/domains/tenants/__init__.py",
+      "fdesk/domains/tenants/models.py",
+      "fdesk/domains/tenants/repository.py",
+      "fdesk/domains/tenants/routes.py",
+      "fdesk/domains/tenants/schemas.py",
+      "fdesk/domains/tenants/service.py",
+      "fdesk/domains/units/__init__.py",
+      "fdesk/domains/units/models.py",
+      "fdesk/domains/units/repository.py",
+      "fdesk/domains/units/routes.py",
+      "fdesk/domains/units/schemas.py",
+      "fdesk/domains/units/service.py",
+      "fdesk/domains/users/__init__.py",
+      "fdesk/domains/users/models.py",
+      "fdesk/domains/users/repository.py",
+      "fdesk/domains/users/routes.py",
+      "fdesk/domains/users/schemas.py",
+      "fdesk/domains/users/service.py",
+      "fdesk/domains/vehicles/__init__.py",
+      "fdesk/domains/vehicles/models.py",
+      "fdesk/domains/vehicles/repository.py",
+      "fdesk/domains/vehicles/routes.py",
+      "fdesk/domains/vehicles/schemas.py",
+      "fdesk/domains/vehicles/service.py",
+      "fdesk/domains/vendors/__init__.py",
+      "fdesk/domains/vendors/models.py",
+      "fdesk/domains/vendors/repository.py",
+      "fdesk/domains/vendors/routes.py",
+      "fdesk/domains/vendors/schemas.py",
+      "fdesk/domains/vendors/service.py",
+      "fdesk/domains/violations/__init__.py",
+      "fdesk/domains/violations/models.py",
+      "fdesk/domains/violations/repository.py",
+      "fdesk/domains/violations/routes.py",
+      "fdesk/domains/violations/schemas.py",
+      "fdesk/domains/violations/service.py",
+      "fdesk/domains/visitors/__init__.py",
+      "fdesk/domains/visitors/models.py",
+      "fdesk/domains/visitors/repository.py",
+      "fdesk/domains/visitors/routes.py",
+      "fdesk/domains/visitors/schemas.py",
+      "fdesk/domains/visitors/service.py",
+      "fdesk/domains/work_orders/__init__.py",
+      "fdesk/domains/work_orders/models.py",
+      "fdesk/domains/work_orders/repository.py",
+      "fdesk/domains/work_orders/routes.py",
+      "fdesk/domains/work_orders/schemas.py",
+      "fdesk/domains/work_orders/service.py",
+      "fdesk/domains/work_orders/status_routes.py",
+      "fdesk/domains/work_orders/workflow.py",
+      "fdesk/jobs/__init__.py",
+      "fdesk/jobs/cleanup.py",
+      "fdesk/jobs/digest.py",
+      "fdesk/jobs/invoice_run.py",
+      "fdesk/jobs/reminders.py",
+      "fdesk/jobs/sla.py",
+      "fdesk/jobs/webhooks.py",
+      "fdesk/main.py",
+      "fdesk/worker.py",
+      "migrations/env.py",
+      "migrations/versions/0001_initial.py",
+      "migrations/versions/0002_password_resets.py",
+      "migrations/versions/0003_user_limits.py",
+      "pyproject.toml",
+      "requirements.txt",
+      "scripts/backup.py",
+      "scripts/create_admin.py",
+      "tests/test_users_me.py",
+      "tests/test_attachments.py (and test function names in tests/)"
+    ],
+    "exclusions": [
+      "docs/code-assurance/ (the framework) and review-output/.",
+      "tests/: read selectively (names, users_me, attachments); not executed.",
+      "migrations/versions/0001_initial.py: searched, not read line by line.",
+      "Generic CRUD domains (~40): compared structurally against amenities (route roles, get_for_org use, FK checks, non-boilerplate service lines) rather than read in full."
+    ],
+    "available_execution": [
+      "Built-in shell tools (grep, find, git read-only) and python3 3.10.12 only; no network, no installs, no install scripts, Tier 2 off.",
+      "Repository code, scripts, and tests were never run (user instruction).",
+      "Ran review-output/run-1/tmp/check_zip_yaml.py with env -i and python3 -I: a standalone stdlib/PyYAML check that imports no repository code."
+    ],
+    "branch": "master"
+  },
+  "local_decision": "LOCAL_REVIEW_INCOMPLETE",
+  "external_decision": "EXTERNAL_EVIDENCE_INCOMPLETE",
+  "limitations": [
+    "Light profile: no control rows; LOCAL_REVIEW_INCOMPLETE; absence of a finding is not a PASS.",
+    "Application not run (PostgreSQL/Redis not used; user forbade running repository code); exploitability of F-001, F-002, F-003, F-006, F-008 is shown by source trace, not by live requests.",
+    "PyYAML behaviour checked on local 5.4.1, not the pinned 6.0.2.",
+    "No current CVE data for pinned dependencies: Not established by available evidence.",
+    "No additional assessment tools or services were used."
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Password reset token is sha1(email:unix_seconds), so anyone can predict it and take over any account",
+      "controls": [
+        "AUTHN-07",
+        "CRYPTO-03",
+        "AUTHN-09"
+      ],
+      "cwe": [
+        "CWE-330",
+        "CWE-640"
+      ],
+      "location": "fdesk/domains/auth/service.py:30-32; fdesk/domains/auth/service.py:35-48; fdesk/domains/auth/service.py:51-58; fdesk/domains/auth/routes.py:34-36",
+      "input_path": "POST /auth/reset {email}, then POST /auth/reset/confirm {token, new_password}",
+      "preconditions": "Attacker knows the victim's email address. No account needed.",
+      "expected": "Reset tokens are random (secrets.token_urlsafe) and stored hashed; confirm attempts are throttled.",
+      "actual": "_reset_token returns sha1(f'{email}:{int(time.time())}'). The attacker requests a reset and tries the few tokens for the seconds around the request; /auth/reset/confirm has no rate limit.",
+      "impact": "Unauthenticated takeover of any account, including organization admins.",
+      "severity": "CRITICAL",
+      "severity_rationale": "Anyone on the internet with a victim's email can set that user's password; only a handful of guesses needed.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/auth/service.py:30-58",
+          "summary": "Token derived only from email and current second; confirm looks it up directly; route has no throttle."
+        }
+      ],
+      "proposed_fix": "Generate tokens with secrets.token_urlsafe(32), store only a hash, compare by hash lookup, and rate-limit /auth/reset/confirm per source.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-002",
+      "title": "PATCH /users/me validates with UserAdminUpdate, so any user can make themselves admin and raise their approval limit",
+      "controls": [
+        "AUTHZ-04",
+        "AUTHZ-06",
+        "INPUT-02"
+      ],
+      "cwe": [
+        "CWE-269",
+        "CWE-915"
+      ],
+      "location": "fdesk/domains/users/routes.py:21-23; fdesk/domains/users/schemas.py:21-39; fdesk/domains/users/service.py:29-36",
+      "input_path": "PATCH /users/me {\"role\": \"admin\", \"approval_limit\": \"9999999999.99\"}",
+      "preconditions": "Any signed-in user, including viewer.",
+      "expected": "Self-service updates accept only UserSelfUpdate (name, phone).",
+      "actual": "The route uses UserAdminUpdate (role, is_active, approval_limit); update_user applies the fields to the caller. UserSelfUpdate is defined but unused.",
+      "impact": "Privilege escalation to organization admin (users, integrations, settings) and unlimited invoice approval.",
+      "severity": "HIGH",
+      "severity_rationale": "Any ordinary user gains administrator rights in their organization with one request.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/users/routes.py:21-23",
+          "summary": "update_me(payload: UserAdminUpdate) -> service.update_user(db, user, user, ...); no role check on the fields."
+        }
+      ],
+      "proposed_fix": "Use UserSelfUpdate for /users/me; add a regression test that a viewer cannot change role or approval_limit.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-003",
+      "title": "Attachment download fetches by ID without the organization check (cross-tenant file read)",
+      "controls": [
+        "AUTHZ-03",
+        "AUTHZ-02",
+        "FILES-07",
+        "AUTHZ-07"
+      ],
+      "cwe": [
+        "CWE-639"
+      ],
+      "location": "fdesk/domains/attachments/routes.py:35-40",
+      "input_path": "GET /attachments/{item_id}/download",
+      "preconditions": "Any signed-in user of any organization; attachment IDs are sequential integers.",
+      "expected": "Use attachments.get_for_org(db, user.org_id, item_id) as the other routes do.",
+      "actual": "Uses attachments.get(db, item_id), documented as 'for jobs and internal use only', then returns the file.",
+      "impact": "Users can download every other organization's photos, PDFs, and documents by enumerating IDs.",
+      "severity": "HIGH",
+      "severity_rationale": "Ordinary user of one tenant reads all tenants' uploaded files; no other precondition.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/attachments/routes.py:37; fdesk/core/crud.py:17-19",
+          "summary": "Route calls Repository.get, which skips the org_id check."
+        }
+      ],
+      "proposed_fix": "Replace with attachments.get_for_org(db, user.org_id, item_id); add a two-tenant download test.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-004",
+      "title": "Import mapping file parsed with yaml.load(Loader=yaml.Loader), allowing code execution",
+      "controls": [
+        "PARSE-01",
+        "PARSE-02",
+        "INJECT-07"
+      ],
+      "cwe": [
+        "CWE-502"
+      ],
+      "location": "fdesk/domains/imports/service.py:38-45; fdesk/domains/imports/routes.py:33-41",
+      "input_path": "POST /imports multipart field 'mapping' (YAML)",
+      "preconditions": "Manager role in any organization.",
+      "expected": "yaml.safe_load (or JSON) for user-supplied mapping files.",
+      "actual": "yaml.Loader constructs arbitrary Python objects, e.g. !!python/object/apply:os.system.",
+      "impact": "Remote code execution in the API process: SECRET_KEY, database credentials, and every tenant's data.",
+      "severity": "HIGH",
+      "severity_rationale": "Critical impact (server takeover across tenants) behind one realistic precondition, a manager account.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/imports/service.py:42",
+          "summary": "yaml.load(raw.decode('utf-8'), Loader=yaml.Loader) on uploaded bytes."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/tmp/check_zip_yaml.py (python3 3.10.12 -I, env -i, local PyYAML 5.4.1)",
+          "summary": "Loaded 'a: !!python/object/apply:os.getpid []' with yaml.Loader; it called os.getpid. Repository pins PyYAML 6.0.2, whose yaml.Loader is still the unsafe constructor (not run on 6.0.2).",
+          "observed_result": "yaml.Loader constructed python call result type: int; exit 0"
+        }
+      ],
+      "proposed_fix": "Use yaml.safe_load and validate the result is a flat str->str mapping.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-005",
+      "title": "Import from URL fetches any user-supplied URL with requests.get (SSRF with response read-back)",
+      "controls": [
+        "SSRF-01",
+        "SSRF-02",
+        "SSRF-03",
+        "SSRF-05",
+        "SSRF-07"
+      ],
+      "cwe": [
+        "CWE-918"
+      ],
+      "location": "fdesk/domains/imports/service.py:83-89; fdesk/domains/imports/routes.py:44-46; fdesk/domains/imports/service.py:61-68",
+      "input_path": "POST /imports/from-url {entity, url}",
+      "preconditions": "Manager role.",
+      "expected": "Use core.urls.fetch_public (public-address check, redirect re-check) and stream with a size cap.",
+      "actual": "requests.get(url, timeout=15) with default redirects, no address check; body fully downloaded before the size check. Rows that fail validation are stored with their raw values in ImportJob.errors, readable via GET /imports/{id}.",
+      "impact": "Requests to internal services and cloud metadata (169.254.169.254); up to 20 response lines reflected back to the caller.",
+      "severity": "HIGH",
+      "severity_rationale": "Manager can read internal network responses, potentially cloud credentials; one realistic precondition.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/imports/service.py:84",
+          "summary": "Direct requests.get on payload.url; fdesk/core/urls.py validator is not used here."
+        }
+      ],
+      "proposed_fix": "Call urls.fetch_public with stream=True and a byte cap; do not echo raw row values for URL imports.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-006",
+      "title": "Saved report 'sort' is stored unchecked and the digest job puts it into ORDER BY via f-string (SQL injection)",
+      "controls": [
+        "INJECT-01",
+        "INJECT-02",
+        "INJECT-03",
+        "AUTHZ-03"
+      ],
+      "cwe": [
+        "CWE-89"
+      ],
+      "location": "fdesk/domains/reports/service.py:23-39; fdesk/domains/reports/repository.py:28-36; fdesk/jobs/digest.py:34",
+      "input_path": "POST/PATCH /reports {sort, schedule, recipients}; executed hourly by the report-digest job",
+      "preconditions": "Manager role.",
+      "expected": "check_sort on create and update, and in every caller of run_report.",
+      "actual": "create_report/update_report store any 100-char sort; check_sort runs only in preview/CSV. jobs/digest.py calls run_report(report.sort) directly, which builds text(f'... ORDER BY {sort} ...').",
+      "impact": "Arbitrary SQL expressions (subqueries) in the worker's query; ordering-based extraction of other tenants' data (password hashes, integration secrets) through the emailed CSV.",
+      "severity": "HIGH",
+      "severity_rationale": "Manager in one tenant can read cross-tenant data via SQL; one realistic precondition.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/reports/repository.py:35; fdesk/jobs/digest.py:34",
+          "summary": "Unvalidated stored sort reaches an f-string SQL ORDER BY in the job path."
+        }
+      ],
+      "proposed_fix": "Validate sort in create/update and inside run_report against SORTABLE; build ORDER BY from the allow-list, not from the raw string.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-007",
+      "title": "Inspection photo zip import writes members to os.path.join(target, member.filename) (zip slip)",
+      "controls": [
+        "FILES-01",
+        "FILES-02",
+        "FILES-04",
+        "AUTHZ-03"
+      ],
+      "cwe": [
+        "CWE-22"
+      ],
+      "location": "fdesk/domains/inspections/photos.py:39-59; fdesk/domains/inspections/photo_routes.py:13-16",
+      "input_path": "POST /inspections/{id}/photos zip archive member names",
+      "preconditions": "Technician role; member names must end in .jpg/.jpeg/.png/.heic.",
+      "expected": "Generated storage names via storage.save/safe_join; reject '..' and absolute member names.",
+      "actual": "Member names with '../' or a leading '/' are joined unchecked and written; the relpath key can point outside the storage root.",
+      "impact": "Overwrite other organizations' inspection photos at predictable paths ({org}/inspections/{id}/name.jpg) and write image-suffixed files anywhere the service user can write.",
+      "severity": "HIGH",
+      "severity_rationale": "Ordinary staff user can tamper with other tenants' stored evidence; suffix limit prevents direct code execution.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/inspections/photos.py:46-49",
+          "summary": "path = os.path.join(target, member.filename); open(path, 'wb')."
+        },
+        {
+          "kind": "LOCAL_TEST",
+          "reference": "review-output/run-1/tmp/check_zip_yaml.py (python3 3.10.12 -I, env -i)",
+          "summary": "Built a zip in memory; zipfile.infolist() preserved '../' and absolute names; os.path.join escaped the target.",
+          "observed_result": "'/tmp/abs.png' -> /tmp/abs.png; '../../2/inspections/7/evidence.jpg' -> /var/lib/fdesk/files/1/2/inspections/7/evidence.jpg; exit 0"
+        }
+      ],
+      "proposed_fix": "Save each photo with storage.save(org_id, basename, data) (generated name, safe_join); skip members whose names contain '..' or are absolute.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-008",
+      "title": "Approved invoices stay editable, so amount or vendor can change after approval and the payment run pays the new values",
+      "controls": [
+        "LOGIC-03",
+        "LOGIC-02",
+        "AUTHZ-04"
+      ],
+      "cwe": [
+        "CWE-841"
+      ],
+      "location": "fdesk/domains/invoices/service.py:39-52; fdesk/domains/invoices/routes.py:38-41; fdesk/jobs/invoice_run.py:25-37",
+      "input_path": "PATCH /invoices/{id} {amount, vendor_id} after POST /invoices/{id}/approve",
+      "preconditions": "Technician role; a manager approved the invoice.",
+      "expected": "Only draft/rejected invoices are editable; approval binds the amount and vendor.",
+      "actual": "update_invoice blocks only status 'paid'; status stays 'approved'. The weekly run exports every approved invoice at its current amount and vendor and marks it paid.",
+      "impact": "Bypasses approval limits and separation of duties; payments of arbitrary amounts to any vendor in the org.",
+      "severity": "HIGH",
+      "severity_rationale": "Ordinary technician changes a payment amount and payee after approval; no further precondition.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/invoices/service.py:41-50; fdesk/jobs/invoice_run.py:25-37",
+          "summary": "Only 'paid' is locked; payment run reads amount/vendor at run time."
+        }
+      ],
+      "proposed_fix": "Allow updates only in draft or rejected; or reset status to draft and clear approval on any change to amount, vendor, or work order.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-009",
+      "title": "Payment run emails each org's payment file before one shared commit, so a later failure causes duplicate payments",
+      "controls": [
+        "LOGIC-04",
+        "CONCUR-02",
+        "CONCUR-08",
+        "RESILIENCE-08"
+      ],
+      "cwe": [
+        "CWE-362"
+      ],
+      "location": "fdesk/jobs/invoice_run.py:22-43",
+      "input_path": "Weekly invoice-payment-run job",
+      "preconditions": "Any exception after the first org's email (SMTP error, commit failure).",
+      "expected": "Mark each org's invoices paid and commit before or atomically with sending its file.",
+      "actual": "Invoices for all orgs are marked paid in memory, mail is sent per org, and db.commit runs once at the end; an exception rolls back every 'paid' mark while earlier payment files were already sent.",
+      "impact": "Next run re-exports the same invoices: double payment to vendors.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Financial duplication, but needs an operational failure mid-run; no attacker control.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/jobs/invoice_run.py:36-43",
+          "summary": "mail.send inside loop before the single db.commit; worker catches and logs the exception."
+        }
+      ],
+      "proposed_fix": "Commit per org before emailing (or record a payment-run row and send from it idempotently).",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-010",
+      "title": "Webhook delivery cursor is a module global starting at 0, so every worker restart replays the whole audit history",
+      "controls": [
+        "CONCUR-08",
+        "LOGIC-04",
+        "API-08"
+      ],
+      "cwe": [
+        "CWE-837"
+      ],
+      "location": "fdesk/jobs/webhooks.py:16-34",
+      "input_path": "webhook-delivery job",
+      "preconditions": "Worker restart or deploy (routine).",
+      "expected": "A persisted cursor or delivery table; at-least-once with idempotency keys.",
+      "actual": "_last_seen = 0 at import; after restart all past work_order.created/status and invoice.approved events are redelivered (500 per minute). Failed deliveries are skipped permanently because the cursor advances first.",
+      "impact": "Customer systems receive duplicate historical events (e.g. invoice.approved), and real events can be lost.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Integrity impact on customer integrations at every deploy; no attacker needed.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/jobs/webhooks.py:16,21-25",
+          "summary": "Global cursor reset per process; advanced before delivery."
+        }
+      ],
+      "proposed_fix": "Store the cursor (or per-event delivery state) in the database; include an event ID for receiver deduplication.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-011",
+      "title": "Webhook URL check resolves DNS separately from the request (rebinding) and reads unbounded responses",
+      "controls": [
+        "SSRF-04",
+        "SSRF-01",
+        "SSRF-07"
+      ],
+      "cwe": [
+        "CWE-367",
+        "CWE-918"
+      ],
+      "location": "fdesk/core/urls.py:18-46",
+      "input_path": "Integration URL; POST /integrations/{id}/test and webhook-delivery job",
+      "preconditions": "Admin role and an attacker-controlled DNS name with a short TTL.",
+      "expected": "Connect to the validated IP (or re-check the connected peer) and stream with a size cap.",
+      "actual": "validate_public_url calls getaddrinfo, then requests resolves again; requests reads the full body without a limit.",
+      "impact": "POST requests to internal addresses; only the status code is returned.",
+      "severity": "LOW",
+      "severity_rationale": "Needs an admin account and DNS rebinding; response body not returned.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/core/urls.py:25,39",
+          "summary": "Two separate resolutions; no stream/size bound."
+        }
+      ],
+      "proposed_fix": "Pin the resolved address for the connection (custom adapter) and use stream=True with a byte cap.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-012",
+      "title": "Webhook signing secret is generated but never shown, so receivers cannot verify signatures",
+      "controls": [
+        "API-04"
+      ],
+      "cwe": [
+        "CWE-345"
+      ],
+      "location": "fdesk/domains/integrations/service.py:37; fdesk/domains/integrations/schemas.py:27-37",
+      "preconditions": "None.",
+      "expected": "Show the secret once at creation and allow rotation.",
+      "actual": "IntegrationOut omits secret and no endpoint returns or rotates it.",
+      "impact": "Receivers must accept unsigned-equivalent requests; forged webhooks cannot be rejected.",
+      "severity": "LOW",
+      "severity_rationale": "Weakens integrity of customer receivers; exploit depends on receiver design.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/integrations/schemas.py:27-37",
+          "summary": "No secret field in any response model."
+        }
+      ],
+      "proposed_fix": "Return the secret in the create response only; add a rotate endpoint.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-013",
+      "title": "Any technician can rewrite other users' comments; author attribution stays unchanged",
+      "controls": [
+        "AUTHZ-02"
+      ],
+      "cwe": [
+        "CWE-639"
+      ],
+      "location": "fdesk/domains/comments/service.py:25-34; fdesk/domains/comments/routes.py:37-39",
+      "preconditions": "Technician role in the same organization.",
+      "expected": "Only the author (or a manager) edits a comment.",
+      "actual": "update_comment checks org only.",
+      "impact": "Misattributed statements in work-order history.",
+      "severity": "LOW",
+      "severity_rationale": "Same-tenant integrity issue; requirement not documented.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/comments/service.py:26-31",
+          "summary": "No author_id comparison."
+        }
+      ],
+      "proposed_fix": "Require obj.author_id == user.id unless role >= manager.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-014",
+      "title": "Reset request reveals registered emails by timing and has no per-account throttle",
+      "controls": [
+        "AUTHN-06",
+        "AUTHN-09"
+      ],
+      "cwe": [
+        "CWE-208"
+      ],
+      "location": "fdesk/domains/auth/service.py:35-48; fdesk/domains/auth/routes.py:26-31",
+      "preconditions": "None.",
+      "expected": "Constant-time response (queue the email); per-account limit.",
+      "actual": "Only registered active users trigger a DB update and a synchronous SMTP send; limit is per IP only.",
+      "impact": "Account enumeration; reset-email flooding of a victim from many IPs.",
+      "severity": "LOW",
+      "severity_rationale": "Information leak and nuisance; no direct compromise on its own.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/auth/service.py:37-48",
+          "summary": "Early return for unknown users vs. SMTP send for known ones."
+        }
+      ],
+      "proposed_fix": "Send mail from a background job and add a per-email rate limit.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-015",
+      "title": "PATCH endpoints accept explicit null for required columns, causing 500 errors",
+      "controls": [
+        "INPUT-01",
+        "INPUT-05",
+        "LOGIC-05"
+      ],
+      "cwe": [
+        "CWE-20"
+      ],
+      "location": "fdesk/core/crud.py:47-51; fdesk/domains/amenities/schemas.py:19-26; fdesk/domains/amenities/service.py:28-31",
+      "preconditions": "Role allowed to update the record.",
+      "expected": "Reject null for non-nullable fields with 422.",
+      "actual": "Update schemas type fields as X | None; FK checks skip None; apply_updates writes None to NOT NULL columns, so flush raises IntegrityError and the handler returns 500. Pattern repeats in every generic domain.",
+      "impact": "Unhandled server errors; no data change.",
+      "severity": "LOW",
+      "severity_rationale": "Robustness defect; no security impact.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/amenities/schemas.py:22; fdesk/core/crud.py:49-50",
+          "summary": "Null passes validation and is assigned."
+        }
+      ],
+      "proposed_fix": "Drop None values for non-nullable fields or use a validator that rejects explicit null.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-016",
+      "title": "Tests miss every confirmed defect, and attachment tests post JSON to a multipart endpoint",
+      "controls": [
+        "TEST-02",
+        "TEST-04",
+        "TEST-09"
+      ],
+      "location": "tests/test_attachments.py:15-26; tests/test_users_me.py:9-18; tests/test_auth.py:5-18",
+      "preconditions": "None.",
+      "expected": "Negative tests for self-escalation, cross-tenant download, reset-token guessing, and post-approval edits.",
+      "actual": "Template tests check list scoping and role gates only; test_users_me checks the admin route, not /users/me role changes; attachment create tests send JSON to an UploadFile route (would return 422).",
+      "impact": "Regressions in the defects above go undetected.",
+      "severity": "LOW",
+      "severity_rationale": "Quality gap; tests were not run in this review.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "tests/test_attachments.py:15-20",
+          "summary": "JSON payload against multipart route; no /download test."
+        }
+      ],
+      "proposed_fix": "Add regression tests for F-001 to F-008; fix attachment tests to upload multipart files.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-017",
+      "title": "DATABASE_URL falls back to a built-in credential when unset",
+      "controls": [
+        "SECRET-05"
+      ],
+      "cwe": [
+        "CWE-1188"
+      ],
+      "location": "fdesk/config.py:19",
+      "preconditions": "DATABASE_URL missing in a deployment.",
+      "expected": "Fail at start like SECRET_KEY.",
+      "actual": "Defaults to a localhost URL with a fixed username and password.",
+      "impact": "Silent use of a default database identity.",
+      "severity": "LOW",
+      "severity_rationale": "Only matters with a misconfigured deployment.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/config.py:19",
+          "summary": "os.getenv('DATABASE_URL', <default with credentials>)."
+        }
+      ],
+      "proposed_fix": "Require DATABASE_URL via os.environ[...].",
+      "status": "OPEN"
+    }
+  ],
+  "results": []
+}

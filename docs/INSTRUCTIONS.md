@@ -98,22 +98,26 @@ The kits were run headless on WSL (Claude Code 2.1.341, Codex 0.170.0) on 2026-1
 
 ## 5. Choose a review profile
 
-The framework supports five review profiles (defined in `framework/catalog/profiles.json` and described in `FRAMEWORK.md`). Select the profile that matches your review scenario:
+The framework supports seven review profiles (defined in `framework/catalog/profiles.json` and described in `FRAMEWORK.md`). Select the profile that matches your review scenario:
 
-1. **Baseline** (`baseline`)
+1. **Light** (`light`, the default)
+   - **Use when:** You want the defects found, at about half the cost of a control-by-control review. The `ucr-review` skill runs it when you name no profile.
+   - **Scope:** The agent reviews the code directly, runs the hunt pack for each stack as leads, and records each defect as a finding that names the controls it fails. The ledger needs no control rows. On four benchmark fixtures, a plain review by the same model found every planted flaw that a vibe-code triage found ([D-053](DECISIONS.md#d-053)).
+   - **Result:** no completion claim. The local decision stays `LOCAL_REVIEW_INCOMPLETE`, and the absence of a finding is not a PASS. Choose vibe or baseline when someone needs an auditable record of which controls were checked and how.
+2. **Baseline** (`baseline`)
    - **Use when:** Reviewing a whole repository for the first time, or re-establishing a full picture.
    - **Scope:** All 305 controls, applied to the full repository; external-evidence and human controls inventoried and left visibly unresolved. Work in file or service batches with a saved ledger.
-2. **Change** (`change`)
+3. **Change** (`change`)
    - **Use when:** Reviewing a diff, pull request, or feature branch.
    - **Scope:** The diff, new files, callers, tests, shared helpers, configuration, and affected security boundaries. Reuse old evidence only after verifying its commit/file identity; unchanged files don't automatically prove unchanged behavior.
-3. **Release** (`release`)
+4. **Release** (`release`)
    - **Use when:** Deciding whether a specific build can ship.
    - **Scope:** A baseline, or a justified current baseline plus a change review; verify the selected artifact and critical workflows. Local review can be complete while release assurance is still incomplete.
-4. **Incident / High-Risk** (`incident`)
+5. **Incident / High-Risk** (`incident`)
    - **Use when:** Responding to an incident or reviewing a high-risk change.
    - **Scope:** Reassess affected credentials, access policies, dependencies, parsers, payment logic, migrations, and agent tool permissions. Don't rotate credentials or change external systems without existing authorization.
 
-5. **Vibe-code triage** (`vibe`)
+6. **Vibe-code triage** (`vibe`)
    - **Use when:** You want a fast, high-yield first review of an app written mostly by AI agents, in one session.
    - **Scope:** The `vibe` profile in `profiles.json`: 56 core controls (LOGIC-08 joined in 2.2.0), plus the controls each stack adds (`wordpress` +7, `js-ts` +12, `shopify` +6, `llm` +9, `rust-tauri` +9, `python` +11). Every control in it can be checked locally. List them with:
      ```bash
@@ -121,12 +125,12 @@ The framework supports five review profiles (defined in `framework/catalog/profi
      ```
    - **Result:** a completed triage reports `LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE`. It covers only the profile's controls and does not replace a baseline review.
 
-6. **Performance** (`performance`, opt-in)
+7. **Performance** (`performance`, opt-in)
    - **Use when:** You want a performance and cost review, and only when you ask for one.
    - **Scope:** All fifteen PERF controls (N+1 queries, blocking work, bundle weight, re-renders, cold starts, memory growth, cost hot paths, and the earlier PERF-01 to PERF-08), measured following `$FW/PERFORMANCE.md`: old and new code on the same machine, one warm-up run and at least five measured runs, median and range, built-in timers only, local targets only.
    - **Result:** reports `LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE`. Unlike the other profiles, every one of its local controls blocks completion, P2 included (the profile's `gate` lists P0, P1, and P2; [D-046](DECISIONS.md#d-046)). In the other profiles the PERF controls are P2 and do not block.
 
-Baseline, change, release, and incident cover the whole catalog and differ in what part of the repository they look at. A ledger holds a row for each control in its profile (and stacks), plus rows for any other control a finding fails.
+Baseline, change, release, and incident cover the whole catalog and differ in what part of the repository they look at. A ledger holds a row for each control in its profile (and stacks), plus rows for any other control a finding fails. A light ledger may hold findings alone.
 
 ---
 
@@ -143,7 +147,9 @@ Set `FW` to the framework folder for the session: `FW=~/tools/unified-code-revie
    Create the ledger with the helper. It creates the ledger for the profile (default `baseline`), sets `framework_version` and `catalog_version`, and records the repository's commit and branch (read with `git rev-parse` only; it runs nothing from the repository):
    ```bash
    python3 "$FW/tools/ledger.py" init --repo . --out "$OUT/assessment-results.json"
-   # For a vibe-code triage, add the profile and stacks:
+   # For a light review (findings only), name the profile and stacks:
+   python3 "$FW/tools/ledger.py" init --repo . --profile light --stack python --out "$OUT/assessment-results.json"
+   # For a vibe-code triage:
    python3 "$FW/tools/ledger.py" init --repo . --profile vibe --stack wordpress --stack js-ts --out "$OUT/assessment-results.json"
    ```
    (Copying `templates/assessment-template.json` or `templates/assessment-template-vibe.json` by hand still works; then fill in the version and scope fields yourself.)
@@ -157,7 +163,7 @@ Set `FW` to the framework folder for the session: `FW=~/tools/unified-code-revie
 6. **Keep the catalog out of context:**
    The agent should read controls through `tools/catalog.py` (compact, only what it needs) or `CONTROLS.md`, never by loading `catalog/controls.json` (~420 KB, ~100k tokens). REVIEW-REQUEST.md and the pointer block already say so.
 7. **Work in batches and resume from the ledger:**
-   `python3 "$FW/tools/ledger.py" next "$OUT/assessment-results.json" --batch 10` prints the next unfinished controls (in profile order for a triage). `progress` shows counts by status and the P0 and P1 controls that still block completion. The agent saves the ledger after each batch; after a lost session, start again from `next`.
+   `python3 "$FW/tools/ledger.py" next "$OUT/assessment-results.json" --batch 10` prints the next unfinished controls (in profile order for a triage; a light review has none, and records findings instead). `progress` shows counts by status and the P0 and P1 controls that still block completion. The agent saves the ledger after each batch; after a lost session, start again from `next`.
 8. **Run the hunt packs for your stack:**
    The agent runs the searches in the pack for each stack from the repository root and traces every hit: `php-wordpress.md` (WordPress/WooCommerce), `js-ts.md` (JavaScript/TypeScript), `shopify.md` (Shopify apps), `llm.md` (code that calls a language model), `rust-tauri.md` (Rust and Tauri), and `python.md` (Python). Combine packs: a Shopify app needs `shopify` and `js-ts`; a Tauri app needs `rust-tauri` and `js-ts`. A hit is a lead, not a finding; each pack lists common false alarms.
 9. **Optional: free local scanners (Tier 2, only when you turn them on):**
@@ -229,7 +235,7 @@ The validator checks **structural correctness only**, never truth. It checks:
 Review the generated report and ledger outputs to understand your security posture:
 
 - **Decision Values:**
-  - `LOCAL_REVIEW_INCOMPLETE` — A P0 or P1 control in the profile that local evidence can satisfy is not PASS or justified NOT_APPLICABLE, or a finding is OPEN at CRITICAL or HIGH severity.
+  - `LOCAL_REVIEW_INCOMPLETE` — A P0 or P1 control in the profile that local evidence can satisfy is not PASS or justified NOT_APPLICABLE, or a finding is OPEN at CRITICAL or HIGH severity. A light review always reports this: it makes no completion claim.
   - `LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE` — The completion decision for the full-catalog profiles (baseline, change, release, incident): every P0 and P1 local control passed or is justified NOT_APPLICABLE, and no CRITICAL or HIGH finding is OPEN. P2 results and lower-severity findings are still reported.
   - `LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE` — The same test for vibe-code triage, applied to its controls and selected stacks. It says nothing about controls outside the profile.
   - `EXTERNAL_EVIDENCE_INCOMPLETE` / `EXTERNAL_EVIDENCE_COMPLETE_WITHIN_SCOPE` — Whether controls that need user-supplied external evidence (mode E) are resolved. Reported separately from the local decision.

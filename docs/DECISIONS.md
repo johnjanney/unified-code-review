@@ -615,3 +615,17 @@ This file is an append-only log of significant decisions made by the coding agen
   - The generator that wrote the template code is not kept in the repository; the fixture's files are the source of truth.
   - The result decides between Q-16 options A, C, and D.
 - Related: [D-050](#d-050), [D-051](#d-051), [Q-16](OPENQUESTIONS.md#q-16).
+
+<a id="d-053"></a>
+## D-053 — A light review is the default
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner (chose option C of [Q-16](OPENQUESTIONS.md#q-16)), implemented by Claude Code (Opus 5.5)
+- Context: On four benchmark fixtures, including one built around what a plain review should skip and one too large to read in full, the same model without the framework found every planted flaw the vibe profile found. It used 0.5 to 0.7 times the tokens ([D-050](#d-050), [D-051](#d-051), [D-052](#d-052)). Only the framework run produced a control-by-control ledger.
+- Decision:
+  - New profile `light`, with `"findings_only": true`, no core controls, and the vibe profile's stacks with their hunt packs but no added controls. The reviewer reviews the code directly, uses the hunt packs for leads, and records each defect as a finding that names the controls it fails. The ledger needs no control rows.
+  - A light review never completes. Its profile's `decision` is `LOCAL_REVIEW_INCOMPLETE`, which the profiles schema now allows only for this purpose, and the validator rejects a completion decision with its own message. The report says the review makes no completion claim, and lists the controls named by findings instead of the completion gate.
+  - Light is the default. The `ucr-review` skill runs it when no profile is named, rather than asking, and REVIEW-REQUEST.md and FRAMEWORK.md present it first. Vibe and baseline remain for an auditable control-by-control record.
+  - `catalog.py --profile light` prints a category index and how to look up a finding's controls; `ledger.py init`, `next`, `progress`, and `report` handle the profile.
+- Versioning: MINOR (3.2.0). A new profile and an optional profiles-schema field are additions. The completion gate and the existing decisions are unchanged, and every earlier ledger still validates. Which profile the skill runs when none is named is not part of the API in VERSIONING.md section 3 ([A-021](ASSUMPTIONS.md#a-021)).
+- Consequences: A default review no longer tells the user which controls passed. Anyone who needs that record must ask for vibe or baseline.
+- Related: [Q-16](OPENQUESTIONS.md#q-16), [D-052](#d-052).

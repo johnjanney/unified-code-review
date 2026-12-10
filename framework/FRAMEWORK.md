@@ -78,6 +78,8 @@ Do the steps sequentially in one agent session or in explicit review phases. Thi
 
 ## Review profiles
 
+**Light (the default):** Review the code as you would without this framework, then record what you found. Read entry points, identity and permission checks, data flows, and side effects across files; in a large repository, read the hand-written code and compare similar modules with each other rather than reading everything. Run the matching [hunt packs](hunt-packs/) for leads. Record each defect as a finding that names the controls it fails (look them up with `python3 tools/catalog.py --category CAT`), in a ledger started with `python3 tools/ledger.py init --profile light [--stack <stack>] ...`. The ledger needs no control rows. A light review makes no completion claim: its local decision stays **LOCAL_REVIEW_INCOMPLETE**, and the absence of a finding is not a PASS. In the framework's own comparisons on four test repositories, a plain review by the same model found every planted flaw that a vibe-code triage found (decision D-053 in the framework repository). Choose vibe-code triage or baseline instead when someone needs an auditable record of which controls were checked and how.
+
 **Baseline:** Review all applicable local controls in the full repository. Inventory external-evidence and human controls and leave unresolved ones visible. Review in file or service batches; keep a saved ledger.
 
 **Change:** Inspect the diff, intended new files, callers, tests, shared helpers, configuration, and affected security boundaries. Reuse old evidence only after verifying its commit/file identity and relevance. Unchanged files do not automatically prove unchanged behavior.
@@ -92,7 +94,7 @@ Do the steps sequentially in one agent session or in explicit review phases. Thi
 
 ## Decisions
 
-Every ledger names its profile (and, for vibe-code triage, its stacks) in `scope` and holds a row for each of the profile's controls; [catalog/profiles.json](catalog/profiles.json) defines them. Rows for controls outside the profile may be added when a finding fails them.
+Every ledger names its profile (and, for vibe-code triage and light reviews, its stacks) in `scope` and holds a row for each of the profile's controls; [catalog/profiles.json](catalog/profiles.json) defines them. The light profile lists no controls, so its ledger may hold findings alone, and it never completes. Rows for controls outside the profile may be added when a finding fails them.
 
 A review is complete when every P0 and P1 control (every control, for a profile that sets `gate` to all priorities, such as performance) in its profile that local evidence can satisfy has PASS or a justified NOT_APPLICABLE result, and no finding is OPEN at CRITICAL or HIGH severity. P2 results and lower-severity findings are reported but do not block completion. The full-catalog profiles (baseline, change, release, incident) then report **LOCAL_REVIEW_COMPLETE_WITHIN_SCOPE**; vibe-code triage reports **LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE**, which covers only its controls. Otherwise report **LOCAL_REVIEW_INCOMPLETE**. Every FAIL links at least one finding in `finding_ids`. The validator checks all of this; ledgers from 2.x are converted with `python3 tools/ledger.py upgrade OLD.json --out NEW.json`.
 

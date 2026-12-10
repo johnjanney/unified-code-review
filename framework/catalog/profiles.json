@@ -1,8 +1,47 @@
 {
   "schema_version": "2.0",
   "framework_version": "3.1.6",
-  "notes": "Machine-readable review profiles (catalog schema 3). Profiles with \"all_controls\": true cover every control in controls.json; the others list core controls in review order, and each stack adds the controls its hunt pack feeds. A ledger holds rows for exactly its profile's controls. Edit with docs/VERSIONING.md in mind: changing a profile's control list changes what its completion decision means. A member added after a profile was first released is listed in \"joined\" with the framework version it joined; ledgers made with an earlier version do not need it (D-032). A profile may set \"gate\" to the priorities whose local controls must be PASS or NOT_APPLICABLE before it completes; the default is P0 and P1 (D-017, D-046).",
+  "notes": "Machine-readable review profiles (catalog schema 3). Profiles with \"all_controls\": true cover every control in controls.json; the others list core controls in review order, and each stack adds the controls its hunt pack feeds. A ledger holds rows for exactly its profile's controls. Edit with docs/VERSIONING.md in mind: changing a profile's control list changes what its completion decision means. A member added after a profile was first released is listed in \"joined\" with the framework version it joined; ledgers made with an earlier version do not need it (D-032). A profile may set \"gate\" to the priorities whose local controls must be PASS or NOT_APPLICABLE before it completes; the default is P0 and P1 (D-017, D-046). A profile with \"findings_only\": true (light, D-053) lists no controls: its ledger records findings and the controls they fail, and it never completes, so its \"decision\" is LOCAL_REVIEW_INCOMPLETE.",
   "profiles": {
+    "light": {
+      "title": "Light review",
+      "description": "The default review (D-053). Read the code as you would without the framework, use the stack's hunt pack for leads, and record each defect as a finding that names the controls it fails. The ledger needs no control rows, and the review makes no completion claim: its local decision stays LOCAL_REVIEW_INCOMPLETE. Absence of a finding is not a PASS. Run vibe or baseline when an auditable control-by-control record is needed.",
+      "decision": "LOCAL_REVIEW_INCOMPLETE",
+      "findings_only": true,
+      "core": [],
+      "stacks": {
+        "wordpress": {
+          "title": "PHP + WordPress / WooCommerce",
+          "hunt_pack": "hunt-packs/php-wordpress.md",
+          "add": []
+        },
+        "js-ts": {
+          "title": "JavaScript / TypeScript (Node, React, Remix, Next.js, Vite)",
+          "hunt_pack": "hunt-packs/js-ts.md",
+          "add": []
+        },
+        "shopify": {
+          "title": "Shopify apps (Remix / React Router templates, webhooks, extensions, Functions)",
+          "hunt_pack": "hunt-packs/shopify.md",
+          "add": []
+        },
+        "llm": {
+          "title": "LLM API integrations (hosted model APIs, agents and tools, retrieval)",
+          "hunt_pack": "hunt-packs/llm.md",
+          "add": []
+        },
+        "rust-tauri": {
+          "title": "Rust and Tauri desktop apps",
+          "hunt_pack": "hunt-packs/rust-tauri.md",
+          "add": []
+        },
+        "python": {
+          "title": "Python (Django, Flask, FastAPI, scripts)",
+          "hunt_pack": "hunt-packs/python.md",
+          "add": []
+        }
+      }
+    },
     "baseline": {
       "title": "Baseline review",
       "description": "Every applicable control in the full repository (FRAMEWORK.md, Review profiles).",

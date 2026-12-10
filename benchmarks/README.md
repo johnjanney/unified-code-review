@@ -88,7 +88,8 @@ Results so far: [results/v3.1.0.md](results/v3.1.0.md) and, for the two larger
 fixtures, [results/v3.1.0-hard.md](results/v3.1.0-hard.md); the same fixtures reviewed without the
 framework, [results/baseline-3.1.3.md](results/baseline-3.1.3.md); and the fixture built around what a
 plain review tends to skip, [results/skipped-3.1.4.md](results/skipped-3.1.4.md); and the fixture too large to read
-in full, [results/haystack-3.1.5.md](results/haystack-3.1.5.md).
+in full, [results/haystack-3.1.5.md](results/haystack-3.1.5.md); and the light profile on that fixture,
+[results/light-3.2.0.md](results/light-3.2.0.md).
 
 ## Baseline runs without the framework
 

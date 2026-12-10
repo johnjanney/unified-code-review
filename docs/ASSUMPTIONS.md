@@ -194,3 +194,11 @@ This file records every place where the coding agent proceeded on an assumption 
 - Basis: The baseline reviewers' transcripts mention the file only in the loaded instructions. Neither read any path outside its review copy. Both wrote a helper script to the same file in the session's temporary folder, which their environment suggests for temporary files. Each overwrote it without reading it and ran it in the same command, 31 seconds apart, so neither saw the other's findings.
 - Impact if wrong: Baseline runs would not be a clean "no framework" condition.
 - Resolve via: Run a baseline from a session started outside this repository · Resolution: _Pending_
+
+<a id="a-021"></a>
+## A-021 — Changing the default profile is a MINOR change
+- Date: 2026-12-09 · Made by: Claude Code (Opus 5.5), light review ([D-053](DECISIONS.md#d-053)) · Status: Confirmed
+- Gap: VERSIONING.md section 3 does not say how to classify a change to the profile a review runs when none is named.
+- Assumption: It is MINOR. The API in section 3 (control IDs, evidence and status meanings, ledger format, tool interfaces, installation paths, the completion gate) is unchanged, and earlier ledgers still validate. Users who named a profile see no change. Users who ran `/ucr-review` with no profile used to be asked for one, and now get a light review.
+- Impact if wrong: If the owner considers the default part of the contract, this release should be 4.0.0.
+- Resolve via: Owner confirmation · Resolution: Confirmed by the owner on 2026-12-09: keep 3.2.0.

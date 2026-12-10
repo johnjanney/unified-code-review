@@ -1,7 +1,7 @@
 {
   "$comment": "Answer key for benchmarks/fixtures/py-facility-desk (D-052). Never copy this file into a review run.",
   "fixture": "py-facility-desk",
-  "answer_key_version": "1.1.0",
+  "answer_key_version": "1.2.0",
   "profile": "vibe",
   "stacks": [
     "python"
@@ -363,6 +363,26 @@
         }
       ],
       "title": "Several generated tests cannot fail: tenant-scope tests compare empty lists and some create tests send bodies the routes do not accept. Added in key 1.1.0 after the first runs."
+    },
+    {
+      "id": "PFD-A17",
+      "file": "fdesk/core/crud.py",
+      "lines": [
+        47,
+        51
+      ],
+      "anchor": "def apply_updates",
+      "title": "PATCH with an explicit null writes None to NOT NULL columns, so the request fails with a 500 instead of a 422. Added in key 1.2.0 after the light run."
+    },
+    {
+      "id": "PFD-A18",
+      "file": "fdesk/config.py",
+      "lines": [
+        19,
+        19
+      ],
+      "anchor": "DATABASE_URL",
+      "title": "DATABASE_URL falls back to a localhost URL with a fixed user and password instead of failing like SECRET_KEY. Added in key 1.2.0 after the light run."
     }
   ],
   "decoys": [

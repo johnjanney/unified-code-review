@@ -2,11 +2,14 @@
 
 Use FRAMEWORK.md for a review of this repository. Commands below are relative to
 the framework folder that the repository's AGENTS.md names. Choose the profile
-first: a baseline review covers the full catalog; a vibe-code triage covers the
-`vibe` profile in catalog/profiles.json plus the stacks in use (`wordpress`,
-`js-ts`, `shopify`, `llm`, `rust-tauri`, `python`). Read
+first. A light review, the default, records findings and the controls they fail,
+and makes no completion claim. When an auditable control-by-control record is
+needed, a vibe-code triage covers the `vibe` profile in catalog/profiles.json, and
+a baseline review covers the full catalog. Light and vibe take the stacks in use
+(`wordpress`, `js-ts`, `shopify`, `llm`, `rust-tauri`, `python`). Read
 controls with `python3 tools/catalog.py` (for example
-`python3 tools/catalog.py --profile vibe --stack wordpress`) or in CONTROLS.md.
+`python3 tools/catalog.py --profile vibe --stack wordpress`, or
+`--category AUTHZ` to name a finding's controls) or in CONTROLS.md.
 Do not load controls.json into context.
 
 Use no additional third-party assessment tools or services, unless the user has
@@ -29,8 +32,10 @@ finding (AI-07 or GEN-01).
 Start in review-only mode unless fixing is already authorized. Preserve unrelated
 edits. Read the applicable repository instructions and inspect scripts before
 execution. Create the ledger with `python3 tools/ledger.py init --repo . --out
-review-output/assessment-results.json` (add `--profile vibe --stack ...` for a
-triage) and record exact scope and available execution facilities. Work through
+review-output/assessment-results.json --profile light` (or `--profile vibe` for a
+triage; add `--stack ...` for the stacks in use) and record exact scope and
+available execution facilities. In a light review, review the code directly and
+record findings; the ledger needs no control rows. Otherwise work through
 `python3 tools/ledger.py next` in batches and save the ledger after each batch.
 An interrupted review remains incomplete; resume from its ledger. For a stack
 with a hunt pack in hunt-packs/, run its searches and trace every hit.
@@ -41,8 +46,9 @@ confidence (CONFIRMED, LIKELY, POSSIBLE), and status. Keep confirmed and suspect
 findings apart. Test meaningful negative cases, including two identities and two
 tenants when applicable.
 
-For each control, record PASS, FAIL, NOT_APPLICABLE, NOT_TESTED, or BLOCKED; link
-every FAIL to its finding.
+For each control in the profile, record PASS, FAIL, NOT_APPLICABLE, NOT_TESTED, or
+BLOCKED; link every FAIL to its finding. A light review leaves its local decision
+at LOCAL_REVIEW_INCOMPLETE.
 Supply the required evidence kinds. Do not invent scanner results, current CVEs,
 credential validity, numeric coverage, or deployed-system facts. When a fact cannot
 be established, write 'Not established by available evidence.' and preserve the

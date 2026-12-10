@@ -6,6 +6,16 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+### Added
+- Light review, the new default ([D-053](DECISIONS.md#d-053), answering [Q-16](OPENQUESTIONS.md#q-16) with option C). Profile `light` (`"findings_only": true`): the reviewer reviews the code directly, uses the stack's hunt pack for leads, and records each defect as a finding that names the controls it fails. The ledger needs no control rows. A light review never completes (local decision `LOCAL_REVIEW_INCOMPLETE`), and the absence of a finding is not a PASS. No control changed.
+- `catalog.py --profile light` prints a category index and how to look up a finding's controls; `ledger.py init`, `next`, `progress`, and `report` handle findings-only profiles. The validator rejects a completion decision for one with its own message.
+- Profiles schema: optional `findings_only`, and `LOCAL_REVIEW_INCOMPLETE` as a profile `decision` for such a profile (backward compatible).
+
+### Changed
+- The `ucr-review` skill runs a light review when no profile is named, rather than asking. FRAMEWORK.md, REVIEW-REQUEST.md, INSTRUCTIONS.md, and the README present light first; vibe and baseline remain for an auditable control-by-control record. Classified MINOR, confirmed by the owner ([A-021](ASSUMPTIONS.md#a-021)).
+- README: control count corrected to 305.
+- Benchmark: one blind light run on `py-facility-desk` ([results/light-3.2.0.md](../benchmarks/results/light-3.2.0.md)) found 8 of 8 with no false alarms, at 0.95 times the vibe run's tokens and 1.3 times the plain review's. Answer key 1.2.0 adds two real minor problems the run reported.
+
 ## [3.1.6] - 2026-12-09
 
 PATCH: maintainer benchmark fixture and results. No controls, profiles, schemas, or review procedures changed; only the version stamps moved to 3.1.6.

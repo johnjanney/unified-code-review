@@ -282,7 +282,10 @@ def validate(catalog, report, profiles=None):
 
     by_id = {r['id']: r for r in rows}
     if local_decision not in (None, 'LOCAL_REVIEW_INCOMPLETE') and local_decision in decisions.get('local', []):
-        if local_decision != profile.get('decision'):
+        if profile.get('findings_only'):
+            errors.append(f'profile {name} records findings only and makes no completion claim (D-053): '
+                          'its local_decision stays LOCAL_REVIEW_INCOMPLETE')
+        elif local_decision != profile.get('decision'):
             errors.append(f"profile {name} completes with {profile.get('decision')}, not {local_decision}")
         priorities = gate_priorities(profile)
         gate = [cid for cid in required if cid in controls and controls[cid]['priority'] in priorities

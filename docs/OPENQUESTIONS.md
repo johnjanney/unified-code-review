@@ -22,7 +22,7 @@ This document tracks decisions that only the owner can make and that block speci
 | [Q-13](#q-13) | Account-based WordPress vulnerability databases | Answered | [R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01) | Resolved 2026-12-09 |
 | [Q-14](#q-14) | Add LOGIC-08 to the vibe profile | Answered | v2.2.0 profile changes | Resolved 2026-12-09 |
 | [Q-15](#q-15) | What the benchmark should test, now that a plain review matches the framework | Answered | STATUS item 4 | Resolved 2026-12-09 |
-| [Q-16](#q-16) | What the framework is for, if a plain review finds the same flaws | Answered (partly) | Benchmark direction, framework cost | Option B run 2026-12-09; choose A, C, or D |
+| [Q-16](#q-16) | What the framework is for, if a plain review finds the same flaws | Answered | Benchmark direction, framework cost | Option B, then option C (2026-12-09) |
 
 ## Entry template
 
@@ -209,7 +209,7 @@ This document tracks decisions that only the owner can make and that block speci
 
 <a id="q-16"></a>
 ## Q-16 — If a plain review finds the same flaws for half the cost, what is the framework for?
-- Raised: 2026-12-09 by Claude Code (Opus 5.5), after the `js-fleet-logbook` runs ([D-051](DECISIONS.md#d-051)) · Status: Open
+- Raised: 2026-12-09 by Claude Code (Opus 5.5), after the `js-fleet-logbook` runs ([D-051](DECISIONS.md#d-051)) · Status: Answered
 - Blocks: the benchmark's direction, and any work to change the framework's cost
 - Context: On three fixtures (two larger application fixtures, and one built around what a plain review was expected to skip), the same model without the framework found every planted flaw with no false alarms. It used about half the tokens and a third of the time ([baseline](../benchmarks/results/baseline-3.1.3.md), [skipped](../benchmarks/results/skipped-3.1.4.md)). The framework run alone produced a control-by-control ledger with evidence, BLOCKED records for what could not be checked, a validated report, and a decision. All fixtures are small enough to read in full.
 - Options:
@@ -218,12 +218,12 @@ This document tracks decisions that only the owner can make and that block speci
   - C — Add a light mode: a plain review followed by a short ledger of findings and the controls they fail, with the full profile only when an auditable record is needed.
   - D — Keep the framework as it is; detection parity on small repositories is acceptable.
 - Recommendation: B first, because three small fixtures cannot show whether the method helps on repositories too large to read in full. Then A or C, depending on the result.
-- Answer: Option B, with a larger invented fixture rather than a real repository (2026-12-09). The choice among A, C, and D waits on the results.
-- Follow-up: [D-052](DECISIONS.md#d-052) created. Result ([haystack](../benchmarks/results/haystack-3.1.5.md)): the plain review again found 8 of 8, and more minor issues, at 0.7 times the framework's tokens. Remaining choice: A, C, or D.
+- Answer: Option B, with a larger invented fixture rather than a real repository (2026-12-09). After its results, option C (2026-12-09).
+- Follow-up: [D-052](DECISIONS.md#d-052) created. Result ([haystack](../benchmarks/results/haystack-3.1.5.md)): the plain review again found 8 of 8, and more minor issues, at 0.7 times the framework's tokens. Then [D-053](DECISIONS.md#d-053): a light review is the default.
 
 ## Answered
 - [Q-01](#q-01), [Q-02](#q-02), [Q-03](#q-03), [Q-04](#q-04), [Q-07](#q-07), [Q-10](#q-10) — answered 2026-12-08.
-- [Q-14](#q-14), [Q-05](#q-05), [Q-13](#q-13), [Q-15](#q-15) — answered 2026-12-09.
+- [Q-14](#q-14), [Q-05](#q-05), [Q-13](#q-13), [Q-15](#q-15), [Q-16](#q-16) — answered 2026-12-09.
 
 ## Withdrawn
 None yet.

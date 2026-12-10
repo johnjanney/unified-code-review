@@ -152,6 +152,69 @@ class TestReport(LedgerToolCase):
         self.assertTrue(out.read_text().startswith('# Code review:'))
 
 
+class TestLightProfile(LedgerToolCase):
+    """The findings-only light profile (D-053)."""
+
+    def light(self):
+        ledger = self.init('--profile', 'light', '--stack', 'python')
+        ledger['findings'] = [
+            {'id': 'F-001', 'title': 'Download not scoped', 'severity': 'HIGH', 'confidence': 'LIKELY',
+             'status': 'OPEN', 'controls': ['AUTHZ-02', 'FILES-07'], 'location': 'a.py:3', 'severity_rationale': 'r'},
+            {'id': 'F-002', 'title': 'Disproved lead', 'severity': 'LOW', 'confidence': 'POSSIBLE',
+             'status': 'DISPROVED', 'resolution': 'guarded', 'controls': ['INJECT-01'], 'location': 'b.py:9',
+             'severity_rationale': 'r'},
+        ]
+        self.save(ledger)
+        return ledger
+
+    def test_init_has_no_rows_and_validates(self):
+        ledger = self.light()
+        self.assertEqual(ledger['results'], [])
+        self.assertEqual(ledger['scope']['stacks'], ['python'])
+        self.assertEqual(V.validate(h.CATALOG, ledger, PROFILES), [])
+
+    def test_never_completes(self):
+        ledger = self.light()
+        ledger['findings'] = ledger['findings'][1:]
+        ledger['local_decision'] = 'LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE'
+        errors = V.validate(h.CATALOG, ledger, PROFILES)
+        self.assertTrue(any('no completion claim' in e for e in errors), errors)
+
+    def test_progress_next_and_report(self):
+        self.light()
+        _, out = run('progress', self.path)
+        self.assertIn('findings only', out)
+        self.assertIn('Controls named by findings: 2 (AUTHZ-02, FILES-07)', out)
+        _, out = run('next', self.path)
+        self.assertIn('no control list', out)
+        _, text = run('report', self.path)
+        headings = re.findall(r'^## (.+)$', text, flags=re.M)
+        template = (h.FW / 'templates' / 'REPORT-TEMPLATE.md').read_text()
+        self.assertEqual(headings, re.findall(r'^## (\d\..+)$', template, flags=re.M))
+        self.assertIn('This is a light review', text)
+        coverage = text[text.index('## 5.'):text.index('## 6.')]
+        self.assertIn('| FILES-07 |', coverage)
+        self.assertNotIn('INJECT-01', coverage)
+        self.assertNotIn('block completion', text)
+
+    def test_catalog_tool_prints_a_lookup_guide(self):
+        spec = importlib.util.spec_from_file_location('catalog_tool', h.FW / 'tools' / 'catalog.py')
+        tool = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tool)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(tool.main(['--profile', 'light', '--stack', 'python']), 0)
+        self.assertIn('no control list', out.getvalue())
+        self.assertIn('AUTHZ: ', out.getvalue())
+
+    def test_light_stacks_match_vibe_hunt_packs(self):
+        light, vibe = PROFILES['profiles']['light'], PROFILES['profiles']['vibe']
+        self.assertEqual({k: v['hunt_pack'] for k, v in light['stacks'].items()},
+                         {k: v['hunt_pack'] for k, v in vibe['stacks'].items()})
+        self.assertEqual(light['core'], [])
+        self.assertTrue(all(v['add'] == [] for v in light['stacks'].values()))
+
+
 class TestTemplates(unittest.TestCase):
     def test_finding_example_passes_v4(self):
         text = (h.FW / 'templates' / 'FINDING-TEMPLATE.md').read_text()

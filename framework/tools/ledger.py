@@ -150,7 +150,10 @@ def cmd_init(args):
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(ledger, indent=2) + '\n', encoding='utf-8')
     print(f'Created {out} ({len(ledger["results"])} control rows, framework {ledger["framework_version"]}).')
-    if args.profile:
+    if findings_only(load('profiles.json'), ledger):
+        print(f'Profile {args.profile}: record findings, each naming the controls it fails; '
+              f'look controls up with `python3 {here(FW / "tools" / "catalog.py")} --category CAT`.')
+    elif args.profile:
         print(f'Profile {args.profile}: next, run `python3 {here(Path(__file__))} next {out}`.')
     return 0
 
@@ -164,6 +167,25 @@ def selection(ledger, catalog, profiles):
     if ids is None:
         raise SystemExit(f"ledger scope.profile {scope.get('profile')!r} is not a profile in catalog/profiles.json")
     return [i for i in ids if i in present]
+
+
+def findings_only(profiles, ledger):
+    """True for a ledger whose profile lists no controls (light, D-053)."""
+    scope = ledger.get('scope') if isinstance(ledger.get('scope'), dict) else {}
+    profile = profiles['profiles'].get(scope.get('profile'))
+    return bool(isinstance(profile, dict) and profile.get('findings_only'))
+
+
+def failed_controls(ledger):
+    """Control IDs named by findings that are not DISPROVED, in first-seen order, with their finding IDs."""
+    named = {}
+    for f in findings_of(ledger):
+        if f.get('status') == 'DISPROVED':
+            continue
+        for cid in f.get('controls') or []:
+            if isinstance(cid, str):
+                named.setdefault(cid, []).append(str(f.get('id')))
+    return named
 
 
 def rows_by_id(ledger):
@@ -188,6 +210,12 @@ def cmd_progress(args):
     ids = selection(ledger, catalog, profiles)
     scope = ledger.get('scope', {})
     label = f"profile {scope.get('profile')}" + (f" (stacks: {', '.join(scope.get('stacks') or [])})" if scope.get('stacks') else '')
+    if findings_only(profiles, ledger):
+        named = failed_controls(ledger)
+        print(f'{label}: findings only; no completion decision. Controls named by findings: {len(named)}'
+              + (f' ({", ".join(list(named)[:12])}{" ..." if len(named) > 12 else ""})' if named else ''))
+        print_findings_summary(ledger)
+        return 0
     c = counts(rows, ids)
     done = c['PASS'] + c['NOT_APPLICABLE']
     print(f'{label}: {done}/{len(ids)} controls done (PASS or NOT_APPLICABLE)')
@@ -197,6 +225,11 @@ def cmd_progress(args):
             and rows[i].get('status') not in DONE]
     print(f"  {'/'.join(priorities)} local controls blocking completion: {len(gate)}"
           + (f' ({", ".join(gate[:12])}{" ..." if len(gate) > 12 else ""})' if gate else ''))
+    print_findings_summary(ledger)
+    return 0
+
+
+def print_findings_summary(ledger):
     fs = findings_of(ledger)
     if fs:
         by = collections.Counter((f.get('severity', '?'), f.get('status', '?')) for f in fs)
@@ -204,12 +237,15 @@ def cmd_progress(args):
                                                     sorted(by.items(), key=lambda k: SEVERITY_ORDER.get(k[0][0], 9))))
     else:
         print('Findings: none recorded')
-    return 0
 
 
 def cmd_next(args):
     catalog, profiles = load('controls.json'), load('profiles.json')
     ledger = read_ledger(args.ledger)
+    if findings_only(profiles, ledger):
+        print('This profile has no control list (findings only, D-053): record each finding with the '
+              f'controls it fails. Look controls up with `python3 {here(FW / "tools" / "catalog.py")} --category CAT`.')
+        return 0
     controls = {c['id']: c for c in catalog['checks']}
     rows = rows_by_id(ledger)
     todo = [i for i in selection(ledger, catalog, profiles) if rows[i].get('status', 'NOT_TESTED') == 'NOT_TESTED']
@@ -256,6 +292,11 @@ def render_report(ledger, catalog, profiles):
     coverage = 'full catalog' if not scoped else f"stacks: {', '.join(scope.get('stacks') or []) or 'none'}"
     out.append(f"| Profile | {scope.get('profile') or NOT_ESTABLISHED} ({coverage}) |")
     out.append('')
+    light = findings_only(profiles, ledger)
+    if light:
+        out.append('This is a light review: it records the defects found and the controls they fail. It did not '
+                   'review controls one by one and makes no completion claim; the absence of a finding is not a PASS. '
+                   'Run the vibe or baseline profile for an auditable control-by-control record.')
     if ledger.get('local_decision') == 'LOCAL_REVIEW_COMPLETE_WITHIN_PROFILE':
         out.append('This decision covers only the controls in the named profile, not the full catalog.')
     out.append('Neither decision means the code is free of vulnerabilities.')
@@ -307,20 +348,36 @@ def render_report(ledger, catalog, profiles):
     out.append('')
     out.append('## 5. Control coverage')
     out.append('')
-    out.append('| Selection | ' + ' | '.join(STATUSES) + ' | Total |')
-    out.append('|---|' + '---|' * (len(STATUSES) + 1))
-    sets = [('Profile', ids)]
+    if light:
+        named = failed_controls(ledger)
+        if named:
+            out.append('Controls named by findings (other controls were not reviewed one by one):')
+            out.append('')
+            out.append('| Control | Requirement | Findings |')
+            out.append('|---|---|---|')
+            for cid, fids in named.items():
+                req = controls[cid]['requirement'] if cid in controls else NOT_ESTABLISHED
+                out.append(f'| {cid} | {md_escape(req)} | {md_escape(", ".join(fids))} |')
+        else:
+            out.append('No findings name a control. Controls were not reviewed one by one.')
+    sets = [] if light else [('Profile', ids)]
     if len(all_ids) != len(ids):
-        sets.append(('Whole ledger (with controls outside the profile)', all_ids))
+        sets.append(('Ledger rows' if light else 'Whole ledger (with controls outside the profile)', all_ids))
+    if sets:
+        if light:
+            out.append('')
+        out.append('| Selection | ' + ' | '.join(STATUSES) + ' | Total |')
+        out.append('|---|' + '---|' * (len(STATUSES) + 1))
     for name, sel in sets:
         c = counts(rows, sel)
         out.append(f'| {name} | ' + ' | '.join(str(c[s]) for s in STATUSES) + f' | {len(sel)} |')
-    priorities = V.gate_priorities(profiles['profiles'].get(scope.get('profile')))
-    gate = [i for i in ids if controls[i]['priority'] in priorities and is_local(controls[i])
-            and rows[i].get('status') not in DONE]
-    out.append('')
-    out.append(f"{'/'.join(priorities)} local controls not PASS or NOT_APPLICABLE (they block completion): {len(gate)}"
-               + (f" ({', '.join(gate[:20])}{' ...' if len(gate) > 20 else ''})" if gate else '') + '.')
+    if not light:
+        priorities = V.gate_priorities(profiles['profiles'].get(scope.get('profile')))
+        gate = [i for i in ids if controls[i]['priority'] in priorities and is_local(controls[i])
+                and rows[i].get('status') not in DONE]
+        out.append('')
+        out.append(f"{'/'.join(priorities)} local controls not PASS or NOT_APPLICABLE (they block completion): {len(gate)}"
+                   + (f" ({', '.join(gate[:20])}{' ...' if len(gate) > 20 else ''})" if gate else '') + '.')
     failing = [i for i in all_ids if rows[i].get('status') in ('FAIL', 'BLOCKED')]
     if failing:
         out.append('')

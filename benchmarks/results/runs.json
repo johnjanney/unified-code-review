@@ -154,6 +154,17 @@
       "model": "Claude Opus 5.5",
       "tokens": 155240,
       "minutes": 3.9
+    },
+    {
+      "id": "light-3.2.0",
+      "fixture": "py-facility-desk",
+      "ledger": "light-3.2.0/py-facility-desk-light.json",
+      "framework": "3.2.0-dev (light)",
+      "label": "blind",
+      "date": "2026-12-09",
+      "model": "Claude Opus 5.5",
+      "tokens": 205001,
+      "minutes": 5.8
     }
   ]
 }

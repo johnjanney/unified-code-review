@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# CodeQL scan of the framework code, skipping the benchmark fixtures (D-060).
+# CodeQL scan of the framework code, skipping the benchmark fixtures (D-060, D-061).
+# Outside the fixtures the repository has Python and GitHub Actions workflows only.
 # Actions are pinned to commit SHAs; the comment gives the release tag.
 name: CodeQL
 
@@ -25,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [python, javascript-typescript]
+        language: [python, actions]
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -700,3 +700,12 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered: Keep default setup and dismiss the 19 alerts — rejected: each new or edited fixture reopens the problem. Fix the alerts — rejected: they are the benchmark.
 - Consequences: Framework code (tools, tests, kits, `benchmarks/score.py`) is still scanned. The fixtures get no CodeQL scan; their flaws are documented in the answer keys. The workflow uses GitHub Actions, which run on GitHub, not in the framework, so the standard-library rule for framework code is unaffected. The ruleset's CodeQL rule still blocks direct pushes to `main` until results exist.
 - Related: [D-042](#d-042), [D-051](#d-051), [D-059](#d-059).
+
+<a id="d-061"></a>
+## D-061 — CodeQL scans Python and the workflows, not JavaScript/TypeScript
+- Date: 2026-12-10 · Status: Accepted
+- Decided by: Claude Code (Opus 5.5), correcting [D-060](#d-060) after its first run
+- Context: D-060's workflow scanned Python and JavaScript/TypeScript. Outside `benchmarks/fixtures/` the repository has no JavaScript or TypeScript files, so the JavaScript/TypeScript job failed on its first run ("detected code written in JavaScript/TypeScript but could not process any of it"). The repository now has a GitHub Actions workflow, which CodeQL can check (language `actions`).
+- Decision: The matrix is `python` and `actions`. This supersedes the language list in D-060; the rest of D-060 stands.
+- Consequences: If framework code in JavaScript or TypeScript is added outside the fixtures, add `javascript-typescript` back.
+- Related: [D-060](#d-060).

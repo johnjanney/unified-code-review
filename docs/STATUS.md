@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-10 · Current version: v3.2.4 (annotated tag on `main`) · Branch: `codeql-skip-fixtures` (unreleased, not pushed)
+Last updated: 2026-12-10 · Current version: v3.2.4 (annotated tag on `main`) · Branch: `main` (unreleased)
 
 ## Summary
 
@@ -22,7 +22,7 @@ Last updated: 2026-12-10 · Current version: v3.2.4 (annotated tag on `main`) ·
 - v3.2.2 (PATCH): an optional second pass for light reviews (`/ucr-review light second-pass`); LIGHT.md keeps the security and correctness steps after a plain-wording trial found less ([D-056](DECISIONS.md#d-056), [D-057](DECISIONS.md#d-057)).
 - v3.2.3 (PATCH): a two-pass light review of real code found 28 issues, including 17 of a plain review's 19, at 2.6 times its tokens.
 - v3.2.4 (PATCH): the first real use of the Tier 2 tools and the performance profile, on this repository ([tier2-perf-3.2.3](../benchmarks/results/tier2-perf-3.2.3.md)). The offline tools pointed at 12 of 68 planted fixture flaws. Fixes: osv-scanner `--no-resolve` ([D-058](DECISIONS.md#d-058)) and other SCANNERS.md corrections, a PERFORMANCE.md timing note, a validator loop (PERF-01), and a cost claim in INSTRUCTIONS.md (PERF-08).
-- Unreleased (PATCH): [Q-17](OPENQUESTIONS.md#q-17) answered with option A: semgrep's community rules may be used locally, never bundled ([D-059](DECISIONS.md#d-059)). A CodeQL workflow skips the benchmark fixtures ([D-060](DECISIONS.md#d-060)).
+- Unreleased (PATCH): [Q-17](OPENQUESTIONS.md#q-17) answered with option A: semgrep's community rules may be used locally, never bundled ([D-059](DECISIONS.md#d-059)). A CodeQL workflow (Python and workflows) skips the benchmark fixtures ([D-060](DECISIONS.md#d-060), [D-061](DECISIONS.md#d-061)).
 - Next: push the CodeQL workflow and switch CodeQL to advanced setup, then the macOS check.
 
 ## Current release contents
@@ -44,7 +44,7 @@ Last updated: 2026-12-10 · Current version: v3.2.4 (annotated tag on `main`) ·
 
 ## Next up (ordered)
 
-1. **CodeQL workflow (owner):** push `main`, then in Settings → Code security switch CodeQL from default to advanced setup. After the first run, confirm framework code was scanned and dismiss any fixture alerts still open as used in tests ([D-060](DECISIONS.md#d-060)).
+1. **CodeQL workflow (owner):** switch CodeQL from default to advanced setup (the first run of the workflow, on 2026-12-10, was refused while default setup was on), then push `main`. After the first run, confirm framework code was scanned and dismiss any fixture alerts still open as used in tests ([D-060](DECISIONS.md#d-060)).
 2. **macOS check:** run the tools, hunts, and install on a Mac ([A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
 3. **Interactive kit checks:** the owner opens `/permissions` and `/sandbox` in Claude Code, types `/ucr-review`, and runs an interactive `codex --profile ucr-review` session, on WSL and macOS. The headless WSL runs are done ([A-017](ASSUMPTIONS.md#a-017), [D-049](DECISIONS.md#d-049)).
 4. **Python pack calibration:** the LLM and Rust/Tauri packs were run on owner-designated repositories and fixed. The Python pack waits for the owner to name a Python repository ([A-016](ASSUMPTIONS.md#a-016)).

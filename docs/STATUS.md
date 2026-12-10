@@ -23,7 +23,8 @@ Last updated: 2026-12-10 · Current version: v3.2.4 (annotated tag on `main`) ·
 - v3.2.3 (PATCH): a two-pass light review of real code found 28 issues, including 17 of a plain review's 19, at 2.6 times its tokens.
 - v3.2.4 (PATCH): the first real use of the Tier 2 tools and the performance profile, on this repository ([tier2-perf-3.2.3](../benchmarks/results/tier2-perf-3.2.3.md)). The offline tools pointed at 12 of 68 planted fixture flaws. Fixes: osv-scanner `--no-resolve` ([D-058](DECISIONS.md#d-058)) and other SCANNERS.md corrections, a PERFORMANCE.md timing note, a validator loop (PERF-01), and a cost claim in INSTRUCTIONS.md (PERF-08).
 - Unreleased (PATCH): [Q-17](OPENQUESTIONS.md#q-17) answered with option A: semgrep's community rules may be used locally, never bundled ([D-059](DECISIONS.md#d-059)). A CodeQL workflow (Python and workflows) skips the benchmark fixtures ([D-060](DECISIONS.md#d-060), [D-061](DECISIONS.md#d-061)).
-- Next: push the CodeQL workflow and switch CodeQL to advanced setup, then the macOS check.
+- CodeQL runs from the workflow (default setup off) and found nothing in framework code. The 19 fixture alerts are closed (10 fixed by the path filter, 9 dismissed as used in tests, naming answer-key entries), and the 75 Dependabot alerts on fixture manifests are dismissed as not used (2026-12-10). New advisories on fixture manifests will open new Dependabot alerts.
+- Next: the macOS check.
 
 ## Current release contents
 
@@ -44,12 +45,11 @@ Last updated: 2026-12-10 · Current version: v3.2.4 (annotated tag on `main`) ·
 
 ## Next up (ordered)
 
-1. **CodeQL workflow (owner):** switch CodeQL from default to advanced setup (the first run of the workflow, on 2026-12-10, was refused while default setup was on), then push `main`. After the first run, confirm framework code was scanned and dismiss any fixture alerts still open as used in tests ([D-060](DECISIONS.md#d-060)).
-2. **macOS check:** run the tools, hunts, and install on a Mac ([A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
-3. **Interactive kit checks:** the owner opens `/permissions` and `/sandbox` in Claude Code, types `/ucr-review`, and runs an interactive `codex --profile ucr-review` session, on WSL and macOS. The headless WSL runs are done ([A-017](ASSUMPTIONS.md#a-017), [D-049](DECISIONS.md#d-049)).
-4. **Python pack calibration:** the LLM and Rust/Tauri packs were run on owner-designated repositories and fixed. The Python pack waits for the owner to name a Python repository ([A-016](ASSUMPTIONS.md#a-016)).
-5. **Second pass measured:** on one real repository, a two-pass light review found 28 issues, including 17 of a plain review's 19, at 2.6 times its tokens ([second-pass-3.2.2](../benchmarks/results/second-pass-3.2.2.md)). The interactive check of `/ucr-review light second-pass` is part of item 3.
-6. **Rest of Tier 2 and the performance profile:** both ran on this repository on 2026-12-10 ([tier2-perf-3.2.3](../benchmarks/results/tier2-perf-3.2.3.md)). Still to do: Tier 2 on an owner-cleared repository with its own lockfiles; PHPCS/WPCS and WPScan, never run; the performance profile on an application with a database or frontend.
+1. **macOS check:** run the tools, hunts, and install on a Mac ([A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
+2. **Interactive kit checks:** the owner opens `/permissions` and `/sandbox` in Claude Code, types `/ucr-review`, and runs an interactive `codex --profile ucr-review` session, on WSL and macOS. The headless WSL runs are done ([A-017](ASSUMPTIONS.md#a-017), [D-049](DECISIONS.md#d-049)).
+3. **Python pack calibration:** the LLM and Rust/Tauri packs were run on owner-designated repositories and fixed. The Python pack waits for the owner to name a Python repository ([A-016](ASSUMPTIONS.md#a-016)).
+4. **Second pass measured:** on one real repository, a two-pass light review found 28 issues, including 17 of a plain review's 19, at 2.6 times its tokens ([second-pass-3.2.2](../benchmarks/results/second-pass-3.2.2.md)). The interactive check of `/ucr-review light second-pass` is part of item 2.
+5. **Rest of Tier 2 and the performance profile:** both ran on this repository on 2026-12-10 ([tier2-perf-3.2.3](../benchmarks/results/tier2-perf-3.2.3.md)). Still to do: Tier 2 on an owner-cleared repository with its own lockfiles; PHPCS/WPCS and WPScan, never run; the performance profile on an application with a database or frontend.
 
 ## Blocked
 

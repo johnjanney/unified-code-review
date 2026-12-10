@@ -6,7 +6,10 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
-PATCH: an owner answer recorded in the documentation. No controls, profiles, schemas, or tools changed.
+PATCH: an owner answer recorded in the documentation, and repository CI. No controls, profiles, schemas, or framework tools changed.
+
+### Added
+- `.github/workflows/codeql.yml` and `.github/codeql/codeql-config.yml`: CodeQL scans the repository on GitHub but skips `benchmarks/fixtures/`, whose 19 alerts were the planted flaws and nearby code ([D-060](DECISIONS.md#d-060)).
 
 ### Changed
 - SCANNERS.md: semgrep's community rules may be used for the reviewer's own local use, never bundled or committed ([Q-17](OPENQUESTIONS.md#q-17) answered with option A, [D-059](DECISIONS.md#d-059); INTEL-05 and the controls semgrep hits feed).

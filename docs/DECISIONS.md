@@ -690,3 +690,13 @@ This file is an append-only log of significant decisions made by the coding agen
 - Alternatives considered: Only open-source rule sets (B) — semgrep would rarely be useful. Drop semgrep (C) — loses the 11 leads it gave on the benchmark.
 - Consequences: SCANNERS.md says the community rules are allowed for local use. D-015 is unchanged for tools; this decision covers rule data for an allowed tool.
 - Related: [D-015](#d-015), [D-039](#d-039), [D-058](#d-058), [Q-17](OPENQUESTIONS.md#q-17).
+
+<a id="d-060"></a>
+## D-060 — CodeQL scans the repository but not the benchmark fixtures
+- Date: 2026-12-10 · Status: Accepted
+- Decided by: Owner (approved the plan), implemented by Claude Code (Opus 5.5)
+- Context: GitHub's CodeQL default setup, turned on for this repository, opened 19 alerts. All are in `benchmarks/fixtures/`, the sample applications with deliberately planted flaws ([D-042](#d-042), [D-051](#d-051)). Eleven alerts match 10 planted flaws in the answer keys, one is a false alarm on a planted decoy (PY-D01), one is an answer key's acceptable extra (TS-A01), and six are not in the keys. None are in framework code. Default setup cannot exclude paths, so every new or changed fixture would add alerts that are expected and would hide real ones.
+- Decision: Replace default setup with `.github/workflows/codeql.yml` (Python and JavaScript/TypeScript, `build-mode: none`, on pushes and pull requests to `main`, weekly, and on demand) and `.github/codeql/codeql-config.yml`, which ignores `benchmarks/fixtures/**`. Actions are pinned to commit SHAs. The owner switches the repository's CodeQL setting from default to advanced after the workflow is on `main`. Fixture alerts that stay open are dismissed as used in tests, naming the answer-key entry.
+- Alternatives considered: Keep default setup and dismiss the 19 alerts — rejected: each new or edited fixture reopens the problem. Fix the alerts — rejected: they are the benchmark.
+- Consequences: Framework code (tools, tests, kits, `benchmarks/score.py`) is still scanned. The fixtures get no CodeQL scan; their flaws are documented in the answer keys. The workflow uses GitHub Actions, which run on GitHub, not in the framework, so the standard-library rule for framework code is unaffected. The ruleset's CodeQL rule still blocks direct pushes to `main` until results exist.
+- Related: [D-042](#d-042), [D-051](#d-051), [D-059](#d-059).

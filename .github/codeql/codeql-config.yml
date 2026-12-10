@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# CodeQL configuration for this repository (D-060).
+# benchmarks/fixtures/ holds sample applications with deliberately planted
+# flaws, scored against benchmarks/answers/. Alerts there are expected, so the
+# fixtures are not scanned. Everything else (framework tools, tests, kits,
+# benchmarks/score.py) is.
+name: unified-code-review CodeQL config
+paths-ignore:
+  - benchmarks/fixtures/**

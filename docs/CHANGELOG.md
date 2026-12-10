@@ -6,6 +6,10 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+## [3.1.3] - 2026-12-09
+
+PATCH: hunt-pack pattern fixes. No controls, profiles, or schemas changed; only the version stamps moved to 3.1.3.
+
 ### Fixed
 - Hunt packs, after read-only runs on two owner-designated repositories (a Tauri app, and a WordPress plugin that calls LLM APIs; A-016 partly confirmed):
   - Every pack's `hunt` function now skips `review-output/`. The Setup sections note that `grep` ignores `.gitignore`, so other output folders need `--exclude-dir`; leftover review evidence had flooded the results.
@@ -155,7 +159,8 @@ MINOR: everything is additive. Ledgers made with 3.0.0 still validate; the new P
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.1.2...HEAD
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.1.3...HEAD
+[3.1.3]: https://github.com/johnjanney/unified-code-review/compare/v3.1.2...v3.1.3
 [3.1.2]: https://github.com/johnjanney/unified-code-review/compare/v3.1.1...v3.1.2
 [3.1.1]: https://github.com/johnjanney/unified-code-review/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/johnjanney/unified-code-review/compare/v3.0.0...v3.1.0

@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-09 · Framework version: 3.1.2
+Last updated: 2026-12-09 · Framework version: 3.1.3
 
 ## 1. Overview
 

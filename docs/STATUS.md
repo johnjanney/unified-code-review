@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-09 · Current version: v3.1.2 (annotated tag on `main`), plus unreleased PATCH work · Branch: `fix/hunt-calibration`
+Last updated: 2026-12-09 · Current version: v3.1.3 (annotated tag on `main`) · Branch: `main`
 
 ## Summary
 
@@ -13,6 +13,7 @@ Last updated: 2026-12-09 · Current version: v3.1.2 (annotated tag on `main`), p
   - Four hunt-pack fixes the benchmark exposed (LLM-03, LLM-04, LLM-06, JS-05).
 - v3.1.1 (PATCH): two larger benchmark fixtures, `wp-store-credit` and `ts-team-api`, and review copies without the banner ([D-048](DECISIONS.md#d-048)). Results are in `benchmarks/results/v3.1.0-hard.md`.
 - v3.1.2 (PATCH): the agent kits were run headless on WSL. Their write limits are corrected: the Codex profile makes `/tmp` read-only, and the Claude Code documentation now describes what its sandbox actually enforces ([D-049](DECISIONS.md#d-049)).
+- v3.1.3 (PATCH): the LLM and Rust/Tauri hunt packs were calibrated on real code. Four pattern gaps are fixed, and every pack now skips `review-output/` ([A-016](ASSUMPTIONS.md#a-016)).
 - Next: macOS check, then the interactive kit checks.
 
 ## Current release contents
@@ -26,7 +27,7 @@ Last updated: 2026-12-09 · Current version: v3.1.2 (annotated tag on `main`), p
 - **Framework documents:** `FRAMEWORK.md`, `REVIEW-REQUEST.md`, `CONTROLS.md` (generated), `SCANNERS.md`, `PERFORMANCE.md`.
 - **Agent kits:** 2 (Claude Code, Codex) in `framework/integrations/`.
 - **Tests:** 158 (`python3 -m unittest discover -s tests`).
-- **Schemas:** catalog 3.0, ledger 3.0, profiles 2.0 (optional `gate` field added), framework 3.1.2. JSON Schema documents are in `framework/schemas/`.
+- **Schemas:** catalog 3.0, ledger 3.0, profiles 2.0 (optional `gate` field added), framework 3.1.3. JSON Schema documents are in `framework/schemas/`.
 
 ## In progress
 
@@ -93,7 +94,7 @@ Last updated: 2026-12-09 · Current version: v3.1.2 (annotated tag on `main`), p
 
 ## Recent changes
 
-- **Unreleased:** hunt-pack calibration on real code: LLM-02, LLM-04, LLM-05, RT-03, and `review-output/` skipped by every pack ([A-016](ASSUMPTIONS.md#a-016)).
+- **[3.1.3] (2026-12-09):** hunt-pack calibration on real code: LLM-02, LLM-04, LLM-05, RT-03, and `review-output/` skipped by every pack ([A-016](ASSUMPTIONS.md#a-016)).
 
 - **[3.1.2] (2026-12-09):** the kit write-limit corrections and the Codex `/tmp` exclusion ([D-049](DECISIONS.md#d-049)).
 

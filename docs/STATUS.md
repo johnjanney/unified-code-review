@@ -46,11 +46,12 @@ Last updated: 2026-12-10 · Current version: v3.2.4 (annotated tag on `main`) ·
 
 ## Next up (ordered)
 
-1. **macOS check (owner, later on their Mac):** run the tests, hunts, and install on a Mac ([A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)). The Python 3.8 floor is confirmed ([A-012](ASSUMPTIONS.md#a-012)).
-2. **Interactive kit checks:** the owner opens `/permissions` and `/sandbox` in Claude Code, types `/ucr-review`, and runs an interactive `codex --profile ucr-review` session, on WSL and macOS. The headless WSL runs are done ([A-017](ASSUMPTIONS.md#a-017), [D-049](DECISIONS.md#d-049)).
-3. **Python pack calibration:** the LLM and Rust/Tauri packs were run on owner-designated repositories and fixed. The Python pack waits for the owner to name a Python repository ([A-016](ASSUMPTIONS.md#a-016)).
-4. **Second pass measured:** on one real repository, a two-pass light review found 28 issues, including 17 of a plain review's 19, at 2.6 times its tokens ([second-pass-3.2.2](../benchmarks/results/second-pass-3.2.2.md)). The interactive check of `/ucr-review light second-pass` is part of item 2.
-5. **Rest of Tier 2 and the performance profile:** both ran on this repository on 2026-12-10 ([tier2-perf-3.2.3](../benchmarks/results/tier2-perf-3.2.3.md)). Still to do: Tier 2 on an owner-cleared repository with its own lockfiles; PHPCS/WPCS and WPScan, never run; the performance profile on an application with a database or frontend.
+1. **Review fixes (owner starts):** a light review on 2026-12-10 found 6 issues in the framework's own tools (3 MEDIUM, 2 LOW, 1 INFO). [REVIEW-FIXES-PLAN.md](REVIEW-FIXES-PLAN.md) has the findings, fixes, tests, and order of work; the owner chooses how F-001 handles conflicting settings. Planned as PATCH 3.2.5.
+2. **macOS check (owner, later on their Mac):** run the tests, hunts, and install on a Mac ([A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)). The Python 3.8 floor is confirmed ([A-012](ASSUMPTIONS.md#a-012)).
+3. **Interactive kit checks:** the owner opens `/permissions` and `/sandbox` in Claude Code, types `/ucr-review`, and runs an interactive `codex --profile ucr-review` session, on WSL and macOS. The headless WSL runs are done ([A-017](ASSUMPTIONS.md#a-017), [D-049](DECISIONS.md#d-049)).
+4. **Python pack calibration:** the LLM and Rust/Tauri packs were run on owner-designated repositories and fixed. The Python pack waits for the owner to name a Python repository ([A-016](ASSUMPTIONS.md#a-016)).
+5. **Second pass measured:** on one real repository, a two-pass light review found 28 issues, including 17 of a plain review's 19, at 2.6 times its tokens ([second-pass-3.2.2](../benchmarks/results/second-pass-3.2.2.md)). The interactive check of `/ucr-review light second-pass` is part of item 3.
+6. **Rest of Tier 2 and the performance profile:** both ran on this repository on 2026-12-10 ([tier2-perf-3.2.3](../benchmarks/results/tier2-perf-3.2.3.md)). Still to do: Tier 2 on an owner-cleared repository with its own lockfiles; PHPCS/WPCS and WPScan, never run; the performance profile on an application with a database or frontend.
 
 ## Blocked
 

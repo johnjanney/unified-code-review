@@ -6,6 +6,12 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+### Added
+- Benchmark baseline runs without the framework (D-050): `score.py prepare --no-framework`, the run index `benchmarks/results/runs.json` with each reviewer's tokens and minutes, and `score.py trend`, which rescores every recorded run into one table. First baseline results: [benchmarks/results/baseline-3.1.3.md](../benchmarks/results/baseline-3.1.3.md). The same model without the framework found all 9 flaws in both larger fixtures, with no false alarms, at about half the cost. Open question Q-15 asks what the benchmark should test next.
+
+### Changed
+- Benchmark scoring (D-050): each flaw is credited to the finding sharing the most control IDs with the key among the nearest ones, not to the narrowest. The scorer also reports severity agreement. `wp-store-credit` answer key 1.2.0 adds acceptable extras WSC-A13 (CSV export) and WSC-A14 (expiry time zone), both found by the baseline run. Recorded assumption A-020.
+
 ## [3.1.3] - 2026-12-09
 
 PATCH: hunt-pack pattern fixes. No controls, profiles, or schemas changed; only the version stamps moved to 3.1.3.

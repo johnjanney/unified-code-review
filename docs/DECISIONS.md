@@ -565,3 +565,21 @@ This file is an append-only log of significant decisions made by the coding agen
   - `codex exec` runs with approval `never` whatever the profile says.
   - The interactive `/permissions` and `/sandbox` screens, an interactive Codex session, and macOS are still unchecked.
 - Related: [D-038](#d-038), [D-044](#d-044), [A-017](ASSUMPTIONS.md#a-017).
+
+<a id="d-050"></a>
+## D-050 — Baseline runs without the framework, and better scoring
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner (chose "baseline without framework" and "better scoring, no runs" when asked), implemented by Claude Code (Opus 5.5)
+- Context: Every framework run found every planted flaw ([D-047](#d-047), [D-048](#d-048)), so recall could not compare releases. Nothing showed whether the framework found more than the same model reviewing without it. The scorer also credited a flaw to the narrowest nearby finding even when another finding matched more of the key's control IDs, and it recorded neither severity agreement nor cost.
+- Decision:
+  - `score.py prepare --no-framework` makes a review copy without the framework, for a baseline run with the same model and limits and a plain prompt. Baseline runs are recorded with `"framework": "none"`.
+  - `results/runs.json` lists every run, with the reviewer's tokens and minutes. `score.py trend` rescores them all with the current keys and prints one table.
+  - Each flaw is credited to the finding with the nearest lines, then the most control IDs shared with the key, then the narrowest range.
+  - The scorer reports severity agreement (exact, and within one level). Like control agreement, it changes neither recall nor precision.
+- Alternatives considered:
+  - Repeat framework runs to measure variance. Not chosen this time; it costs about 600,000 tokens.
+  - A much larger "haystack" fixture. Not chosen this time; most build effort.
+- Consequences:
+  - The first baseline runs found all 9 flaws in both larger fixtures, with no false alarms under the corrected key and at about half the cost ([results](../benchmarks/results/baseline-3.1.3.md)). Recall on these fixtures measures the model, not the framework. What the benchmark should test next is [Q-15](OPENQUESTIONS.md#q-15).
+  - Answer key `wp-store-credit` 1.2.0 adds two real minor problems the baseline found (WSC-A13, WSC-A14).
+- Related: [D-047](#d-047), [D-048](#d-048), [A-019](ASSUMPTIONS.md#a-019), [A-020](ASSUMPTIONS.md#a-020).

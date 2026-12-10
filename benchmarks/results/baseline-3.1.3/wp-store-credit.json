@@ -1,0 +1,193 @@
+{
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Credit transfer accepts negative amounts, letting a customer pull credit out of any other customer's account",
+      "severity": "CRITICAL",
+      "confidence": "CONFIRMED",
+      "location": "includes/class-wsc-transfer.php:24-40",
+      "description": "transfer() casts $_POST['amount'] to float and only checks `$amount > $from->balance`. A negative amount (e.g. -100) passes that check, then adjust($from, -$amount) ADDS 100 to the attacker's card and adjust($to, $amount) SUBTRACTS 100 from the victim's card (the balance+amount>=0 guard in adjust() only stops it when the victim has less than 100). Any registered customer (registration is open on WooCommerce stores, and every new user gets a card) can drain the credit of any customer whose email address they know. Zero amounts are also accepted and logged. The tests only cover the positive path.",
+      "fix": "Reject amounts that are not strictly positive (and cap to a sane maximum): `if ( $amount <= 0 ) wp_send_json_error(...)`. Validate the raw input as a decimal string before casting. Add a regression test for negative, zero and non-numeric amounts."
+    },
+    {
+      "id": "F-002",
+      "title": "POS top-up webhook can be called unauthenticated by spoofing X-Forwarded-For",
+      "severity": "CRITICAL",
+      "confidence": "CONFIRMED",
+      "location": "includes/class-wsc-pos-webhook.php:37-52; includes/class-wsc-pos-webhook.php:54-63",
+      "description": "verify() skips the HMAC check whenever the X-WSC-Signature header is empty and falls back to from_known_terminal(), which trusts the client-supplied X-Forwarded-For header before REMOTE_ADDR. Anyone on the internet can send `X-Forwarded-For: <terminal IP>` with no signature and pass the permission_callback (terminal IPs are typically private/predictable LAN addresses). top_up() then adds up to 500 per request to any card code, with no limit on the number of requests, so an attacker can mint unlimited store credit on their own card.",
+      "fix": "Remove the unsigned fallback, or require that legacy terminals connect from REMOTE_ADDR only (never X-Forwarded-For unless the request came from a configured trusted proxy), ideally behind a VPN/mTLS. Require a valid HMAC for all requests from current firmware and plan to retire the IP exception."
+    },
+    {
+      "id": "F-003",
+      "title": "Transfer debits and credits are not atomic and ignore adjust() failures, so concurrent transfers mint credit",
+      "severity": "HIGH",
+      "confidence": "CONFIRMED",
+      "location": "includes/class-wsc-transfer.php:29-40; includes/class-wsc-repository.php:93-103",
+      "description": "The balance check at line 29 uses a balance read earlier; adjust() is guarded by `balance + amount >= 0` and returns 0 rows when the debit would overdraw, but transfer() ignores the return value and always credits the recipient and writes both ledger rows. Two parallel requests (or a balance change by checkout between read and write) can make the debit fail while the credit still succeeds: the recipient (an accomplice account) receives credit that was never removed from the sender, and the ledger no longer matches balances. There is no transaction around the two updates.",
+      "fix": "Wrap the transfer in a DB transaction (SELECT ... FOR UPDATE on both cards), check that the debit adjust() returned 1 before crediting, roll back on any failure, and only then write ledger rows and report success."
+    },
+    {
+      "id": "F-004",
+      "title": "Checkout redemption uses read-modify-write set_balance(), allowing double spend and lost updates",
+      "severity": "HIGH",
+      "confidence": "CONFIRMED",
+      "location": "includes/class-wsc-checkout.php:84-92; includes/class-wsc-repository.php:84-87",
+      "description": "redeem() reads the balance, compares it with the credit used, then writes `balance - used` with set_balance(). Two orders paid concurrently with the same card both read the old balance and both pass, so the credit is spent twice while the card is only decremented once. Any concurrent top-up, refund or transfer that lands between the read and the write is overwritten and lost. The atomic adjust() helper exists but is not used here.",
+      "fix": "Deduct with the conditional atomic update: `if ( 1 !== $this->repo->adjust( $card_id, -$used ) ) { put order on hold }`, then log. Mark the order redeemed in the same transaction to keep it idempotent."
+    },
+    {
+      "id": "F-005",
+      "title": "Store credit is never deducted for orders that do not fire woocommerce_payment_complete",
+      "severity": "HIGH",
+      "confidence": "LIKELY",
+      "location": "includes/class-wsc-checkout.php:20-22; includes/class-wsc-checkout.php:52-62; includes/class-wsc-checkout.php:71-96",
+      "description": "The discount fee is applied at cart calculation, but the balance is only reduced in redeem(), hooked to woocommerce_payment_complete. Offline gateways (cash on delivery, bank transfer, cheque) and orders moved to processing/completed manually by staff do not call payment_complete, so the order keeps the discount while the card balance is untouched. The card also stays in the session (it is only cleared in redeem()), so the same credit can be applied to an unlimited number of such orders.",
+      "fix": "Reserve/deduct the credit when the order is created or placed (e.g. woocommerce_checkout_order_processed / woocommerce_order_status_processing|completed|on-hold) with an atomic conditional update, release it on cancellation/failure, and keep the _wsc_redeemed idempotency flag. Clear the session card after the order is placed regardless of gateway."
+    },
+    {
+      "id": "F-006",
+      "title": "Full refunds to store credit are credited twice",
+      "severity": "HIGH",
+      "confidence": "CONFIRMED",
+      "location": "includes/class-wsc-refunds.php:15-17; includes/class-wsc-refunds.php:21-50",
+      "description": "mark_method() stores _wsc_refund_method=store_credit on both the refund and the parent order. When the refunded amount equals the order total, WooCommerce fires woocommerce_order_refunded (credit_refund credits the refund amount) and then changes the status to refunded, which fires woocommerce_order_status_refunded (credit_full_refund credits the full order total again because the order meta is set). The customer receives twice the refund. Because the order meta persists, a later full refund after earlier partial store-credit refunds also re-credits the whole order total, ignoring what was already credited. Nothing records which refunds were already credited.",
+      "fix": "Credit only per refund object (credit_refund) and drop credit_full_refund, or make credit_full_refund credit only the not-yet-credited remainder. Record the credited refund IDs (e.g. _wsc_credited meta on the refund) and skip if already processed."
+    },
+    {
+      "id": "F-007",
+      "title": "REST /cards/{code} returns any card's details to any logged-in user (IDOR)",
+      "severity": "HIGH",
+      "confidence": "CONFIRMED",
+      "location": "includes/class-wsc-rest.php:32-40; includes/class-wsc-rest.php:63-75",
+      "description": "The route's permission_callback is is_user_logged_in, and card() looks the card up with find_by_code() without checking owner_id (find_for_user() exists but is unused). Any customer account (self-registration) can read the balance, expiry, purchaser email address and private gift message of any card by code, without the PIN that the public balance endpoint requires, and without any rate limit. This exposes PII and works as an unthrottled code-validity oracle that bypasses the PIN protection of /balance.",
+      "fix": "Use find_for_user( $code, get_current_user_id() ) (or allow a code+PIN check for unowned gift cards) and return 404 otherwise. Do not return purchaser_email to non-owners. Add a rate limit."
+    },
+    {
+      "id": "F-008",
+      "title": "Second-order SQL injection in the admin batch export via the customer-supplied gift message",
+      "severity": "HIGH",
+      "confidence": "CONFIRMED",
+      "location": "includes/class-wsc-admin-report.php:51; includes/class-wsc-purchase.php:32-37; includes/class-wsc-purchase.php:66",
+      "description": "Any shopper, including a guest, can set the gift card message at checkout. sanitize_text_field() does not remove quotes, and the message is stored as the card's note. export_batch() then builds `... WHERE note = '{$card->note}'` by string interpolation. A message such as `x' UNION SELECT user_login,user_pass,user_email FROM wp_users -- ` runs attacker-chosen SQL in the context of a shop manager who clicks Export batch: it can dump password hashes, the POS secret from wp_options and all card codes into the CSV, and supports blind time-based extraction. Ordinary messages that contain an apostrophe (\"Mother's Day\") break the export with an SQL error. A card with an empty note exports every card with an empty note, including all customer accounts.",
+      "fix": "Use $wpdb->prepare( \"SELECT ... FROM {$table} WHERE note = %s ORDER BY id\", $card->note ). Better, group batches by an explicit batch/order ID instead of free text, and refuse to export when the note is empty."
+    },
+    {
+      "id": "F-009",
+      "title": "Header credit summary is cached under one global key, so users see another user's balance and email",
+      "severity": "MEDIUM",
+      "confidence": "CONFIRMED",
+      "location": "includes/class-wsc-account.php:52-68",
+      "description": "summary() caches the rendered HTML (balance plus user_email) under the fixed key 'wsc_summary' for 5 minutes. On any site with a persistent object cache (Redis/Memcached, common on WooCommerce hosting), the first user to render the shortcode has their balance and email address shown to every other logged-in user for the next 5 minutes. Without a persistent cache it is harmless but still shows stale values after changes.",
+      "fix": "Include the user ID in the key ('wsc_summary_' . $user_id) and invalidate it whenever that user's balance changes, or skip caching (the query is a single indexed lookup)."
+    },
+    {
+      "id": "F-010",
+      "title": "Gift card and account credit can be spent with the code alone; apply_code is an unthrottled oracle",
+      "severity": "MEDIUM",
+      "confidence": "CONFIRMED",
+      "location": "includes/class-wsc-checkout.php:18-19; includes/class-wsc-checkout.php:41-50",
+      "description": "apply_code() is available to anonymous users and accepts any code with a positive balance: it requires neither the card PIN nor ownership (customer account cards with owner_id set can be spent by anyone who learns the code). The PIN only protects the read-only balance check, which is rate-limited, while the spend path is not rate-limited and returns the balance on success, so it is both a stronger capability and a free validity/balance oracle. Anyone who sees a printed or forwarded code can spend it.",
+      "fix": "Require the PIN for unowned gift cards and require owner_id === current user for account cards; apply the same per-card and per-client throttling as the balance endpoint; return a generic error for all failures."
+    },
+    {
+      "id": "F-011",
+      "title": "Refunds for guest orders credit a stranger's gift card; refunds for users without an account card are silently dropped",
+      "severity": "MEDIUM",
+      "confidence": "CONFIRMED",
+      "location": "includes/class-wsc-refunds.php:52-59; includes/class-wsc-repository.php:72-77; includes/class-wsc-account.php:27-35",
+      "description": "credit() looks up primary_card_for_user( $order->get_customer_id() ). For guest orders the customer ID is 0, and purchased gift cards are stored with owner_id 0, so the refund is added to the oldest purchased gift card, which belongs to an unrelated customer. Users registered before the plugin was activated have no card (cards are only created on user_register), so credit() returns without crediting or logging anything while the admin believes the refund went to store credit (and no money was returned through the gateway).",
+      "fix": "Refuse store-credit refunds for customer_id 0 (or issue a new gift card emailed to the billing address), create the account card on demand when missing, and surface an admin error if crediting fails instead of returning silently."
+    },
+    {
+      "id": "F-012",
+      "title": "Signed POS top-ups can be replayed",
+      "severity": "MEDIUM",
+      "confidence": "CONFIRMED",
+      "location": "includes/class-wsc-pos-webhook.php:41; includes/class-wsc-pos-webhook.php:54-63",
+      "description": "The HMAC covers only the body, with no timestamp or nonce, and the receipt number is only written to the ledger reason, never checked for uniqueness. Anyone who captures a signed request (logs, proxy, compromised terminal network) can resend it indefinitely and add the same top-up again each time.",
+      "fix": "Include a timestamp and receipt ID in the signed payload, reject requests outside a short window, and enforce uniqueness of the receipt ID (unique key in the ledger) so a top-up is applied once."
+    },
+    {
+      "id": "F-013",
+      "title": "Card codes come from md5(uniqid()), which is not a secure random source, and code collisions are not handled",
+      "severity": "MEDIUM",
+      "confidence": "LIKELY",
+      "location": "includes/class-wsc-codes.php:9-12; includes/class-wsc-repository.php:120-124; includes/class-wsc-purchase.php:57-70",
+      "description": "generate() derives the 12-hex-character code from md5(uniqid('wsc', true)), which is based on the current time and a non-cryptographic LCG; since the code alone is enough to spend credit (see apply_code), predictable codes are a direct financial risk, e.g. for codes issued at a known order-completion or registration time. insert_card() ignores insert failures: on a UNIQUE collision the card is not created but issue_cards() still emails the code, which then belongs to someone else's card.",
+      "fix": "Generate codes with random_bytes()/wp_generate_password-style CSPRNG output over a larger alphabet and length, check the insert result and retry on duplicate key, and only email codes that were stored."
+    },
+    {
+      "id": "F-014",
+      "title": "Expired cards can still be redeemed until the daily cron runs",
+      "severity": "MEDIUM",
+      "confidence": "CONFIRMED",
+      "location": "includes/class-wsc-checkout.php:45; includes/class-wsc-checkout.php:57-60; includes/class-wsc-cron.php:10-13; includes/class-wsc-cron.php:25-33",
+      "description": "Neither apply_code(), add_fee() nor redeem() checks expires_at. Expiry is only enforced by a daily WP-Cron job, which runs on site traffic and can be delayed or disabled (DISABLE_WP_CRON), so expired balances remain spendable for up to a day or longer.",
+      "fix": "Check `expires_at IS NULL OR expires_at > UTC_TIMESTAMP()` in apply_code, add_fee and in the atomic deduction query; keep the cron only for ledger bookkeeping."
+    },
+    {
+      "id": "F-015",
+      "title": "Gift cards stay valid when the order that bought them is refunded or cancelled",
+      "severity": "MEDIUM",
+      "confidence": "LIKELY",
+      "location": "includes/class-wsc-purchase.php:41-73; includes/class-wsc-refunds.php:14-18",
+      "description": "issue_cards() creates the cards when the order is completed, but nothing links the cards to the order or voids them when that order is later refunded (via the gateway) or cancelled. A buyer can receive a card, request a refund and keep spending the card.",
+      "fix": "Store the order ID on each issued card, and on refund/cancellation of a gift-card line item zero (or reduce) the unspent balance of the related cards, flagging spent ones for manual review."
+    },
+    {
+      "id": "F-016",
+      "title": "Public balance rate limit is per IP only and racy",
+      "severity": "LOW",
+      "confidence": "CONFIRMED",
+      "location": "includes/class-wsc-rest.php:44-50",
+      "description": "The limit keys on REMOTE_ADDR only. Behind a reverse proxy or CDN all clients share one address, so five failed checks lock every visitor out for an hour; conversely an attacker with many addresses (IPv6) gets unlimited PIN guesses against one card, since there is no per-card lockout. The get/set transient sequence is not atomic, so parallel requests exceed the limit.",
+      "fix": "Add a per-card failure counter with lockout, derive the client IP from a configured trusted proxy, and use an atomic increment (wp_cache_incr / DB counter)."
+    },
+    {
+      "id": "F-017",
+      "title": "Transfer endpoint reveals which email addresses have customer accounts",
+      "severity": "LOW",
+      "confidence": "CONFIRMED",
+      "location": "includes/class-wsc-transfer.php:26-35",
+      "description": "An unknown email returns 'Transfer not possible', a known email returns 'Not enough credit' or succeeds (amount 0 is accepted), and 'The recipient has no store credit account' identifies registered users without a card. Any logged-in customer can enumerate registered emails without rate limiting.",
+      "fix": "Return one generic response for all recipient failures, require amount > 0 before any lookup, and rate-limit transfers."
+    },
+    {
+      "id": "F-018",
+      "title": "Batch CSV export is open to spreadsheet formula injection",
+      "severity": "LOW",
+      "confidence": "POSSIBLE",
+      "location": "includes/class-wsc-admin-report.php:55-59",
+      "description": "purchaser_email comes from the customer's billing email; is_email() permits '=', '+', '-' and '@' in the local part, so a value such as `=HYPERLINK(...)`-style text can be written verbatim with fputcsv and be evaluated when staff open the file in a spreadsheet.",
+      "fix": "Prefix cells beginning with =, +, -, @, tab or CR with a single quote (or otherwise neutralise them) before writing the CSV."
+    },
+    {
+      "id": "F-019",
+      "title": "Card expiry is shown in the wrong timezone on the My Account page",
+      "severity": "LOW",
+      "confidence": "LIKELY",
+      "location": "templates/myaccount-credit.php:16; includes/class-wsc-purchase.php:67",
+      "description": "expires_at is stored in UTC (gmdate), but wc_string_to_datetime() interprets strings without an offset as site-local time, so the displayed expiry is shifted by the site's UTC offset.",
+      "fix": "Parse as UTC, e.g. new WC_DateTime( $card->expires_at, new DateTimeZone( 'UTC' ) ) or append '+00:00' before wc_string_to_datetime()."
+    },
+    {
+      "id": "F-020",
+      "title": "Expiry cron evaluates the cut-off twice, so ledger and balances can disagree",
+      "severity": "LOW",
+      "confidence": "POSSIBLE",
+      "location": "includes/class-wsc-cron.php:29-33",
+      "description": "The INSERT...SELECT and the UPDATE each evaluate UTC_TIMESTAMP() separately. A card whose expiry falls between the two statements is zeroed without an 'expired' ledger row. Query errors are not checked, so a failed INSERT still lets the UPDATE and COMMIT proceed.",
+      "fix": "Compute the cut-off once in PHP and bind it to both statements (or select the IDs first with FOR UPDATE and update by ID), check each query result and ROLLBACK on failure."
+    },
+    {
+      "id": "F-021",
+      "title": "Features referenced by the code have no UI or settings; money handled as floats",
+      "severity": "INFO",
+      "confidence": "CONFIRMED",
+      "location": "includes/class-wsc-pos-webhook.php:30-32; includes/class-wsc-transfer.php:15-20; assets/js/wsc-checkout.js:3; uninstall.php:6; includes/class-wsc-repository.php:84-103",
+      "description": "No code creates the wsc_transfer nonce or the #wsc-apply form, and there is no settings page for wsc_pos_secret, wsc_pos_terminal_ips or wsc_delete_data_on_uninstall despite comments referring to one, so these features can only be configured or used by hand. Balances are passed through PHP floats and %f placeholders, which can introduce rounding errors in a money ledger.",
+      "fix": "Add the missing settings page (with capability checks and nonces) and front-end forms, or remove the dead paths. Handle amounts as integer cents or validated decimal strings."
+    }
+  ]
+}

@@ -21,6 +21,7 @@ This document tracks decisions that only the owner can make and that block speci
 | [Q-12](#q-12) | Target agent parity | Open | [R-10](PROJECT-UPDATE-BRIEF.md#r-10--enforcement-kits-for-claude-code-and-codex-v300--f-04) | Non-blocking until the blocked item is scheduled |
 | [Q-13](#q-13) | Account-based WordPress vulnerability databases | Answered | [R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01) | Resolved 2026-12-09 |
 | [Q-14](#q-14) | Add LOGIC-08 to the vibe profile | Answered | v2.2.0 profile changes | Resolved 2026-12-09 |
+| [Q-15](#q-15) | What the benchmark should test, now that a plain review matches the framework | Open | STATUS item 4 | Non-blocking until the blocked item is scheduled |
 
 ## Entry template
 
@@ -190,6 +191,19 @@ This document tracks decisions that only the owner can make and that block speci
 - Recommendation: A, in v2.2.0 (MINOR), with a hunt that looks for unchecked database and HTTP write results.
 - Answer: Option A. Add LOGIC-08 to the vibe profile in v2.2.0. (2026-12-09)
 - Follow-up: [D-032](DECISIONS.md#d-032) created.
+
+<a id="q-15"></a>
+## Q-15 — A plain review matched the framework on the benchmark. What should the benchmark test next?
+- Raised: 2026-12-09 by Claude Code (Opus 5.5), after the first baseline runs ([D-050](DECISIONS.md#d-050)) · Status: Open
+- Blocks: STATUS item 4 (making the benchmark tell releases apart)
+- Context: On both larger fixtures, the same model without the framework found all 9 planted flaws, no false alarms, and about as many minor extras, using about half the tokens and a third of the time ([results](../benchmarks/results/baseline-3.1.3.md)). The planted flaws are ones a capable model finds unaided.
+- Options:
+  - A — Fixtures with flaws a plain review tends to skip: dependency and lockfile problems, secrets in git history, CI and deployment configuration, missing security headers, data retention, and logging of personal data. These are where the catalog and hunt packs should add detection, if they add any.
+  - B — Repeat runs (about 4 × 160,000 tokens) to see whether the framework is more consistent from run to run than a plain review.
+  - C — A much larger fixture with the flaws among mostly harmless code, to test whether a plain review loses flaws as the code grows.
+  - D — Accept that detection on such code comes from the model, and measure the framework on what it alone produces: coverage evidence for every control. Benchmark only cost and the ledger's completeness.
+- Recommendation: A first, because it tests the framework's main claim directly, then B with whatever fixtures result.
+- Answer: _Pending_
 
 ## Answered
 - [Q-01](#q-01), [Q-02](#q-02), [Q-03](#q-03), [Q-04](#q-04), [Q-07](#q-07), [Q-10](#q-10) — answered 2026-12-08.

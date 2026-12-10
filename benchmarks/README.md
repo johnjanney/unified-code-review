@@ -60,12 +60,36 @@ key drifts from its fixture.
    ```
 
 4. Record the results in `results/` (one file per release, with the model and date, plus
-   the ledgers in `results/<version>/`) and summarize them in the CHANGELOG entry for the
+   the ledgers in `results/<version>/`), add each run to `results/runs.json` with the
+   reviewer's token count and minutes, and summarize them in the CHANGELOG entry for the
    release. If a review finding shows the answer key is wrong or incomplete, raise the
    key's `answer_key_version` and report the scores under both versions.
 
 Results so far: [results/v3.1.0.md](results/v3.1.0.md) and, for the two larger
-fixtures, [results/v3.1.0-hard.md](results/v3.1.0-hard.md).
+fixtures, [results/v3.1.0-hard.md](results/v3.1.0-hard.md); the same fixtures reviewed without the
+framework, [results/baseline-3.1.3.md](results/baseline-3.1.3.md).
+
+## Baseline runs without the framework
+
+To see what the framework adds, review the same fixture with the same model but no
+framework (D-050):
+
+```sh
+python3 benchmarks/score.py prepare ts-team-api /tmp/review/team-api --no-framework
+```
+
+Give the reviewer the same rules (work only in the folder, no network, no installs), ask
+for security and quality problems, and have it write `review-output/findings.json` as
+`{"findings": [{"id", "title", "severity", "confidence", "location", "description",
+"fix"}]}`. It has no catalog, so control agreement is not meaningful for these runs.
+Record them in `results/runs.json` with `"framework": "none"`.
+
+## Comparing runs
+
+`python3 benchmarks/score.py trend` rescores every run in `results/runs.json` with the
+current answer keys and scorer, and prints one Markdown table: flaws found, precision,
+control and severity agreement, findings, tokens, and minutes. Use it to compare releases,
+and framework runs with baseline runs.
 
 ## How scoring works
 
@@ -73,14 +97,16 @@ A finding's `location` (`path:line` or `path:start-end`, several separated by `;
 compared with the key, allowing 3 lines either way.
 
 - Each planted flaw is credited to the **one** finding that fits it best: nearest lines,
-  then agreeing control IDs, then the narrowest range. One finding may cover several flaws.
+  then the most control IDs shared with the key, then the narrowest range (D-050). One
+  finding may cover several flaws.
 - Every other finding is an **acceptable extra** or a **duplicate** of a credited flaw (both
   neutral), a **decoy hit** or a **false alarm** (both penalized), or, if it has no line
   number at all (a repository-wide finding such as "no tests"), **unlocated** (neutral).
 - Findings marked `DISPROVED` are ignored.
 - **Recall** is planted flaws found over planted flaws. **Precision** is credited findings
-  over credited findings, decoy hits, and false alarms. Control IDs are compared
-  (`control_agreement`) but do not change either number.
+  over credited findings, decoy hits, and false alarms. Control IDs (`control_agreement`)
+  and severity (`severity_exact`, `severity_within_one`) are compared, but they change
+  neither number.
 
 ## Limits
 

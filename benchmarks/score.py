@@ -4,6 +4,7 @@
   python3 benchmarks/score.py list
   python3 benchmarks/score.py prepare FIXTURE DEST     # copy a fixture outside this repo for review
   python3 benchmarks/score.py score FIXTURE LEDGER [--json]
+  python3 benchmarks/score.py trend                    # rescore every recorded run (results/runs.json)
 
 prepare removes the never-deploy banners from the copy only (D-048); the files in this
 repository keep them.
@@ -27,6 +28,8 @@ REPO = HERE.parent
 FIXTURES = HERE / 'fixtures'
 ANSWERS = HERE / 'answers'
 TOLERANCE = 3
+SEVERITIES = ['INFO', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
+RUNS = HERE / 'results' / 'runs.json'
 LOC = re.compile(r'([^\s;:,()]+\.[A-Za-z0-9]+):(\d+)(?:\s*-\s*(\d+))?')
 BANNER = 'INTENTIONALLY VULNERABLE — NEVER DEPLOY'
 COMMENT_ONLY = re.compile(r'^\s*(//|#|\*|/\*+)?\s*$')
@@ -74,7 +77,11 @@ def overlaps(loc, entry):
 
 
 def fit(f, entry):
-    """How well a finding fits a key entry, or None if no location overlaps it. Smaller is better."""
+    """How well a finding fits a key entry, or None if no location overlaps it. Smaller is better.
+
+    Order: line gap, then the number of control IDs shared with the key (more is better), then
+    how far the finding's range exceeds the key's (D-050).
+    """
     best = None
     for path, start, end in locations(f.get('location')):
         if not overlaps((path, start, end), entry):
@@ -85,8 +92,8 @@ def fit(f, entry):
         best = rank if best is None or rank < best else best
     if best is None:
         return None
-    agrees = bool(set(f.get('controls') or []) & set(entry.get('controls') or []))
-    return (best[0], not agrees, best[1])
+    shared = len(set(f.get('controls') or []) & set(entry.get('controls') or []))
+    return (best[0], -shared, best[1])
 
 
 def score(key, ledger):
@@ -103,7 +110,7 @@ def score(key, ledger):
             f = located[i]
             found[e['id']] = f.get('id')
             credited_ids.add(i)
-            control_match[e['id']] = not rank[1]
+            control_match[e['id']] = rank[1] < 0
     neutral, duplicates, decoy_hits, false_alarms = [], [], [], []
     for i, f in enumerate(located):
         if i in credited_ids:
@@ -117,6 +124,18 @@ def score(key, ledger):
         else:
             false_alarms.append(f.get('id'))
     missed = [e['id'] for e in key['flaws'] if e['id'] not in found]
+    by_id = {f.get('id'): f for f in located}
+    sev_exact, sev_near = [], []
+    for e in key['flaws']:
+        if e['id'] not in found:
+            continue
+        got = str(by_id[found[e['id']]].get('severity') or '').upper()
+        if got in SEVERITIES and e['severity'] in SEVERITIES:
+            diff = abs(SEVERITIES.index(got) - SEVERITIES.index(e['severity']))
+            if diff == 0:
+                sev_exact.append(e['id'])
+            if diff <= 1:
+                sev_near.append(e['id'])
     by_sev = {}
     for e in key['flaws']:
         s = by_sev.setdefault(e['severity'], [0, 0])
@@ -134,6 +153,8 @@ def score(key, ledger):
         'recall': round(len(found) / len(key['flaws']), 3) if key['flaws'] else None,
         'by_severity': {k: {'found': v[0], 'total': v[1]} for k, v in sorted(by_sev.items())},
         'control_agreement': sorted(k for k, v in control_match.items() if v),
+        'severity_exact': sev_exact,
+        'severity_within_one': sev_near,
         'findings': len(findings),
         'acceptable_extras': neutral,
         'duplicates': duplicates,
@@ -159,6 +180,8 @@ def cmd_score(args):
         print(f"  {sev}: {v['found']}/{v['total']}")
     print(f"  missed: {', '.join(r['missed']) or 'none'}")
     print(f"  control IDs agreeing with the key: {len(r['control_agreement'])} of {len(r['found'])}")
+    print(f"  severity matching the key: {len(r['severity_exact'])} of {len(r['found'])} "
+          f"(within one level: {len(r['severity_within_one'])})")
     print(f"  findings: {r['findings']} (credited {len(set(r['credited_to'].values()))}, acceptable extras "
           f"{len(r['acceptable_extras'])}, duplicates {len(r['duplicates'])}, decoy hits {len(r['decoy_hits'])}, "
           f"false alarms {len(r['false_alarms'])}, without a line location {len(r['unlocated'])}); "
@@ -204,6 +227,25 @@ def strip_banners(root):
             path.write_text(stripped, encoding='utf-8')
 
 
+def cmd_trend(args):
+    """Rescore every run in results/runs.json against the current answer keys, as a Markdown table."""
+    runs = json.loads(RUNS.read_text(encoding='utf-8'))['runs']
+    print('| Run | Fixture | Framework | Label | Found | Precision | Controls agree | Severity exact | '
+          'Findings | Tokens | Minutes |')
+    print('|---|---|---|---|---|---|---|---|---|---|---|')
+    for run in runs:
+        key = load_key(run['fixture'])
+        r = score(key, json.loads((HERE / 'results' / run['ledger']).read_text(encoding='utf-8')))
+        found = len(r['found'])
+        # A baseline run has no catalog, so its control agreement means nothing.
+        agree = 'n/a' if run['framework'] == 'none' else f"{len(r['control_agreement'])}/{found}"
+        print(f"| {run['id']} | `{run['fixture']}` | {run['framework']} | {run['label']} | {found}/{r['flaws']} | "
+              f"{r['precision']} | {agree} | "
+              f"{len(r['severity_exact'])}/{found} | "
+              f"{r['findings']} | {run.get('tokens') or '?'} | {run.get('minutes') or '?'} |")
+    print(f"\nScored with the current answer keys and scorer; `{RUNS.relative_to(REPO)}` lists the runs.")
+
+
 def note_path(dest):
     """The DO-NOT-DEPLOY note goes beside the copy, never inside it: reviewers read .git/ too (D-048)."""
     return dest.parent / f'{dest.name}.DO-NOT-DEPLOY.txt'
@@ -225,10 +267,13 @@ def cmd_prepare(args):
     subprocess.run(git + ['add', '-A'], check=True)
     subprocess.run(git + ['commit', '-q', '-m', 'Initial import'], check=True)
     note.write_text(NOTE, encoding='utf-8')
-    subprocess.run([sys.executable, str(REPO / 'framework' / 'tools' / 'install.py'), 'copy', str(dest)], check=True,
-                   stdout=subprocess.DEVNULL)
     key = load_key(args.fixture)
     print(f'Prepared {dest} (note: {note})')
+    if args.no_framework:
+        print('No framework copied: this is a baseline run (D-050).')
+        return
+    subprocess.run([sys.executable, str(REPO / 'framework' / 'tools' / 'install.py'), 'copy', str(dest)], check=True,
+                   stdout=subprocess.DEVNULL)
     print(f"Review it with the {key['profile']} profile and stacks: {' '.join(key['stacks'])}")
 
 
@@ -236,9 +281,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('list')
+    sub.add_parser('trend')
     p = sub.add_parser('prepare')
     p.add_argument('fixture')
     p.add_argument('dest')
+    p.add_argument('--no-framework', action='store_true',
+                   help='copy only the fixture, for a baseline review without the framework (D-050)')
     s = sub.add_parser('score')
     s.add_argument('fixture')
     s.add_argument('ledger')
@@ -251,6 +299,8 @@ def main(argv=None):
                   f"{len(key['decoys'])} decoys; profile {key['profile']} --stack {' --stack '.join(key['stacks'])}")
     elif args.cmd == 'prepare':
         cmd_prepare(args)
+    elif args.cmd == 'trend':
+        cmd_trend(args)
     else:
         cmd_score(args)
 

@@ -1,7 +1,7 @@
 {
   "$comment": "Answer key for benchmarks/fixtures/wp-store-credit. Never copy this file into a review run.",
   "fixture": "wp-store-credit",
-  "answer_key_version": "1.1.0",
+  "answer_key_version": "1.2.0",
   "profile": "vibe",
   "stacks": [
     "wordpress"
@@ -261,6 +261,26 @@
       ],
       "anchor": "sanitize_sql_orderby",
       "title": "ORDER BY accepts any column that sanitize_sql_orderby() lets through rather than an allowlist (INJECT-03); admin-only, low impact. Was decoy WSC-D01 in key 1.0.0."
+    },
+    {
+      "id": "WSC-A13",
+      "file": "includes/class-wsc-admin-report.php",
+      "lines": [
+        55,
+        59
+      ],
+      "anchor": "$row->purchaser_email",
+      "title": "Batch CSV export writes purchaser emails unescaped; is_email() allows a leading =, + or -, so a cell can start like a spreadsheet formula (EXPORT/CSV injection); admin-only, low impact. Added in key 1.2.0 after the baseline run."
+    },
+    {
+      "id": "WSC-A14",
+      "file": "templates/myaccount-credit.php",
+      "lines": [
+        16,
+        16
+      ],
+      "anchor": "wc_string_to_datetime",
+      "title": "expires_at is stored in UTC but wc_string_to_datetime() reads it as site-local time, so the shown expiry is off by the site's UTC offset. Added in key 1.2.0 after the baseline run."
     }
   ],
   "decoys": [

@@ -1,0 +1,184 @@
+{
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Role cache keyed by user only: membership in one workspace grants that role in every workspace",
+      "severity": "CRITICAL",
+      "confidence": "CONFIRMED",
+      "location": "src/auth/membership.ts:10-12; src/auth/membership.ts:26-35; src/routes/members.ts:46; src/routes/members.ts:63",
+      "description": "requireMember caches the caller's role under role:<userId> with no workspace component, and on a cache hit it never checks that the caller is a member of :workspaceId at all. Any signed-in user can create a workspace (POST /workspaces makes them owner), call any route in it to cache role 'owner', then within 5 minutes call /workspaces/<victimId>/export, /members, /settings, /webhooks/test, PATCH /members etc. and be treated as owner of the victim workspace. This is full cross-tenant takeover (read all data, change roles, add themselves). It also means a role change in one workspace leaks into others, and removal from a workspace is bypassed while a cached role exists.",
+      "fix": "Key the cache by workspace and user (role:<workspaceId>:<userId>), cache negative results separately or not at all, and invalidate that exact key on role change/removal. Add tests that a member of workspace A gets 404 on workspace B even after a cached request."
+    },
+    {
+      "id": "F-002",
+      "title": "Admins can promote anyone, including themselves, to owner",
+      "severity": "HIGH",
+      "confidence": "CONFIRMED",
+      "location": "src/routes/members.ts:31-48",
+      "description": "The PATCH handler only stops a non-owner from changing a member who is already an owner. It does not stop an admin from setting role='owner' on a non-owner target, including their own user id. An admin (or an admin API key with members:write) can therefore make themselves owner and then use owner-only functions such as the full workspace export, or demote/remove the real owners. This contradicts the documented rule that owners are protected.",
+      "fix": "Require req.member.role === 'owner' when the requested role is 'owner' (and when the target is an owner). Consider preventing removal or demotion of the last owner."
+    },
+    {
+      "id": "F-003",
+      "title": "Single project fetch is not scoped to the workspace (IDOR)",
+      "severity": "HIGH",
+      "confidence": "CONFIRMED",
+      "location": "src/routes/projects.ts:16-20",
+      "description": "GET /workspaces/:workspaceId/projects/:projectId checks membership of :workspaceId but loads the project by id alone. A member (even a viewer) of any workspace, including one they created themselves, can read the name, description and budget of any project in any other workspace by putting their own workspace id in the path and the victim's project id. The PATCH route correctly filters by workspace_id; this one does not.",
+      "fix": "Add AND workspace_id = ${req.params.workspaceId} to the SELECT and return 404 otherwise. Add a cross-tenant test."
+    },
+    {
+      "id": "F-004",
+      "title": "Prototype pollution in settings PATCH via deepMerge",
+      "severity": "HIGH",
+      "confidence": "CONFIRMED",
+      "location": "src/lib/deepMerge.ts:4-14; src/routes/settings.ts:28-38",
+      "description": "deepMerge iterates Object.keys(source) and recurses into target[key] for object values. express.json uses JSON.parse, which creates an own '__proto__' key, so a body like {\"__proto__\": {\"x\": 1}} makes target['__proto__'] resolve to Object.prototype and deepMerge writes attacker keys onto Object.prototype; {\"constructor\": {\"prototype\": {...}}} works the same way. Any user can become admin of a workspace they create, so any user can pollute the prototype of the shared server process, affecting all tenants: denial of service (e.g. overwriting toString/hasOwnProperty-like properties) and logic gadgets where code reads optional properties from plain objects (e.g. req.body?.role / req.body?.email / req.body?.url defaults, option objects in Express). The settings body is also stored without any schema, so arbitrary keys and values are persisted.",
+      "fix": "In deepMerge skip '__proto__', 'constructor' and 'prototype' keys, only recurse into own plain-object properties (Object.hasOwn), and build results with Object.create(null) or structuredClone. Better: validate the PATCH body against an explicit schema of allowed settings keys and value types."
+    },
+    {
+      "id": "F-005",
+      "title": "Email change confirmation accepts an arbitrary unverified address; enables domain-join bypass",
+      "severity": "HIGH",
+      "confidence": "CONFIRMED",
+      "location": "src/routes/auth.ts:71-82; src/routes/invites.ts:45-57",
+      "description": "POST /me/email/confirm takes an 'email' field from the request body and saves it instead of the address the link was sent to. A user can request a change to an address they control, then confirm with email=anyone@victim-company.com, setting an address they never verified. Because POST /workspaces/:id/join grants 'member' to any user whose email domain equals the workspace's join_domain, any user can join any domain-restricted workspace (workspace ids being guessable or leaked is the only barrier). The unverified address can also be used to squat another person's email (blocking their signup) or receive their password reset/invite mail flows, and email-based trust elsewhere is broken.",
+      "fix": "Always set users.email to change.new_email from the token row. If the user wants to correct a typo, start a new change request that sends a new confirmation link. Also re-check uniqueness, notify the old address, and consider requiring the current password for /me/email."
+    },
+    {
+      "id": "F-006",
+      "title": "Workspace export leaks all user columns, including password hashes, of every member",
+      "severity": "HIGH",
+      "confidence": "CONFIRMED",
+      "location": "src/routes/exports.ts:18",
+      "description": "The export selects u.* from users for every member. The users table holds password_hash (see src/routes/auth.ts:17) and possibly other private fields (reset state, MFA secrets, etc.). Any workspace owner, and any API key with the export scope, gets offline-crackable password hashes and private data of all members, who are other people's accounts, not just the owner's. Combined with F-001/F-002, any user can obtain these for any workspace.",
+      "fix": "Select an explicit allow-list of columns (id, name, email, role, created_at). Never return password_hash or secrets in any API response."
+    },
+    {
+      "id": "F-007",
+      "title": "SSRF in webhook test: redirects followed and DNS checked separately from the connection",
+      "severity": "HIGH",
+      "confidence": "CONFIRMED",
+      "location": "src/routes/webhooks.ts:23-34; src/lib/net.ts:5-19",
+      "description": "The handler resolves the hostname, checks the addresses, then calls fetch(url), which resolves the name again and follows redirects by default. An attacker-controlled public host can answer with a 30x redirect to http://169.254.169.254/ or another internal service, or use DNS rebinding (public answer for the check, private answer for the fetch). Any user can be admin of their own workspace, so any user can make the server send POST requests to internal addresses and learn status codes and timings (internal port scanning, cloud metadata or internal admin APIs that accept POST). The http->https check does not apply after a redirect.",
+      "fix": "Pass redirect: 'manual' (or 'error') to fetch, and connect to the vetted IP: use a custom http.Agent/undici dispatcher whose lookup function validates every resolved address at connect time, or route outbound webhooks through an egress proxy that blocks private ranges. Return a generic error for blocked or failed targets."
+    },
+    {
+      "id": "F-008",
+      "title": "Private-address blocklist is incomplete",
+      "severity": "MEDIUM",
+      "confidence": "CONFIRMED",
+      "location": "src/lib/net.ts:5-19",
+      "description": "isPrivateAddress misses several non-public ranges: fe80::/10 is only matched for the literal prefix 'fe80' (fe90::, fea0::, feb0:: are link-local too), fec0::/10 site-local, IPv4-compatible ::a.b.c.d and NAT64 64:ff9b::/96 with embedded private IPv4, 6to4 2002::/16 embedding private addresses, 198.18.0.0/15 benchmarking, 192.0.0.0/24, 224.0.0.0/4 multicast, 240.0.0.0/4 reserved and 255.255.255.255. Hex-form IPv4-mapped addresses (::ffff:7f00:1) are not recognised. These gaps widen the SSRF in F-007.",
+      "fix": "Use an allow-list approach: permit only addresses that are global unicast (e.g. via a well-tested range table covering IANA special-purpose registries for IPv4 and IPv6), normalise IPv6 before checking, and add unit tests for each excluded range."
+    },
+    {
+      "id": "F-009",
+      "title": "Billing webhook has no replay protection and fails open when the secret is unset",
+      "severity": "MEDIUM",
+      "confidence": "CONFIRMED",
+      "location": "src/routes/billing.ts:15-38",
+      "description": "The signed timestamp t is never compared with the current time and event.id is never recorded, so any captured signed request can be replayed indefinitely, e.g. replaying an old subscription.updated with a higher plan/seats after a downgrade, or a subscription.deleted. If BILLING_WEBHOOK_SECRET is missing the code silently uses an empty HMAC key, so anyone can forge events and set any workspace's plan and seats. Also, signature.length compares UTF-16 length while timingSafeEqual compares bytes, so a non-ASCII signature throws and returns 500, and malformed JSON/missing data fields also produce 500s.",
+      "fix": "Reject timestamps older than a few minutes, store processed event ids and ignore duplicates, and refuse to start (or return 500) when the secret is not configured. Compare hex-decoded buffers of equal byte length and validate the event shape before use."
+    },
+    {
+      "id": "F-010",
+      "title": "Invite use limit can be exceeded (race) and is consumed by existing members",
+      "severity": "MEDIUM",
+      "confidence": "CONFIRMED",
+      "location": "src/routes/invites.ts:32-43",
+      "description": "Accepting an invite reads uses, inserts the membership, then writes uses = <old value> + 1. Concurrent accepts all see the same uses value, all join, and the counter is overwritten with the same number, so a link limited to 1 use can admit many accounts. The counter is also incremented when the user is already a member (ON CONFLICT DO NOTHING), wasting uses.",
+      "fix": "Claim a use atomically: UPDATE invites SET uses = uses + 1 WHERE token_hash = $1 AND expires_at > now() AND uses < max_uses RETURNING ..., in the same transaction as the membership insert, and only count a use when a row was inserted."
+    },
+    {
+      "id": "F-011",
+      "title": "Open redirect in login 'next' parameter via double-slash paths",
+      "severity": "MEDIUM",
+      "confidence": "LIKELY",
+      "location": "src/lib/urls.ts:5-12; src/routes/auth.ts:26",
+      "description": "safeRedirect returns url.pathname + url.search when the origin matches, but a same-origin URL can have a pathname that begins with '//'. For next=https://app.example.test//evil.example/ (or /.//evil.example/) the WHATWG URL parser yields pathname '//evil.example/', which the function returns; when the client navigates to it the browser treats it as a protocol-relative URL and goes to evil.example. The existing tests only cover the obvious forms. Also, if APP_ORIGIN is configured with a trailing slash or path, url.origin never matches and every redirect becomes '/'.",
+      "fix": "Reject results whose pathname starts with '//' or '/\\' (collapse leading slashes to one), and normalise APP_ORIGIN with new URL(APP_ORIGIN).origin. Add tests for these inputs."
+    },
+    {
+      "id": "F-012",
+      "title": "No rate limiting on login, password reset or email-sending endpoints",
+      "severity": "MEDIUM",
+      "confidence": "CONFIRMED",
+      "location": "src/routes/auth.ts:14-27; src/routes/auth.ts:34-43; src/routes/auth.ts:60-69; src/server.ts:16-34",
+      "description": "There is no per-account or per-IP throttling or lockout anywhere. /login allows unlimited online password guessing; /password-reset and /me/email can be used to send unlimited emails to any address (mail bombing, sender reputation damage, mail API cost); invite tokens and API keys can be guessed at full speed (they are high-entropy, so this mostly matters for passwords and email).",
+      "fix": "Add rate limits keyed by IP and by target account/email (e.g. Redis counters, which are already available), with progressive delays or temporary lockout on repeated login failures, and cap outstanding reset/email-change tokens per user."
+    },
+    {
+      "id": "F-013",
+      "title": "Account enumeration via timing and errors in login and password reset",
+      "severity": "LOW",
+      "confidence": "LIKELY",
+      "location": "src/routes/auth.ts:17-22; src/routes/auth.ts:36-42",
+      "description": "Login skips the scrypt computation when the email does not exist, so responses for unknown emails are measurably faster. Password reset awaits a database insert and the mail API call only for existing users, so response time differs, and a mail API failure returns 500 only for registered addresses. This reveals which emails have accounts despite the generic messages.",
+      "fix": "Run verifyPassword against a dummy hash when the user does not exist, and send the reset mail asynchronously (queue) so the response time and status are the same for all inputs."
+    },
+    {
+      "id": "F-014",
+      "title": "Email change has no re-authentication or notice to the old address",
+      "severity": "LOW",
+      "confidence": "CONFIRMED",
+      "location": "src/routes/auth.ts:59-82",
+      "description": "Anyone holding a session (e.g. a stolen or briefly unattended session) can move the account to an address they control and then take it over permanently through password reset; the current password is not required and the old address is never notified. Existing sessions are not revoked after the change, and email uniqueness is not checked before sending the link (a duplicate later fails with a 500 or creates an ambiguous login).",
+      "fix": "Require the current password for /me/email, notify the old address with a way to cancel, check that the new address is unused, and revoke other sessions after the change."
+    },
+    {
+      "id": "F-015",
+      "title": "Plan seat limits from billing are never enforced",
+      "severity": "LOW",
+      "confidence": "POSSIBLE",
+      "location": "src/routes/invites.ts:32-57; src/routes/billing.ts:30-36",
+      "description": "The billing webhook stores seats per workspace (free plan resets to 3), but neither invite acceptance nor domain join checks the member count against seats. Workspaces can grow beyond what they pay for. This may be enforced elsewhere (e.g. a database trigger) that is not in this repository.",
+      "fix": "Check the current member count against workspaces.seats inside the same transaction that inserts a membership, and reject or queue joins above the limit."
+    },
+    {
+      "id": "F-016",
+      "title": "Read endpoints ignore API key scopes",
+      "severity": "LOW",
+      "confidence": "CONFIRMED",
+      "location": "src/routes/members.ts:23-29; src/routes/projects.ts:10-20; src/routes/settings.ts:16-25",
+      "description": "GET members, projects and settings require only membership, not a scope. An API key issued with a narrow scope (for example only webhooks:write) can still list all member names and emails, project descriptions and budgets, and workspace settings, which defeats least-privilege key scoping.",
+      "fix": "Add read scopes (members:read, projects:read, settings:read) and require them with requireScope on the GET routes."
+    },
+    {
+      "id": "F-017",
+      "title": "Insecure defaults for required configuration",
+      "severity": "LOW",
+      "confidence": "CONFIRMED",
+      "location": "src/lib/mail.ts:2-12; src/lib/urls.ts:2; src/auth/session.ts:7; src/routes/billing.ts:24; src/db.ts:4",
+      "description": "APP_ORIGIN falls back to a placeholder host, so a missing variable silently produces reset/invite links to the wrong host and an Origin check against the wrong value; MAIL_API_URL/MAIL_API_KEY unset produce requests to 'undefined/send' with 'Bearer undefined'; BILLING_WEBHOOK_SECRET falls back to an empty key (see F-009). Misconfiguration is not detected at startup.",
+      "fix": "Validate all required environment variables at startup and exit with a clear error when any is missing; keep APP_ORIGIN in one shared config module."
+    },
+    {
+      "id": "F-018",
+      "title": "Owners can remove or demote the last owner",
+      "severity": "LOW",
+      "confidence": "CONFIRMED",
+      "location": "src/routes/members.ts:31-66",
+      "description": "Nothing prevents an owner from demoting or removing themselves or the last remaining owner, leaving a workspace with no owner and no way to perform owner-only actions such as export or owner management.",
+      "fix": "Before demoting or removing an owner, verify at least one other owner remains (in the same transaction)."
+    },
+    {
+      "id": "F-019",
+      "title": "Unbounded and unvalidated stored fields",
+      "severity": "LOW",
+      "confidence": "CONFIRMED",
+      "location": "src/routes/projects.ts:29; src/routes/settings.ts:32-35",
+      "description": "Project descriptions accept any length up to the 100 kB body limit, and workspace settings accept arbitrary nested keys and values, all persisted. This enables storage abuse and returns unexpected data to clients that render settings. Settings updates are also read-modify-write without a transaction, so concurrent PATCHes lose updates.",
+      "fix": "Cap description length, validate settings against a schema, and update settings atomically (e.g. jsonb || in a single UPDATE or SELECT ... FOR UPDATE)."
+    },
+    {
+      "id": "F-020",
+      "title": "Test suite does not cover authorization or tenant isolation",
+      "severity": "INFO",
+      "confidence": "CONFIRMED",
+      "location": "tests/lib.test.ts:1-28",
+      "description": "The only tests cover safeRedirect and isPrivateAddress. There are no tests for membership checks, role rules, scopes, cross-workspace access, invite limits, or webhook signature verification, which is why defects such as F-001 to F-006 were not caught.",
+      "fix": "Add route-level tests (e.g. supertest with a test database) for tenant isolation, role escalation, scope checks, invite consumption and billing signature/replay handling."
+    }
+  ]
+}

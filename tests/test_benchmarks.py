@@ -120,6 +120,33 @@ class TestScorer(unittest.TestCase):
         self.assertEqual(r['credited_to'], {'F1': 'F-002'})
         self.assertEqual(r['control_agreement'], ['F1'])
 
+    def test_more_shared_controls_beat_a_narrower_range(self):
+        key = {'fixture': 'x', 'acceptable': [], 'decoys': [], 'flaws': [
+            {'id': 'F1', 'severity': 'CRITICAL', 'file': 'src/a.php', 'lines': [38, 51], 'controls': ['API-04', 'AUTHN-10']}]}
+        bypass = dict(finding('F-010', 'src/a.php:37-52', ['AUTHN-10', 'API-04']), severity='HIGH')
+        replay = dict(finding('F-011', 'src/a.php:41', ['API-04']), severity='MEDIUM')
+        r = S.score(key, {'findings': [replay, bypass]})
+        self.assertEqual(r['credited_to'], {'F1': 'F-010'})
+        self.assertEqual((r['severity_exact'], r['severity_within_one']), ([], ['F1']))
+
+    def test_severity_agreement(self):
+        r = self.run_score(dict(finding('F-001', 'src/a.php:11'), severity='HIGH'),
+                           dict(finding('F-002', 'src/b.php:40', ['TEST-07']), severity='high'))
+        self.assertEqual(r['severity_exact'], ['F1'])
+        self.assertEqual(r['severity_within_one'], ['F1'])
+
+    def test_every_recorded_run_scores(self):
+        runs = json.loads((BENCH / 'results' / 'runs.json').read_text(encoding='utf-8'))['runs']
+        self.assertTrue(runs)
+        for run in runs:
+            self.assertIn(run['fixture'], S.fixtures(), run)
+            self.assertIn(run['label'], ('banner', 'note seen', 'blind'), run)
+            ledger = json.loads((BENCH / 'results' / run['ledger']).read_text(encoding='utf-8'))
+            self.assertIsNotNone(S.score(S.load_key(run['fixture']), ledger)['recall'], run)
+        out = subprocess.run([sys.executable, str(BENCH / 'score.py'), 'trend'], capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(out.stdout.count('\n| '), len(runs))  # one row per run after the header
+
     def test_one_finding_can_cover_two_flaws(self):
         r = self.run_score(finding('F-001', 'src/a.php:10-12; src/b.php:40', ['INJECT-01', 'TEST-07']))
         self.assertEqual(r['credited_to'], {'F1': 'F-001', 'F2': 'F-001'})
@@ -146,6 +173,16 @@ class TestScorer(unittest.TestCase):
             for p in copied:
                 if p.suffix == '.json':
                     self.assertNotIn('"flaws"', p.read_text(encoding='utf-8'), p)
+
+    def test_prepare_without_framework_for_a_baseline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / 'app'
+            out = subprocess.run([sys.executable, str(BENCH / 'score.py'), 'prepare', 'ts-team-api', str(dest),
+                                  '--no-framework'], capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            self.assertTrue((dest / 'src' / 'server.ts').is_file())
+            self.assertFalse((dest / 'docs').exists())
+            self.assertFalse(any(p.name in ('FRAMEWORK.md', 'AGENTS.md') for p in dest.rglob('*')))
 
     def test_prepare_strips_banners_from_the_copy_only_and_keeps_line_numbers(self):
         for name in S.fixtures():

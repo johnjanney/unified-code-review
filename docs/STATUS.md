@@ -38,7 +38,7 @@ Last updated: 2026-12-09 · Current version: v3.1.3 (annotated tag on `main`) ·
 1. **macOS check:** run the tools, hunts, and install on a Mac ([A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
 2. **Interactive kit checks:** the owner opens `/permissions` and `/sandbox` in Claude Code, types `/ucr-review`, and runs an interactive `codex --profile ucr-review` session, on WSL and macOS. The headless WSL runs are done ([A-017](ASSUMPTIONS.md#a-017), [D-049](DECISIONS.md#d-049)).
 3. **Python pack calibration:** the LLM and Rust/Tauri packs were run on owner-designated repositories and fixed. The Python pack waits for the owner to name a Python repository ([A-016](ASSUMPTIONS.md#a-016)).
-4. **Make the benchmark discriminate:** the larger fixtures were still found 9 of 9, blind. Options include several runs per release, tracking precision and key errors over time, or real-world-sized fixtures ([A-019](ASSUMPTIONS.md#a-019)).
+4. **Make the benchmark discriminate:** the scorer now records cost and severity, and `score.py trend` compares runs. The same model without the framework also found 9 of 9 on both larger fixtures, at about half the cost, so recall on these fixtures measures the model. What to test next waits on the owner ([Q-15](OPENQUESTIONS.md#q-15)).
 5. **First real use of Tier 2 tools and the performance profile:** none has run on real code. osv-scanner, semgrep, bandit, pip-audit, and WPScan are not installed here; gitleaks 8.30.1 ran on a throwaway repository.
 
 ## Blocked

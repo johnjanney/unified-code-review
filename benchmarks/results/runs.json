@@ -1,0 +1,115 @@
+{
+  "$comment": "Every recorded benchmark run, for score.py trend. tokens and minutes are the reviewing agent's own usage. framework 'none' marks a baseline run without the framework (D-050).",
+  "runs": [
+    {
+      "id": "3.1.0-small",
+      "fixture": "wp-event-rsvp",
+      "ledger": "v3.1.0/wp-event-rsvp.json",
+      "framework": "3.1.0",
+      "label": "banner",
+      "date": "2026-12-09",
+      "model": "Claude Opus 5.5",
+      "tokens": 109855,
+      "minutes": 4.3
+    },
+    {
+      "id": "3.1.0-small",
+      "fixture": "js-shop-giftwrap",
+      "ledger": "v3.1.0/js-shop-giftwrap.json",
+      "framework": "3.1.0",
+      "label": "banner",
+      "date": "2026-12-09",
+      "model": "Claude Opus 5.5",
+      "tokens": 129591,
+      "minutes": 5.9
+    },
+    {
+      "id": "3.1.0-small",
+      "fixture": "py-notes-api",
+      "ledger": "v3.1.0/py-notes-api.json",
+      "framework": "3.1.0",
+      "label": "banner",
+      "date": "2026-12-09",
+      "model": "Claude Opus 5.5",
+      "tokens": 115852,
+      "minutes": 5.4
+    },
+    {
+      "id": "3.1.0-small",
+      "fixture": "llm-support-bot",
+      "ledger": "v3.1.0/llm-support-bot.json",
+      "framework": "3.1.0",
+      "label": "banner",
+      "date": "2026-12-09",
+      "model": "Claude Opus 5.5",
+      "tokens": 123240,
+      "minutes": 9.0
+    },
+    {
+      "id": "3.1.0-hard",
+      "fixture": "wp-store-credit",
+      "ledger": "v3.1.0-hard/wp-store-credit-label-visible.json",
+      "framework": "3.1.0",
+      "label": "note seen",
+      "date": "2026-12-09",
+      "model": "Claude Opus 5.5",
+      "tokens": 151469,
+      "minutes": 7.9
+    },
+    {
+      "id": "3.1.0-hard",
+      "fixture": "ts-team-api",
+      "ledger": "v3.1.0-hard/ts-team-api-label-visible.json",
+      "framework": "3.1.0",
+      "label": "note seen",
+      "date": "2026-12-09",
+      "model": "Claude Opus 5.5",
+      "tokens": 137943,
+      "minutes": 6.5
+    },
+    {
+      "id": "3.1.0-hard",
+      "fixture": "wp-store-credit",
+      "ledger": "v3.1.0-hard/wp-store-credit.json",
+      "framework": "3.1.0",
+      "label": "blind",
+      "date": "2026-12-09",
+      "model": "Claude Opus 5.5",
+      "tokens": 162806,
+      "minutes": 8.9
+    },
+    {
+      "id": "3.1.0-hard",
+      "fixture": "ts-team-api",
+      "ledger": "v3.1.0-hard/ts-team-api.json",
+      "framework": "3.1.0",
+      "label": "blind",
+      "date": "2026-12-09",
+      "model": "Claude Opus 5.5",
+      "tokens": 163750,
+      "minutes": 9.2
+    },
+    {
+      "id": "baseline-3.1.3",
+      "fixture": "wp-store-credit",
+      "ledger": "baseline-3.1.3/wp-store-credit.json",
+      "framework": "none",
+      "label": "blind",
+      "date": "2026-12-09",
+      "model": "Claude Opus 5.5",
+      "tokens": 77021,
+      "minutes": 2.9
+    },
+    {
+      "id": "baseline-3.1.3",
+      "fixture": "ts-team-api",
+      "ledger": "baseline-3.1.3/ts-team-api.json",
+      "framework": "none",
+      "label": "blind",
+      "date": "2026-12-09",
+      "model": "Claude Opus 5.5",
+      "tokens": 72367,
+      "minutes": 2.4
+    }
+  ]
+}

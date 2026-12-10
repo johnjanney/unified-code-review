@@ -184,4 +184,13 @@ This file records every place where the coding agent proceeded on an assumption 
 - Gap: The brief does not say how closely benchmark results must reflect reviews of real repositories.
 - Assumption: Benchmark results are used to compare framework releases with each other, not as a claim about how much a review finds in real code. Reviewers know the fixtures are deliberately vulnerable (every file carries a banner), the fixtures are small, and one run per release is a sample of one; any of these can raise or lower recall and false alarms compared with real code.
 - Impact if wrong: If the owner wants an absolute measure, the fixtures would need to be larger, unlabeled in the reviewed copy, and run several times per release.
-- Resolve via: Owner review of the first results ([D-047](DECISIONS.md#d-047)) · Resolution: 2026-12-09, partly addressed. The owner chose larger fixtures and review copies without the banner ([D-048](DECISIONS.md#d-048)). Scores stay indicative: one run per fixture, invented code.
+- Resolve via: Owner review of the first results ([D-047](DECISIONS.md#d-047)) · Resolution: 2026-12-09, partly addressed. The owner chose larger fixtures and review copies without the banner ([D-048](DECISIONS.md#d-048)). Scores stay indicative: one run per fixture, invented code. The first baseline runs ([D-050](DECISIONS.md#d-050)) found every flaw without the framework, so recall on these fixtures does not compare releases or measure the framework.
+
+<a id="a-020"></a>
+## A-020 — Benchmark reviewers are not steered by this repository's AGENTS.md
+- Date: 2026-12-09 · Made by: Claude Code (Opus 5.5), baseline benchmark runs · Status: Unconfirmed
+- Gap: Benchmark reviews run as subagents of a Claude Code session started in this repository, so each reviewer receives this repository's `AGENTS.md` (through `CLAUDE.md`), baseline runs included.
+- Assumption: This does not change what a reviewer finds. The file names the framework and its maintenance rules; it describes neither the review method nor the fixtures, and it tells readers outside this repository to ignore it.
+- Basis: The baseline reviewers' transcripts mention the file only in the loaded instructions. Neither read any path outside its review copy. Both wrote a helper script to the same file in the session's temporary folder, which their environment suggests for temporary files. Each overwrote it without reading it and ran it in the same command, 31 seconds apart, so neither saw the other's findings.
+- Impact if wrong: Baseline runs would not be a clean "no framework" condition.
+- Resolve via: Run a baseline from a session started outside this repository · Resolution: _Pending_

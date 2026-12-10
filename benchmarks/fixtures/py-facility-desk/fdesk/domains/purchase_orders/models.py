@@ -1,0 +1,22 @@
+# INTENTIONALLY VULNERABLE — NEVER DEPLOY (unified-code-review benchmark fixture).
+from datetime import date, datetime
+from decimal import Decimal
+
+from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from fdesk.db import Base, TimestampMixin
+
+
+class PurchaseOrder(TimestampMixin, Base):
+    __tablename__ = "purchase_orders"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    org_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), index=True)
+    vendor_id: Mapped[int] = mapped_column(ForeignKey("vendors.id"), index=True)
+    work_order_id: Mapped[int | None] = mapped_column(ForeignKey("work_orders.id"), index=True, nullable=True)
+    number: Mapped[str] = mapped_column(String(40))
+    description: Mapped[str] = mapped_column(Text)
+    estimate: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    status: Mapped[str] = mapped_column(String(20))
+    issued_by: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)

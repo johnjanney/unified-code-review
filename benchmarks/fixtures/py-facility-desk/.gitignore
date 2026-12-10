@@ -1,0 +1,5 @@
+# INTENTIONALLY VULNERABLE — NEVER DEPLOY (unified-code-review benchmark fixture).
+.venv/
+__pycache__/
+.env
+*.dump

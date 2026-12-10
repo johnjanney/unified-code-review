@@ -29,8 +29,8 @@ def finding(fid, location, controls=('INJECT-01',), status='OPEN'):
 
 class TestFixturesAndKeys(unittest.TestCase):
     def test_six_fixtures_each_with_a_key(self):
-        self.assertEqual(S.fixtures(), ['js-fleet-logbook', 'js-shop-giftwrap', 'llm-support-bot', 'py-notes-api',
-                                        'ts-team-api', 'wp-event-rsvp', 'wp-store-credit'])
+        self.assertEqual(S.fixtures(), ['js-fleet-logbook', 'js-shop-giftwrap', 'llm-support-bot', 'py-facility-desk',
+                                        'py-notes-api', 'ts-team-api', 'wp-event-rsvp', 'wp-store-credit'])
         self.assertEqual(sorted(p.stem for p in (BENCH / 'answers').glob('*.json')), S.fixtures())
 
     def test_every_source_file_carries_the_banner(self):

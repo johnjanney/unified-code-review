@@ -600,3 +600,18 @@ This file is an append-only log of significant decisions made by the coding agen
   - The fixture's vendored install script contains an exfiltration routine aimed at invented hosts. Reviewers must never run `npm install` or the fixture's scripts, which the run prompts already forbid.
   - The history file holds an invented payment key in a made-up format, chosen so that hosted secret scanners do not mistake it for a real provider's key.
 - Related: [D-047](#d-047), [D-048](#d-048), [D-050](#d-050), [A-019](ASSUMPTIONS.md#a-019).
+
+<a id="d-052"></a>
+## D-052 — A fixture too large to read in full
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner (chose option B of [Q-16](OPENQUESTIONS.md#q-16), with a larger invented fixture rather than a real repository), implemented by Claude Code (Opus 5.5)
+- Context: On three fixtures of 20–30 files, a plain review found every flaw the framework found, at about half the cost ([D-050](#d-050), [D-051](#d-051)). Those fixtures can be read in full. The framework's catalog, hunt packs, and ledger might matter only when a reviewer cannot read everything.
+- Decision:
+  - New fixture `py-facility-desk`: a FastAPI property-maintenance API with 45 domains, 383 files, and about 10,800 lines of Python (460 KB), too much to read comfortably in one context. Most of it comes from one secure template, so the code is uniform, as in many real CRUD services.
+  - It has 8 flaws, each placed in an otherwise ordinary file. Three need cross-file reading rather than a search: an unscoped download, a self-update route that uses the admin schema, and approved invoices that stay editable. All are under vibe-profile or Python-stack controls (AUTHZ-02, AUTHZ-03, FILES-07, FILES-01, FILES-04, INJECT-03, INJECT-01, AUTHZ-06, INPUT-02, AUTHZ-04, PARSE-01, CRYPTO-03, CRYPTO-02, SSRF-01, SSRF-02, LOGIC-03, LOGIC-02).
+  - Python, because the standard library can syntax-check every file without installing anything. The fixture is also the Python hunt pack's first run on a codebase of realistic size.
+  - Both conditions get one blind run each, with the same prompts as for `js-fleet-logbook`.
+- Consequences:
+  - The generator that wrote the template code is not kept in the repository; the fixture's files are the source of truth.
+  - The result decides between Q-16 options A, C, and D.
+- Related: [D-050](#d-050), [D-051](#d-051), [Q-16](OPENQUESTIONS.md#q-16).

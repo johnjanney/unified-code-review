@@ -132,6 +132,28 @@
       "model": "Claude Opus 5.5",
       "tokens": 69789,
       "minutes": 1.7
+    },
+    {
+      "id": "haystack-3.1.5",
+      "fixture": "py-facility-desk",
+      "ledger": "haystack-3.1.5/py-facility-desk.json",
+      "framework": "3.1.5",
+      "label": "blind",
+      "date": "2026-12-09",
+      "model": "Claude Opus 5.5",
+      "tokens": 215514,
+      "minutes": 6.8
+    },
+    {
+      "id": "haystack-3.1.5",
+      "fixture": "py-facility-desk",
+      "ledger": "haystack-3.1.5/py-facility-desk-baseline.json",
+      "framework": "none",
+      "label": "blind",
+      "date": "2026-12-09",
+      "model": "Claude Opus 5.5",
+      "tokens": 155240,
+      "minutes": 3.9
     }
   ]
 }

@@ -19,6 +19,7 @@ how much noise it reports (false alarms, decoy hits), so releases can be compare
 | `wp-store-credit` | `--stack wordpress` | 9 | 14 | 4 |
 | `ts-team-api` | `--stack js-ts` | 9 | 13 | 3 |
 | `js-fleet-logbook` | `--stack js-ts` | 11 | 8 | 5 |
+| `py-facility-desk` | `--stack python` | 8 | 6 | 5 |
 
 `python3 benchmarks/score.py list` prints the current counts. The first four fixtures are
 small. `wp-store-credit` (a WooCommerce extension) and `ts-team-api` (a multi-tenant
@@ -31,6 +32,10 @@ build, the Dockerfile, a vendored package's install script, a typosquatted depen
 the lockfile, the logs, production configuration, a test that always passes, and the CI
 workflow. Two of the 11 (the lockfile and the CI workflow) fall under controls outside the
 vibe profile, and the scorer reports them separately.
+
+`py-facility-desk` (a FastAPI service with 45 domains, 383 files, and about 10,800 lines)
+is too large to read in full (D-052). Its 8 flaws sit in otherwise ordinary files among
+uniform template code, and three of them need reading across files rather than a search.
 
 A fixture with a `FIXTURE.history.json` file beside it has that git history replayed by
 `prepare` before its own files are committed, so the copy has realistic commits. A key
@@ -82,7 +87,8 @@ key drifts from its fixture.
 Results so far: [results/v3.1.0.md](results/v3.1.0.md) and, for the two larger
 fixtures, [results/v3.1.0-hard.md](results/v3.1.0-hard.md); the same fixtures reviewed without the
 framework, [results/baseline-3.1.3.md](results/baseline-3.1.3.md); and the fixture built around what a
-plain review tends to skip, [results/skipped-3.1.4.md](results/skipped-3.1.4.md).
+plain review tends to skip, [results/skipped-3.1.4.md](results/skipped-3.1.4.md); and the fixture too large to read
+in full, [results/haystack-3.1.5.md](results/haystack-3.1.5.md).
 
 ## Baseline runs without the framework
 

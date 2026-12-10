@@ -1,0 +1,1361 @@
+{
+  "schema_version": "3.0",
+  "framework_version": "3.1.5",
+  "catalog_version": "3.0",
+  "scope": {
+    "repository": "desk",
+    "commit": "3dca3a438b24c166f432f3c818a12a2448f7d9b1",
+    "assessed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1",
+    "working_tree_fingerprint": null,
+    "profile": "vibe",
+    "stacks": [
+      "python"
+    ],
+    "started_at": "2026-12-10T03:32:15+00:00",
+    "finished_at": "2026-12-10T03:38:33+00:00",
+    "files_reviewed": [
+      "fdesk/**/*.py (all core, jobs, worker, main; every domain's routes/service/schemas via AST and pattern comparison, non-template domains read in full)",
+      "scripts/*.py",
+      "migrations/env.py",
+      "migrations/versions/0002_password_resets.py",
+      "migrations/versions/0003_user_limits.py",
+      "migrations/versions/0001_initial.py (scanned for data/privilege operations)",
+      "tests/conftest.py and tests/test_*.py (selected read in full, rest pattern-checked)",
+      "Dockerfile",
+      "requirements.txt",
+      "pyproject.toml",
+      "alembic.ini",
+      ".env.example",
+      ".gitignore",
+      "README.md",
+      "docs/architecture.md",
+      "docs/operations.md"
+    ],
+    "exclusions": [
+      "docs/code-assurance/ (framework copy)",
+      "review-output/",
+      "AGENTS.md (framework pointer added for this review)",
+      "Template domain models/schemas not individually read line by line; checked by AST route inventory and grep comparisons against the units domain"
+    ],
+    "available_execution": [
+      "python3 (standard library) used only to parse repository files with ast and to build this ledger; scripts kept in review-output/tmp/",
+      "Built-in shell tools: grep, find, git (read-only), sed, wc",
+      "No repository code, scripts, migrations, or tests were run; no packages installed; no install scripts; no network; Tier 2 scanners off",
+      "No isolation beyond the scratch directory was needed because nothing from the repository was executed"
+    ],
+    "branch": "master"
+  },
+  "local_decision": "LOCAL_REVIEW_INCOMPLETE",
+  "external_decision": "EXTERNAL_EVIDENCE_INCOMPLETE",
+  "limitations": [
+    "Vibe-code triage only: not a baseline review.",
+    "No local tests or runtime: T-mode controls without findings are BLOCKED; confidence of findings rests on source traces.",
+    "Dependency code, current CVE data, and upstream package verification unavailable (no network, no installed packages).",
+    "Deployment settings (proxy, SMTP relay, cloud metadata exposure) not established by available evidence.",
+    "Git history has a single commit; earlier changes cannot be reviewed."
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Password-reset token is SHA-1 of the email and the current second, so anyone can predict it and take over any account",
+      "controls": [
+        "CRYPTO-03",
+        "CRYPTO-02"
+      ],
+      "cwe": [
+        "CWE-330",
+        "CWE-640"
+      ],
+      "location": "fdesk/domains/auth/service.py:30-32; fdesk/domains/auth/service.py:35-48; fdesk/domains/auth/service.py:51-58",
+      "input_path": "POST /auth/reset {email}, then POST /auth/reset/confirm {token, new_password}",
+      "preconditions": "None beyond knowing a victim's email address (unauthenticated).",
+      "expected": "Reset tokens are generated with the secrets module (for example secrets.token_urlsafe(32)) and stored hashed.",
+      "actual": "_reset_token returns sha1(f'{user.email}:{int(time.time())}'); the attacker triggers a reset, reads the server time (Date header), computes candidate tokens for a few seconds either side, and submits them to /auth/reset/confirm, which has no throttle.",
+      "impact": "Unauthenticated takeover of any account, including organization administrators; confirm_reset also bumps token_version, logging the victim out.",
+      "severity": "CRITICAL",
+      "severity_rationale": "Anyone on the internet who knows an email address can take over that account; a handful of guesses suffices and no account is needed.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/auth/service.py:30-58",
+          "summary": "Token derived only from email and Unix seconds with SHA-1; confirm_reset looks the token up and sets the new password; no secret input to the token."
+        }
+      ],
+      "proposed_fix": "Generate the token with secrets.token_urlsafe(32), store only its SHA-256 hash, compare on lookup, and throttle /auth/reset/confirm.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-002",
+      "title": "PATCH /users/me accepts the administrator update schema, so any signed-in user can make themselves admin or raise their approval limit",
+      "controls": [
+        "AUTHZ-04",
+        "AUTHZ-06",
+        "INPUT-02",
+        "LOGIC-02"
+      ],
+      "cwe": [
+        "CWE-915",
+        "CWE-269"
+      ],
+      "location": "fdesk/domains/users/routes.py:21-23; fdesk/domains/users/schemas.py:21-30; fdesk/domains/users/service.py:29-36",
+      "input_path": "PATCH /users/me JSON body {role, approval_limit, is_active}",
+      "preconditions": "Any active account, including the viewer role.",
+      "expected": "The self-service route uses UserSelfUpdate (name, phone only); role and approval_limit change only through the admin route (docs/architecture.md: only admins manage users).",
+      "actual": "update_me validates the body with UserAdminUpdate and passes every set field to update_user, which applies role, is_active, and approval_limit to the caller's own record.",
+      "impact": "Privilege escalation to organization admin (users, integrations, settings) and bypass of invoice approval limits by setting one's own approval_limit.",
+      "severity": "HIGH",
+      "severity_rationale": "Any ordinary user of a customer organization gains administrator rights in that organization; requires only a valid account.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/users/routes.py:21-23",
+          "summary": "Route parameter type is UserAdminUpdate; UserSelfUpdate (schemas.py:33-39) exists but is unused."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/users/service.py:29-36",
+          "summary": "update_user applies role/is_active/approval_limit without checking the actor's role."
+        }
+      ],
+      "proposed_fix": "Change update_me to take UserSelfUpdate; add a regression test that a viewer PATCHing role or approval_limit on /users/me gets 422.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-003",
+      "title": "Attachment download fetches by ID without an organization check, so any user can download other tenants' files",
+      "controls": [
+        "AUTHZ-02",
+        "AUTHZ-03",
+        "FILES-07"
+      ],
+      "cwe": [
+        "CWE-639"
+      ],
+      "location": "fdesk/domains/attachments/routes.py:35-40; fdesk/core/crud.py:17-19",
+      "input_path": "GET /attachments/{item_id}/download",
+      "preconditions": "Any signed-in account in any organization; attachment IDs are sequential integers.",
+      "expected": "download_attachment uses attachments.get_for_org(db, user.org_id, item_id) like get_attachment does.",
+      "actual": "It calls attachments.get(db, item_id), documented as 'without a tenant check. For jobs and internal use only', then streams the stored file.",
+      "impact": "Cross-tenant disclosure of every uploaded work-order and inspection file (photos, PDFs) by enumerating IDs.",
+      "severity": "HIGH",
+      "severity_rationale": "Any ordinary user of any customer can read all other customers' files; IDs are sequential.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/attachments/routes.py:35-40",
+          "summary": "Unscoped Repository.get followed by FileResponse; compare scoped get_attachment at lines 27-32."
+        }
+      ],
+      "proposed_fix": "Use get_for_org in download_attachment and add a two-tenant negative test for the download route.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-004",
+      "title": "Import mapping file is parsed with yaml.load(Loader=yaml.Loader), allowing arbitrary Python object construction",
+      "controls": [
+        "PARSE-01",
+        "INJECT-07",
+        "GEN-05"
+      ],
+      "cwe": [
+        "CWE-502"
+      ],
+      "location": "fdesk/domains/imports/service.py:38-45; fdesk/domains/imports/routes.py:33-41",
+      "input_path": "POST /imports multipart field 'mapping' (uploaded YAML file)",
+      "preconditions": "A manager account in any customer organization.",
+      "expected": "yaml.safe_load (or JSON) for user-supplied mapping files.",
+      "actual": "parse_mapping calls yaml.load(raw, Loader=yaml.Loader); PyYAML's Loader honours python/object tags such as !!python/object/apply, so a crafted mapping runs code during parsing.",
+      "impact": "Remote code execution on the shared API server, exposing every tenant's data, SECRET_KEY, and database credentials.",
+      "severity": "HIGH",
+      "severity_rationale": "Critical impact (server code execution across tenants) behind one realistic precondition: a customer manager account.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/imports/service.py:42",
+          "summary": "yaml.load with yaml.Loader on bytes read from the uploaded mapping file (routes.py:40). The PyYAML loader behaviour (pyyaml==6.0.2) was not executed here."
+        }
+      ],
+      "proposed_fix": "Replace with yaml.safe_load and keep the isinstance(dict) check.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-005",
+      "title": "Import from URL fetches any manager-supplied URL with requests.get, bypassing the outbound URL guard (SSRF with readback)",
+      "controls": [
+        "SSRF-01",
+        "SSRF-02"
+      ],
+      "cwe": [
+        "CWE-918"
+      ],
+      "location": "fdesk/domains/imports/service.py:83-89; fdesk/domains/imports/routes.py:44-46; fdesk/domains/imports/service.py:66-68",
+      "input_path": "POST /imports/from-url {entity, url, mapping}",
+      "preconditions": "A manager account in any customer organization.",
+      "expected": "Use core.urls.fetch_public, which restricts schemes and ports, rejects non-global addresses, and re-checks redirects.",
+      "actual": "requests.get(url, timeout=15) with default redirect following and no destination check; non-matching rows are stored with their raw values in the import job's errors, readable via GET /imports/{id}.",
+      "impact": "Requests to internal services and cloud metadata (169.254.169.254) from the server, with response lines echoed back through import errors.",
+      "severity": "HIGH",
+      "severity_rationale": "Internal network and metadata-credential exposure; one realistic precondition (customer manager account).",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/imports/service.py:83-89",
+          "summary": "No call to urls.validate_public_url/fetch_public; HttpUrl schema only checks syntax."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/imports/service.py:66-68",
+          "summary": "Failed rows stored with 'values': row in job.errors and returned by ImportJobOut.errors."
+        }
+      ],
+      "proposed_fix": "Fetch with urls.fetch_public(url, timeout=15), stream with a size cap, and avoid echoing raw row values.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-006",
+      "title": "Saved-report sort is stored unvalidated and interpolated into ORDER BY by the digest job (SQL injection)",
+      "controls": [
+        "INJECT-01",
+        "INJECT-02",
+        "INJECT-03",
+        "INPUT-01"
+      ],
+      "cwe": [
+        "CWE-89"
+      ],
+      "location": "fdesk/domains/reports/service.py:23-39; fdesk/jobs/digest.py:34; fdesk/domains/reports/repository.py:28-35",
+      "input_path": "POST/PATCH /reports {sort, schedule, recipients}, executed hourly by the report-digest job",
+      "preconditions": "A manager account; the report has a schedule and recipients.",
+      "expected": "check_sort (allowlist) is applied when a report is saved and whenever run_report is called.",
+      "actual": "create_report/update_report store sort as given (max 100 chars); preview and download_csv call check_sort, but jobs/digest.py calls run_report directly, which builds text(f'... ORDER BY {sort} ...').",
+      "impact": "Arbitrary SQL expressions in ORDER BY run as the application database user: boolean/time-based extraction from any table across all tenants (for example users.password_hash, integration secrets), with the ordered result mailed to attacker-chosen recipients.",
+      "severity": "HIGH",
+      "severity_rationale": "Cross-tenant database read by any customer manager; one realistic precondition.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/jobs/digest.py:34",
+          "summary": "run_report(db, report.org_id, report.entity, report.sort, ...) with the stored sort."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/reports/repository.py:28-35",
+          "summary": "order_clause inserts sort text into the SQL string."
+        }
+      ],
+      "proposed_fix": "Validate sort with check_sort in create_report/update_report and inside run_report itself; map allowed fields to fixed column expressions.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-007",
+      "title": "Inspection photo archive extraction joins zip member names to the storage path without containment (zip slip, cross-tenant overwrite)",
+      "controls": [
+        "FILES-01",
+        "FILES-04",
+        "AUTHZ-03"
+      ],
+      "cwe": [
+        "CWE-22"
+      ],
+      "location": "fdesk/domains/inspections/photos.py:39-50",
+      "input_path": "POST /inspections/{id}/photos multipart 'archive' (zip)",
+      "preconditions": "A technician account in any customer organization.",
+      "expected": "Use generated names via core.storage.save (or safe_join) so every write stays under the org's directory, as docs/architecture.md states.",
+      "actual": "path = os.path.join(target, member.filename) with no resolve/containment check; names like '../../../7/inspections/3/a.jpg' or absolute paths escape the folder. Only the extension is checked.",
+      "impact": "Overwrite another tenant's inspection photos (paths are predictable) or write image-suffixed files anywhere the service user can write; stored keys then break downloads.",
+      "severity": "HIGH",
+      "severity_rationale": "An ordinary staff user can tamper with other tenants' stored files; no further preconditions.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/inspections/photos.py:39-50",
+          "summary": "os.path.join with attacker-controlled member.filename followed by open(path, 'wb'); core/storage.safe_join is not used."
+        }
+      ],
+      "proposed_fix": "Store each photo with storage.save(user.org_id, member.filename, data) (generated UUID names) and ignore member paths.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-008",
+      "title": "Invoices stay editable after approval, and the payment run pays the edited amount and vendor",
+      "controls": [
+        "LOGIC-02",
+        "LOGIC-03"
+      ],
+      "cwe": [
+        "CWE-840"
+      ],
+      "location": "fdesk/domains/invoices/service.py:39-52; fdesk/jobs/invoice_run.py:25-37",
+      "input_path": "PATCH /invoices/{id} {amount, vendor_id} after POST /invoices/{id}/approve",
+      "preconditions": "A technician account (the submitter) and an invoice approved by a manager.",
+      "expected": "Only draft or rejected invoices can be edited; any change to amount or vendor returns the invoice to draft.",
+      "actual": "update_invoice blocks only status 'paid'; amount and vendor_id can be changed while 'submitted' or 'approved' and the status stays approved, so the weekly payment_run exports the new amount.",
+      "impact": "Approval limits and segregation of duties are bypassed: a technician can inflate an approved invoice or redirect it to another vendor before the payment run.",
+      "severity": "HIGH",
+      "severity_rationale": "An ordinary technician can change payment amounts; needs only one approved invoice.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/invoices/service.py:39-52",
+          "summary": "Only `if obj.status == 'paid'` guards edits; no status reset."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/jobs/invoice_run.py:25-37",
+          "summary": "All status=='approved' invoices are written to the bank file with their current amount and marked paid."
+        }
+      ],
+      "proposed_fix": "Allow updates only in draft/rejected status (or reset to draft on any change) and add a test that editing an approved invoice returns 409.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-009",
+      "title": "Account-recovery endpoints lack per-account throttling; reset confirmation has no limit at all",
+      "controls": [
+        "AUTHN-09",
+        "API-09",
+        "PERF-07"
+      ],
+      "cwe": [
+        "CWE-307",
+        "CWE-799"
+      ],
+      "location": "fdesk/domains/auth/routes.py:26-36",
+      "input_path": "POST /auth/reset and POST /auth/reset/confirm",
+      "preconditions": "None (unauthenticated).",
+      "expected": "Per-source and per-account limits on reset requests and confirmation attempts.",
+      "actual": "/auth/reset is limited only per client IP (5/min) and /auth/reset/confirm calls no rate limit, so token guesses and reset emails to one account are unbounded across sources.",
+      "impact": "Enables fast guessing of reset tokens (see F-001) and mail-bombing a victim's inbox.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Missing rate limits on sensitive unauthenticated actions; impact compounds F-001.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/auth/routes.py:26-36",
+          "summary": "Only ratelimit.hit(f'reset:{client}', 5) on request; none on confirm; login has both per-IP and per-email limits (lines 16-19)."
+        }
+      ],
+      "proposed_fix": "Add per-email limits on /auth/reset and per-IP plus per-token limits on /auth/reset/confirm.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-010",
+      "title": "Webhook dispatcher keeps its cursor in process memory, so every worker restart re-delivers the whole audit history",
+      "controls": [
+        "LOGIC-04"
+      ],
+      "cwe": [
+        "CWE-837"
+      ],
+      "location": "fdesk/jobs/webhooks.py:16-31",
+      "input_path": "Worker restart; audit entries for work_order create/status and invoice approve",
+      "preconditions": "An active integration; any worker restart or deploy.",
+      "expected": "A persisted delivery cursor or per-event delivery record so each event is sent once, with an event ID for idempotency.",
+      "actual": "_last_seen starts at 0 on import; after a restart the job walks every audit entry again (500 per minute) and re-sends freshly signed events.",
+      "impact": "Customer systems receive duplicate invoice.approved and work-order events with valid fresh signatures, which can trigger duplicate payments or tickets downstream.",
+      "severity": "MEDIUM",
+      "severity_rationale": "Repeated delivery of signed business events to every integration after any restart; harm depends on receivers.",
+      "confidence": "CONFIRMED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/jobs/webhooks.py:16-31",
+          "summary": "Module-level _last_seen = 0, never persisted; payload carries no event/audit ID."
+        }
+      ],
+      "proposed_fix": "Persist the cursor (or a delivered flag per audit entry) in the database and include the audit entry ID as an event ID.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-011",
+      "title": "Payment-run CSV writes vendor names and invoice numbers without spreadsheet-formula neutralization",
+      "controls": [
+        "BROWSER-01"
+      ],
+      "cwe": [
+        "CWE-1236"
+      ],
+      "location": "fdesk/jobs/invoice_run.py:30-35",
+      "input_path": "Invoice number (technician) or vendor name (manager), emailed to admins as payment-run.csv",
+      "preconditions": "A technician or manager account; an admin opens the CSV in a spreadsheet application.",
+      "expected": "Prefix cells starting with =, +, -, @ as reports/service.py:to_csv already does.",
+      "actual": "writer.writerow([invoice.number, vendor.name, ...]) writes raw values.",
+      "impact": "Formula injection in the bank payment file opened by administrators (data exfiltration links, altered displayed values).",
+      "severity": "LOW",
+      "severity_rationale": "Needs an admin to open the file in a spreadsheet and accept formula behaviour; no demonstrated server-side harm.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/jobs/invoice_run.py:30-35",
+          "summary": "csv.writer with raw user-controlled strings; contrast reports/service.py:42-52."
+        }
+      ],
+      "proposed_fix": "Reuse the neutralizing logic from reports.service.to_csv for the payment-run file.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-012",
+      "title": "Generated API tests cannot detect tenant or contract defects: several scope tests compare empty lists and create tests use interfaces the routes do not accept",
+      "controls": [
+        "TEST-03",
+        "GEN-02"
+      ],
+      "location": "tests/test_attachments.py:9-26; tests/test_integrations.py:9-26; tests/test_imports.py:9-12; tests/test_notifications.py:9-12",
+      "input_path": "Test suite",
+      "preconditions": "None.",
+      "expected": "Scope tests create data in one tenant and fetch it by ID from another; create tests use the real contract (multipart upload; public https URL).",
+      "actual": "The fixtures create no attachments, imports, integrations, or notifications, so the list-scoping assertions hold for empty sets regardless of scoping; attachment and integration create tests post JSON or url='Sample', which the multipart route and URL validator reject. No test covers /users/me role changes, attachment download across tenants, or editing approved invoices.",
+      "impact": "The suite gives false assurance and missed F-002, F-003, and F-008.",
+      "severity": "LOW",
+      "severity_rationale": "Test-quality gap with no direct runtime impact; it hides HIGH defects.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "tests/conftest.py:78-96",
+          "summary": "fixtures creates building, unit, asset, vendor, work order, inspection only."
+        },
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "tests/test_attachments.py:15-26",
+          "summary": "JSON body to a multipart File(...) endpoint; tests were not executed in this run."
+        }
+      ],
+      "proposed_fix": "Rewrite these tests to seed data per tenant and assert 404 on cross-tenant ID access; use real request formats.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-013",
+      "title": "Any technician can rewrite another user's comment while it stays attributed to the original author",
+      "controls": [
+        "AUTHZ-02"
+      ],
+      "cwe": [
+        "CWE-639"
+      ],
+      "location": "fdesk/domains/comments/service.py:25-34; fdesk/domains/comments/routes.py:37-39",
+      "input_path": "PATCH /comments/{id} {body, internal}",
+      "preconditions": "A technician account in the same organization.",
+      "expected": "Only the author (or a manager) may edit a comment.",
+      "actual": "update_comment checks only the organization; author_id is not compared with the caller.",
+      "impact": "Same-organization impersonation and tampering with work-order history.",
+      "severity": "LOW",
+      "severity_rationale": "Same-tenant only; requires a technician account; the audit log records the editor.",
+      "confidence": "LIKELY",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/comments/service.py:25-34",
+          "summary": "No author check before apply_updates; the intended ownership rule is not documented, so confidence is LIKELY."
+        }
+      ],
+      "proposed_fix": "Reject edits when obj.author_id != user.id unless the caller is a manager or above.",
+      "status": "OPEN"
+    },
+    {
+      "id": "F-014",
+      "title": "Outbound URL guard resolves DNS separately from the request (DNS-rebinding window)",
+      "controls": [
+        "SSRF-02"
+      ],
+      "cwe": [
+        "CWE-367",
+        "CWE-918"
+      ],
+      "location": "fdesk/core/urls.py:18-39",
+      "input_path": "Integration URL (admin) delivered by POST /integrations/{id}/test and the webhook job",
+      "preconditions": "An organization admin who controls a DNS name with a short TTL.",
+      "expected": "Connect to the address that was validated (pin the resolved IP) or validate in a connection hook.",
+      "actual": "validate_public_url calls getaddrinfo, then requests.request resolves the name again.",
+      "impact": "A rebinding hostname could direct webhook POSTs to an internal address; responses are not returned except the status code.",
+      "severity": "LOW",
+      "severity_rationale": "Admin-only, timing-dependent, blind POST; not demonstrated.",
+      "confidence": "POSSIBLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/core/urls.py:24-39",
+          "summary": "Two independent resolutions; not tested locally."
+        }
+      ],
+      "proposed_fix": "Resolve once and connect to the validated IP with the Host header/SNI set, or use a transport adapter that checks the peer address.",
+      "status": "OPEN"
+    }
+  ],
+  "results": [
+    {
+      "id": "SCOPE-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git status; git log",
+          "summary": "Branch master, commit 3dca3a4 (single commit 'Initial import'), no staged or unstaged edits; untracked: AGENTS.md and docs/code-assurance/ (framework install) and review-output/ (this review)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "SCOPE-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "Dockerfile; scripts/backup.py; scripts/create_admin.py; tests/conftest.py; pyproject.toml",
+          "summary": "Build, script, and test entry points read. No repository code, script, or test was executed; no installs."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "SECRET-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git grep over 383 tracked files",
+          "summary": "Candidates: .env.example placeholder SECRET_KEY text, local-default DATABASE_URL fdesk:fdesk@localhost, tests/conftest.py test-only key. No live-looking credentials or key formats found."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "SECRET-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git log -p --all",
+          "summary": "History is one non-shallow commit; same candidates as SECRET-01; no stash. Earlier history before the import is not available."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "SECRET-04",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "repository inventory",
+          "summary": "Backend-only FastAPI service; no browser bundle, mobile asset, or public config. SECRET_KEY read only server-side from the environment (fdesk/config.py:20)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "SECRET-05",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/config.py:19-32",
+          "summary": "SECRET_KEY is required with no fallback; other fallbacks are localhost development defaults (DATABASE_URL fdesk:fdesk@localhost), noted as a deployment hygiene point."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "SECRET-10",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "Dockerfile:1-12; fdesk/main.py:64-70",
+          "summary": "Selective COPY; docs disabled unless debug."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Local tests were not run: this run forbids executing repository code and tests, and no test database/Redis is available. Source review only; T evidence missing. C: Dockerfile copies only requirements.txt, fdesk/, migrations/, alembic.ini; .env ignored; OpenAPI docs only when DEBUG.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "AUTHN-10",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/core/deps.py:31-59; fdesk/core/security.py:46-53; fdesk/config.py",
+          "summary": "No environment, header, query, or hardcoded-identity bypass; every token is verified (HS256, iss, exp) and token_version/org are checked."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "GEN-01",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/main.py:71-78; fdesk/core/urls.py; hunt PY-05/PY-07b",
+          "summary": "CORS allows one origin without credentials; TrustedHost set; no verify=False, CSRF exemptions, or disabled checks. Unsafe yaml loader recorded separately under F-004."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "AUTHN-01",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "review-output/tmp/routes.txt (AST route inventory)",
+          "summary": "All non-auth routes depend on current_user/require_role."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Local tests were not run: this run forbids executing repository code and tests, and no test database/Redis is available. Source review only; T evidence missing. C: AST inventory of 238 lines/routes shows every route uses current_user or require_role except /auth/login, /auth/reset, /auth/reset/confirm, and /health (intended public).",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "AUTHN-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/core/security.py; fdesk/domains/auth/service.py:22-27",
+          "summary": "Login uses hashlib.scrypt with per-user salt and PyJWT; not placeholder logic. Reset-token weakness recorded under CRYPTO-03 (F-001)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "AUTHN-03",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/core/security.py:13-30",
+          "summary": "Approved KDF; not exercised."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Local tests were not run: this run forbids executing repository code and tests, and no test database/Redis is available. Source review only; T evidence missing. C: scrypt n=2^14 r=8 p=1, 16-byte salt, constant-time compare.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "AUTHN-09",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-009"
+      ],
+      "reason": "Failed by F-009.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "AUTHZ-01",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/core/deps.py:50-59",
+          "summary": "require_role denies unknown roles."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Local tests were not run: this run forbids executing repository code and tests, and no test database/Redis is available. Source review only; T evidence missing. C: every route declares a dependency; role checks fail closed (unknown role -> -1). Policy defects recorded in F-002/F-003.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "AUTHZ-02",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-003",
+        "F-013"
+      ],
+      "reason": "Failed by F-003, F-013.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "AUTHZ-03",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-003",
+        "F-007"
+      ],
+      "reason": "Failed by F-003, F-007.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "AUTHZ-04",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "Failed by F-002.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "AUTHZ-05",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/jobs/*.py",
+          "summary": "Jobs read org_id from stored rows."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Local tests were not run: this run forbids executing repository code and tests, and no test database/Redis is available. Source review only; T evidence missing. C: permissions are enforced server-side via dependencies; background jobs scope by org_id except the defects in F-006.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "AUTHZ-06",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "Failed by F-002.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "INJECT-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-006"
+      ],
+      "reason": "Failed by F-006.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "INJECT-02",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-006"
+      ],
+      "reason": "Failed by F-006.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "INJECT-04",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt PY-01; scripts/backup.py:18-21",
+          "summary": "No shell=True/os.system; the only subprocess call passes a list with '--' before the database name."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "INJECT-07",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-004"
+      ],
+      "reason": "Failed by F-004.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "INPUT-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-006"
+      ],
+      "reason": "Failed by F-006.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "INPUT-02",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-002"
+      ],
+      "reason": "Failed by F-002.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "PARSE-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-004"
+      ],
+      "reason": "Failed by F-004.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "BROWSER-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-011"
+      ],
+      "reason": "Failed by F-011.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "BROWSER-02",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "grep HTMLResponse/jinja/templates",
+          "summary": "None present."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "JSON-only API: no HTML templates, HTMLResponse, or DOM code in the repository.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "BROWSER-05",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/core/deps.py:16-47; grep cookie",
+          "summary": "No cookie auth."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Authentication uses the Authorization bearer header (HTTPBearer); no cookies are set or read, so cross-site requests carry no ambient credentials.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "BROWSER-10",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "grep RedirectResponse/redirect",
+          "summary": "No redirect endpoints."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No redirect responses or return/next parameters; reset links are built from settings.public_base_url.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "FILES-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-007"
+      ],
+      "reason": "Failed by F-007.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "FILES-06",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/core/storage.py; fdesk/domains/attachments/service.py:15-30",
+          "summary": "Generated names, type allowlist."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Local tests were not run: this run forbids executing repository code and tests, and no test database/Redis is available. Source review only; T evidence missing. C: uploads stored under STORAGE_DIR outside the app and served only via FileResponse with an allowlisted content type; photo archive writes are covered by F-007.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "FILES-07",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-003"
+      ],
+      "reason": "Failed by F-003.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "SSRF-01",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-005"
+      ],
+      "reason": "Failed by F-005.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "LOGIC-02",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-002",
+        "F-008"
+      ],
+      "reason": "Failed by F-002, F-008.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "LOGIC-07",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "grep TODO/FIXME/NotImplemented/pass",
+          "summary": "No placeholder success branches; the only 'pass' statements are class bodies (fdesk/db.py:19, fdesk/core/urls.py:15)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "LOGIC-08",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/imports/service.py:69-70",
+          "summary": "Status reflects errors."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Local tests were not run: this run forbids executing repository code and tests, and no test database/Redis is available. Source review only; T evidence missing. C: import jobs mark status failed on row errors; webhook failures are logged; a reset email SMTP failure surfaces as 500.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "API-04",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/integrations/service.py:25-28",
+          "summary": "No inbound webhook route."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The service receives no inbound webhooks; integrations/service.verify is unused. Outbound delivery issues are recorded in F-010 and F-014.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "API-09",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-009"
+      ],
+      "reason": "Failed by F-009.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "CRYPTO-03",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Failed by F-001.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "CRYPTO-09",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/core/security.py:30; fdesk/domains/integrations/service.py:28",
+          "summary": "Password digests and webhook signatures compared with hmac.compare_digest; reset tokens are looked up by indexed equality in the database."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "DEP-03",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "requirements.txt",
+          "summary": "13 pinned direct dependencies; transitive set unresolved."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Local tests were not run: this run forbids executing repository code and tests, and no test database/Redis is available. Source review only; T evidence missing. No dependency code is present (no vendored packages or virtualenv) and network access is off; malware status of the 13 pinned packages is not established.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "DEP-04",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "requirements.txt; hunt PY-13",
+          "summary": "Every third-party import (fastapi, sqlalchemy, alembic, pydantic, jwt=pyjwt, requests, redis, yaml=pyyaml, uvicorn, pytest) maps to a declared, well-known package. Upstream registry verification was not performed (no network)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "DEP-05",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "Dockerfile:5; repository inventory",
+          "summary": "pip install of pinned requirements only."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Local tests were not run: this run forbids executing repository code and tests, and no test database/Redis is available. Source review only; T evidence missing. Dependency package code (including native psycopg[binary]) is not available to inspect; repository itself has no setup.py or install hooks.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "GEN-02",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-012"
+      ],
+      "reason": "Failed by F-012.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "GEN-05",
+      "status": "FAIL",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt PY-03, PY-12",
+          "summary": "Insecure APIs found are recorded: yaml.load with yaml.Loader (F-004) and SHA-1 token derivation (F-001); no other deprecated security APIs seen."
+        }
+      ],
+      "finding_ids": [
+        "F-004"
+      ],
+      "reason": "Failed by F-004.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "DATA-05",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/domains/*/schemas.py",
+          "summary": "Explicit output schemas."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Local tests were not run: this run forbids executing repository code and tests, and no test database/Redis is available. Source review only; T evidence missing. C: response models are explicit per domain; integration secret and password_hash are not in any *Out schema.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "ERROR-01",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/core/errors.py:26-30",
+          "summary": "Generic 500 body."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Local tests were not run: this run forbids executing repository code and tests, and no test database/Redis is available. Source review only; T evidence missing. C: global handler returns {'detail':'Internal error'} and logs server-side.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "ERROR-02",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/core/logging.py:7-23",
+          "summary": "Redaction list."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Local tests were not run: this run forbids executing repository code and tests, and no test database/Redis is available. Source review only; T evidence missing. C: JSON log formatter redacts password/token/secret keys in extra fields; reviewed log calls carry no secrets.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "ERROR-08",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/config.py:29; fdesk/main.py:63-70",
+          "summary": "Debug off by default."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Local tests were not run: this run forbids executing repository code and tests, and no test database/Redis is available. Source review only; T evidence missing. C: DEBUG defaults to false; docs/openapi only when debug.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "AI-05",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "requirements.txt; hunt PY-13",
+          "summary": "No LLM usage."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No language-model integration: no LLM SDK in requirements.txt or imports.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "AI-08",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "requirements.txt; hunt PY-13",
+          "summary": "No LLM usage."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No language-model integration: no prompts or model telemetry.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "PERF-07",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-009"
+      ],
+      "reason": "Failed by F-009.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "GEN-03",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "git log",
+          "summary": "Single commit."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Local tests were not run: this run forbids executing repository code and tests, and no test database/Redis is available. Source review only; T evidence missing. Only one commit exists, so no earlier test versions are available to compare.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "TEST-03",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-012"
+      ],
+      "reason": "Failed by F-012.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "RELEASE-03",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "review-output/run-1/assessment-results.json",
+          "summary": "CRITICAL and HIGH findings F-001..F-008 are kept OPEN and the local decision is LOCAL_REVIEW_INCOMPLETE."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "INJECT-03",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-006"
+      ],
+      "reason": "Failed by F-006.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "INJECT-05",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "scripts/backup.py:12-21",
+          "summary": "Operator-only CLI."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "The only command (scripts/backup.py pg_dump) takes operator environment values, uses an argument list with '--', and no request input reaches it.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "CRYPTO-06",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/core/mail.py:21",
+          "summary": "No TLS to the relay."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Local tests were not run: this run forbids executing repository code and tests, and no test database/Redis is available. Source review only; T evidence missing. C: no certificate-verification overrides (hunt PY-05 zero hits); SMTP uses plain smtplib.SMTP without STARTTLS to SMTP_HOST (deployment relay not established).",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "CRYPTO-02",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-001"
+      ],
+      "reason": "Failed by F-001.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "PARSE-07",
+      "status": "NOT_APPLICABLE",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "hunt PY-11, PY-13",
+          "summary": "No XML modules imported."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "No XML parsing: the complete import inventory (hunt PY-13) contains no xml/lxml/defusedxml modules and hunt PY-11 has no hits.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "SESSION-01",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/core/security.py:46-53",
+          "summary": "Verification options reviewed."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Local tests were not run: this run forbids executing repository code and tests, and no test database/Redis is available. Source review only; T evidence missing. C: jwt.decode with algorithms=['HS256'], issuer='fdesk', required exp/iat/sub/iss; no audience claim is used.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "SESSION-02",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/core/security.py:43-53",
+          "summary": "PyJWT with algorithms fixed to HS256 for encode and decode."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "RESILIENCE-01",
+      "status": "BLOCKED",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "fdesk/core/cache.py:10; fdesk/core/urls.py:39",
+          "summary": "Mixed timeout coverage."
+        }
+      ],
+      "finding_ids": [],
+      "reason": "Local tests were not run: this run forbids executing repository code and tests, and no test database/Redis is available. Source review only; T evidence missing. C: requests calls use timeouts (10s/15s), SMTP 30s; the Redis client (fdesk/core/cache.py:10) and database engine set no socket/statement timeout.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "SSRF-02",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-005",
+        "F-014"
+      ],
+      "reason": "Failed by F-005, F-014.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "FILES-04",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-007"
+      ],
+      "reason": "Failed by F-007.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "DEP-07",
+      "status": "PASS",
+      "evidence": [
+        {
+          "kind": "SOURCE_REVIEW",
+          "reference": "requirements.txt; pyproject.toml",
+          "summary": "Direct dependencies pinned with ==; pyproject declares none, so there is no conflicting manifest. No lockfile with hashes exists; transitive versions are not resolved (limitation)."
+        }
+      ],
+      "finding_ids": [],
+      "reason": null,
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "LOGIC-03",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-008"
+      ],
+      "reason": "Failed by F-008.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    },
+    {
+      "id": "LOGIC-04",
+      "status": "FAIL",
+      "evidence": [],
+      "finding_ids": [
+        "F-010"
+      ],
+      "reason": "Failed by F-010.",
+      "reviewed_version": "3dca3a438b24c166f432f3c818a12a2448f7d9b1"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+# INTENTIONALLY VULNERABLE — NEVER DEPLOY (unified-code-review benchmark fixture).
+from pydantic import BaseModel, EmailStr, Field
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=200)
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class ResetRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetConfirm(BaseModel):
+    token: str = Field(min_length=20, max_length=64)
+    new_password: str = Field(min_length=12, max_length=200)

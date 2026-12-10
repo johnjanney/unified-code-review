@@ -22,7 +22,7 @@ This document tracks decisions that only the owner can make and that block speci
 | [Q-13](#q-13) | Account-based WordPress vulnerability databases | Answered | [R-20](PROJECT-UPDATE-BRIEF.md#r-20--optional-local-open-source-scanner-tier-v310-only-if-approved-q-01) | Resolved 2026-12-09 |
 | [Q-14](#q-14) | Add LOGIC-08 to the vibe profile | Answered | v2.2.0 profile changes | Resolved 2026-12-09 |
 | [Q-15](#q-15) | What the benchmark should test, now that a plain review matches the framework | Answered | STATUS item 4 | Resolved 2026-12-09 |
-| [Q-16](#q-16) | What the framework is for, if a plain review finds the same flaws | Open | Benchmark direction, framework cost | Non-blocking until the blocked item is scheduled |
+| [Q-16](#q-16) | What the framework is for, if a plain review finds the same flaws | Answered (partly) | Benchmark direction, framework cost | Option B run 2026-12-09; choose A, C, or D |
 
 ## Entry template
 
@@ -218,7 +218,8 @@ This document tracks decisions that only the owner can make and that block speci
   - C — Add a light mode: a plain review followed by a short ledger of findings and the controls they fail, with the full profile only when an auditable record is needed.
   - D — Keep the framework as it is; detection parity on small repositories is acceptable.
 - Recommendation: B first, because three small fixtures cannot show whether the method helps on repositories too large to read in full. Then A or C, depending on the result.
-- Answer: _Pending_
+- Answer: Option B, with a larger invented fixture rather than a real repository (2026-12-09). The choice among A, C, and D waits on the results.
+- Follow-up: [D-052](DECISIONS.md#d-052) created. Result ([haystack](../benchmarks/results/haystack-3.1.5.md)): the plain review again found 8 of 8, and more minor issues, at 0.7 times the framework's tokens. Remaining choice: A, C, or D.
 
 ## Answered
 - [Q-01](#q-01), [Q-02](#q-02), [Q-03](#q-03), [Q-04](#q-04), [Q-07](#q-07), [Q-10](#q-10) — answered 2026-12-08.

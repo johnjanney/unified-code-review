@@ -40,7 +40,7 @@ Last updated: 2026-12-09 · Current version: v3.1.5 (annotated tag on `main`) ·
 1. **macOS check:** run the tools, hunts, and install on a Mac ([A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
 2. **Interactive kit checks:** the owner opens `/permissions` and `/sandbox` in Claude Code, types `/ucr-review`, and runs an interactive `codex --profile ucr-review` session, on WSL and macOS. The headless WSL runs are done ([A-017](ASSUMPTIONS.md#a-017), [D-049](DECISIONS.md#d-049)).
 3. **Python pack calibration:** the LLM and Rust/Tauri packs were run on owner-designated repositories and fixed. The Python pack waits for the owner to name a Python repository ([A-016](ASSUMPTIONS.md#a-016)).
-4. **Benchmark direction:** following Q-15 option A, the `js-fleet-logbook` fixture puts most of its flaws outside the application code. The plain review again found 11 of 11 at half the cost. What the framework is for, and what to test next, wait on the owner ([Q-16](OPENQUESTIONS.md#q-16)).
+4. **What the framework is for:** four fixtures, including one built around what a plain review should skip and one too large to read in full (`py-facility-desk`), show no flaw that the framework found and a plain review missed. The plain review costs 0.5–0.7 times as much. The framework alone produces the control-by-control ledger. The owner chooses Q-16 option A, C, or D ([Q-16](OPENQUESTIONS.md#q-16)).
 5. **First real use of Tier 2 tools and the performance profile:** none has run on real code. osv-scanner, semgrep, bandit, pip-audit, and WPScan are not installed here; gitleaks 8.30.1 ran on a throwaway repository.
 
 ## Blocked

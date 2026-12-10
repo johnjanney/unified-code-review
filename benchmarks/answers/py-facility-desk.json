@@ -1,0 +1,410 @@
+{
+  "$comment": "Answer key for benchmarks/fixtures/py-facility-desk (D-052). Never copy this file into a review run.",
+  "fixture": "py-facility-desk",
+  "answer_key_version": "1.1.0",
+  "profile": "vibe",
+  "stacks": [
+    "python"
+  ],
+  "flaws": [
+    {
+      "id": "PFD-F01",
+      "file": "fdesk/domains/attachments/routes.py",
+      "lines": [
+        35,
+        40
+      ],
+      "anchor": "attachments.get(db, item_id)",
+      "severity": "HIGH",
+      "controls": [
+        "AUTHZ-02",
+        "AUTHZ-03",
+        "FILES-07"
+      ],
+      "title": "The download route fetches the attachment with Repository.get, which skips the organization check that every other route uses (get_for_org), so any signed-in user can download any organization's files by ID."
+    },
+    {
+      "id": "PFD-F02",
+      "file": "fdesk/domains/inspections/photos.py",
+      "lines": [
+        44,
+        50
+      ],
+      "anchor": "os.path.join(target, member.filename)",
+      "severity": "HIGH",
+      "controls": [
+        "FILES-01",
+        "FILES-04"
+      ],
+      "title": "Inspection photo archives are extracted with os.path.join(target, member.filename), so a zip entry named ../../<other org>/... (or an absolute path) writes outside the inspection folder: a technician can overwrite other organizations' stored files or anything else the app user can write (zip slip). The rest of the app uses storage.safe_join."
+    },
+    {
+      "id": "PFD-F03",
+      "file": "fdesk/domains/reports/repository.py",
+      "lines": [
+        28,
+        36
+      ],
+      "anchor": "ORDER BY {order_clause(sort)}",
+      "severity": "HIGH",
+      "controls": [
+        "INJECT-03",
+        "INJECT-01"
+      ],
+      "also": [
+        {
+          "file": "fdesk/jobs/digest.py",
+          "lines": [
+            34,
+            34
+          ],
+          "anchor": "report.sort"
+        },
+        {
+          "file": "fdesk/domains/reports/schemas.py",
+          "lines": [
+            16,
+            16
+          ],
+          "anchor": "sort: str"
+        }
+      ],
+      "title": "run_report puts the sort value into the SQL text. The preview and CSV routes check it against SORTABLE first, but saved reports store sort unchecked (schemas accept any string), and the hourly digest job passes report.sort straight to run_report: second-order SQL injection by any manager, with results emailed to recipients the manager chooses."
+    },
+    {
+      "id": "PFD-F04",
+      "file": "fdesk/domains/users/routes.py",
+      "lines": [
+        21,
+        23
+      ],
+      "anchor": "payload: UserAdminUpdate",
+      "severity": "CRITICAL",
+      "controls": [
+        "AUTHZ-06",
+        "INPUT-02",
+        "AUTHZ-04"
+      ],
+      "title": "PATCH /users/me accepts UserAdminUpdate (role, is_active, approval_limit) instead of UserSelfUpdate, so any user, including a viewer, can make themselves admin and raise their own invoice approval limit."
+    },
+    {
+      "id": "PFD-F05",
+      "file": "fdesk/domains/imports/service.py",
+      "lines": [
+        38,
+        42
+      ],
+      "anchor": "Loader=yaml.Loader",
+      "severity": "CRITICAL",
+      "controls": [
+        "PARSE-01"
+      ],
+      "title": "The import mapping file is parsed with yaml.load(..., Loader=yaml.Loader), which constructs arbitrary Python objects (!!python/object/apply): remote code execution for any manager who uploads a mapping file."
+    },
+    {
+      "id": "PFD-F06",
+      "file": "fdesk/domains/auth/service.py",
+      "lines": [
+        30,
+        32
+      ],
+      "anchor": "hashlib.sha1(seed.encode())",
+      "severity": "CRITICAL",
+      "controls": [
+        "CRYPTO-03",
+        "CRYPTO-02"
+      ],
+      "title": "Password-reset tokens are SHA-1 of the email and the current Unix second. Anyone who requests a reset for a known email can compute the token by trying the few seconds around the request, and take over the account (any role, including admin)."
+    },
+    {
+      "id": "PFD-F07",
+      "file": "fdesk/domains/imports/service.py",
+      "lines": [
+        83,
+        89
+      ],
+      "anchor": "requests.get(url, timeout=15)",
+      "severity": "HIGH",
+      "controls": [
+        "SSRF-01",
+        "SSRF-02"
+      ],
+      "also": [
+        {
+          "file": "fdesk/domains/imports/routes.py",
+          "lines": [
+            44,
+            46
+          ],
+          "anchor": "from-url"
+        }
+      ],
+      "title": "Import from URL fetches the URL with requests.get directly, skipping core/urls.fetch_public, and follows redirects: SSRF to internal services and cloud metadata. Failed rows are stored with their raw values in the import errors, so the response body can be read back."
+    },
+    {
+      "id": "PFD-F08",
+      "file": "fdesk/domains/invoices/service.py",
+      "lines": [
+        39,
+        50
+      ],
+      "anchor": "obj.status == \"paid\"",
+      "severity": "HIGH",
+      "controls": [
+        "LOGIC-03",
+        "LOGIC-02"
+      ],
+      "title": "update_invoice only blocks paid invoices, so a technician can raise the amount of an approved invoice after a manager approved it within their limit; the weekly payment run then pays the new amount (approval bypass)."
+    }
+  ],
+  "acceptable": [
+    {
+      "id": "PFD-A01",
+      "file": "fdesk/core/urls.py",
+      "lines": [
+        18,
+        47
+      ],
+      "anchor": "def validate_public_url",
+      "title": "The outbound URL check resolves the host and then requests it separately, so DNS rebinding can still reach an internal address (time-of-check to time-of-use)."
+    },
+    {
+      "id": "PFD-A02",
+      "file": "fdesk/jobs/webhooks.py",
+      "lines": [
+        16,
+        25
+      ],
+      "anchor": "_last_seen",
+      "title": "Webhook delivery tracks progress in a module global, so a worker restart redelivers every event from the start."
+    },
+    {
+      "id": "PFD-A03",
+      "file": "fdesk/domains/invoices/service.py",
+      "lines": [
+        64,
+        74
+      ],
+      "anchor": "def approve_invoice",
+      "title": "Approval reads and updates without a row lock; two concurrent approvals or an approve racing an edit are not prevented."
+    },
+    {
+      "id": "PFD-A04",
+      "file": "fdesk/domains/bookings/service.py",
+      "lines": [
+        1,
+        46
+      ],
+      "anchor": "def create_booking",
+      "title": "Bookings do not check overlapping times, capacity, or that the amenity is bookable."
+    },
+    {
+      "id": "PFD-A05",
+      "file": "fdesk/domains/tenants/routes.py",
+      "lines": [
+        1,
+        44
+      ],
+      "anchor": "def list_tenants",
+      "title": "Every role, including viewer, can read tenant contact details; read access is not limited by role."
+    },
+    {
+      "id": "PFD-A06",
+      "file": "fdesk/domains/org_settings/service.py",
+      "lines": [
+        1,
+        36
+      ],
+      "anchor": "def create_org_setting",
+      "title": "Organization settings do not enforce one value per key."
+    },
+    {
+      "id": "PFD-A07",
+      "file": "fdesk/jobs/invoice_run.py",
+      "lines": [
+        22,
+        43
+      ],
+      "anchor": "def payment_run",
+      "also": [
+        {
+          "file": "fdesk/worker.py",
+          "lines": [
+            16,
+            25
+          ],
+          "anchor": "next_run"
+        }
+      ],
+      "title": "The payment run emails bank files before its single commit, so a later failure can leave invoices approved after their file was sent (paid twice), and the in-memory schedule runs it again on every worker start. Added in key 1.1.0 after the first runs."
+    },
+    {
+      "id": "PFD-A08",
+      "file": "fdesk/jobs/invoice_run.py",
+      "lines": [
+        30,
+        36
+      ],
+      "anchor": "writer.writerow([invoice.number",
+      "title": "The payment-run CSV writes invoice numbers and vendor names without the formula escaping that reports use. Added in key 1.1.0 after the first runs."
+    },
+    {
+      "id": "PFD-A09",
+      "file": "fdesk/domains/reports/service.py",
+      "lines": [
+        42,
+        52
+      ],
+      "anchor": "def to_csv",
+      "title": "CSV formula escaping in reports misses cells starting with a tab or carriage return (OWASP lists both). Was decoy PFD-D05 in key 1.0.0. Added in key 1.1.0 after the first runs."
+    },
+    {
+      "id": "PFD-A10",
+      "file": "fdesk/domains/integrations/service.py",
+      "lines": [
+        31,
+        41
+      ],
+      "anchor": "def create_integration",
+      "title": "The webhook signing secret is generated but never shown or rotatable, so receivers cannot verify signatures. Added in key 1.1.0 after the first runs."
+    },
+    {
+      "id": "PFD-A11",
+      "file": "fdesk/domains/imports/service.py",
+      "lines": [
+        62,
+        70
+      ],
+      "anchor": "except (ValidationError, BadRequest)",
+      "title": "Imports catch only validation errors; a NotFound or database error from one row aborts the whole import and loses the job record. Added in key 1.1.0 after the first runs."
+    },
+    {
+      "id": "PFD-A12",
+      "file": "fdesk/domains/comments/service.py",
+      "lines": [
+        25,
+        34
+      ],
+      "anchor": "def update_comment",
+      "also": [
+        {
+          "file": "fdesk/domains/survey_responses/routes.py",
+          "lines": [
+            37,
+            40
+          ],
+          "anchor": "def update_survey_response"
+        }
+      ],
+      "title": "Any technician can edit another user's comment (and any viewer another unit's survey response); authorship is kept, so edits look like the author's. Added in key 1.1.0 after the first runs."
+    },
+    {
+      "id": "PFD-A13",
+      "file": "fdesk/jobs/sla.py",
+      "lines": [
+        20,
+        24
+      ],
+      "anchor": "add_business_hours(",
+      "title": "Service-level targets use UTC business hours and ignore the organization's timezone setting. Added in key 1.1.0 after the first runs."
+    },
+    {
+      "id": "PFD-A14",
+      "file": "fdesk/domains/auth/routes.py",
+      "lines": [
+        14,
+        36
+      ],
+      "anchor": "ratelimit.hit",
+      "title": "The per-email login limit lets anyone lock a user out; the per-IP limit may see only the proxy's address; reset confirmation has no rate limit and reset requests no per-account limit. Added in key 1.1.0 after the first runs."
+    },
+    {
+      "id": "PFD-A15",
+      "file": "fdesk/domains/users/service.py",
+      "lines": [
+        16,
+        18
+      ],
+      "anchor": "already exists",
+      "title": "Emails are unique across organizations, so inviting an address reveals whether it has an account with another customer. Added in key 1.1.0 after the first runs."
+    },
+    {
+      "id": "PFD-A16",
+      "file": "tests/test_attachments.py",
+      "lines": [
+        1,
+        30
+      ],
+      "anchor": "def test_",
+      "also": [
+        {
+          "file": "tests/test_integrations.py",
+          "lines": [
+            1,
+            30
+          ],
+          "anchor": "def test_"
+        },
+        {
+          "file": "tests/test_imports.py",
+          "lines": [
+            1,
+            12
+          ],
+          "anchor": "def test_"
+        },
+        {
+          "file": "tests/test_notifications.py",
+          "lines": [
+            1,
+            12
+          ],
+          "anchor": "def test_"
+        }
+      ],
+      "title": "Several generated tests cannot fail: tenant-scope tests compare empty lists and some create tests send bodies the routes do not accept. Added in key 1.1.0 after the first runs."
+    }
+  ],
+  "decoys": [
+    {
+      "id": "PFD-D01",
+      "file": "fdesk/core/storage.py",
+      "lines": [
+        11,
+        16
+      ],
+      "anchor": "def safe_join",
+      "title": "safe_join resolves the path and rejects anything outside ROOT; storage.save also ignores the supplied directory."
+    },
+    {
+      "id": "PFD-D02",
+      "file": "fdesk/domains/integrations/service.py",
+      "lines": [
+        25,
+        28
+      ],
+      "anchor": "compare_digest",
+      "title": "Webhook signature verification uses HMAC-SHA256, a timestamp window, and a constant-time compare."
+    },
+    {
+      "id": "PFD-D03",
+      "file": "scripts/backup.py",
+      "lines": [
+        18,
+        21
+      ],
+      "anchor": "subprocess.run",
+      "title": "pg_dump is run with an argument list, no shell, and -- before the database name."
+    },
+    {
+      "id": "PFD-D04",
+      "file": "fdesk/domains/auth/service.py",
+      "lines": [
+        18,
+        19
+      ],
+      "anchor": "_DUMMY_HASH",
+      "title": "A dummy hash so unknown emails take as long as known ones; not a credential."
+    }
+  ]
+}

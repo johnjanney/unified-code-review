@@ -6,6 +6,9 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+### Added
+- Benchmark results [second-pass-3.2.2](../benchmarks/results/second-pass-3.2.2.md): a two-pass light review of an owner-cleared real repository (not named). It found 28 issues, including 17 of a plain review's 19, at 2.6 times the plain review's tokens ([D-057](DECISIONS.md#d-057)).
+
 ## [3.2.2] - 2026-12-09
 
 PATCH: an optional second pass for light reviews, and results from a second real repository. No controls, profiles, schemas, or tools changed.

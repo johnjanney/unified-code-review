@@ -91,7 +91,8 @@ plain review tends to skip, [results/skipped-3.1.4.md](results/skipped-3.1.4.md)
 in full, [results/haystack-3.1.5.md](results/haystack-3.1.5.md); and the light profile on that fixture,
 [results/light-3.2.0.md](results/light-3.2.0.md); and repeat runs plus a real repository,
 [results/variance-3.2.0.md](results/variance-3.2.0.md); and a second real repository,
-[results/real-3.2.1.md](results/real-3.2.1.md).
+[results/real-3.2.1.md](results/real-3.2.1.md); and a two-pass light review,
+[results/second-pass-3.2.2.md](results/second-pass-3.2.2.md).
 
 ## Baseline runs without the framework
 

@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-10 · Current version: v3.2.4 (annotated tag on `main`) · Branch: `main` (Q-17 answer unreleased, not pushed)
+Last updated: 2026-12-10 · Current version: v3.2.4 (annotated tag on `main`) · Branch: `main` (Q-17 answer pushed, unreleased)
 
 ## Summary
 

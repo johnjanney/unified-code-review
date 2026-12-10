@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-09 · Current version: v3.1.5 (annotated tag on `main`) · Branch: `main`
+Last updated: 2026-12-09 · Current version: v3.1.6 (annotated tag on `main`) · Branch: `main`
 
 ## Summary
 
@@ -16,6 +16,7 @@ Last updated: 2026-12-09 · Current version: v3.1.5 (annotated tag on `main`) ·
 - v3.1.3 (PATCH): the LLM and Rust/Tauri hunt packs were calibrated on real code. Four pattern gaps are fixed, and every pack now skips `review-output/` ([A-016](ASSUMPTIONS.md#a-016)).
 - v3.1.4 (PATCH): benchmark baselines and better scoring. A plain review found every planted flaw at about half the cost, so the benchmark's next direction waits on Q-15.
 - v3.1.5 (PATCH): a fixture built around flaws a plain review may skip gave the same parity, so the benchmark's direction waits on Q-16.
+- v3.1.6 (PATCH): a fixture too large to read in full also showed parity. Q-16 (A, C, or D) is the owner's next decision.
 - Next: macOS check, then the interactive kit checks.
 
 ## Current release contents
@@ -29,7 +30,7 @@ Last updated: 2026-12-09 · Current version: v3.1.5 (annotated tag on `main`) ·
 - **Framework documents:** `FRAMEWORK.md`, `REVIEW-REQUEST.md`, `CONTROLS.md` (generated), `SCANNERS.md`, `PERFORMANCE.md`.
 - **Agent kits:** 2 (Claude Code, Codex) in `framework/integrations/`.
 - **Tests:** 158 (`python3 -m unittest discover -s tests`).
-- **Schemas:** catalog 3.0, ledger 3.0, profiles 2.0 (optional `gate` field added), framework 3.1.5. JSON Schema documents are in `framework/schemas/`.
+- **Schemas:** catalog 3.0, ledger 3.0, profiles 2.0 (optional `gate` field added), framework 3.1.6. JSON Schema documents are in `framework/schemas/`.
 
 ## In progress
 
@@ -95,6 +96,8 @@ Last updated: 2026-12-09 · Current version: v3.1.5 (annotated tag on `main`) ·
   - Larger fixtures (`benchmarks/results/v3.1.0-hard.md`): the blind runs found 9 of 9 flaws in each. Precision was 1.0 under key 1.1.0 (0.818 and 1.0 under key 1.0.0), with no false alarms. Three decoys were wrong and are fixed in key 1.1.0; one was a real open redirect that was never planted.
 
 ## Recent changes
+
+- **[3.1.6] (2026-12-09):** benchmark fixture `py-facility-desk`, too large to read in full ([D-052](DECISIONS.md#d-052)). Framework and plain review both found 8 of 8; the plain review found more minor issues at 0.7 times the tokens. The owner chooses Q-16 option A, C, or D.
 
 - **[3.1.5] (2026-12-09):** benchmark fixture `js-fleet-logbook` for flaws a plain review may skip, git-history replay in `prepare`, and a scorer fix for Dockerfile and dotfile locations ([D-051](DECISIONS.md#d-051)). Framework and plain review both found 11 of 11; the plain review cost half. [Q-16](OPENQUESTIONS.md#q-16) asks what the framework is for.
 

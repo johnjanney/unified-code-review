@@ -6,6 +6,10 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+## [3.1.6] - 2026-12-09
+
+PATCH: maintainer benchmark fixture and results. No controls, profiles, schemas, or review procedures changed; only the version stamps moved to 3.1.6.
+
 ### Added
 - Benchmark fixture `py-facility-desk` (D-052, Q-16 option B): a FastAPI service with 45 domains, 383 files, and about 10,800 lines, too large to read in full. It has 8 flaws among uniform template code, three of which need reading across files (AUTHZ-02, AUTHZ-03, FILES-07, FILES-01, FILES-04, INJECT-03, INJECT-01, AUTHZ-06, INPUT-02, AUTHZ-04, PARSE-01, CRYPTO-03, CRYPTO-02, SSRF-01, SSRF-02, LOGIC-03, LOGIC-02). Answer key 1.1.0.
 - Results: [benchmarks/results/haystack-3.1.5.md](../benchmarks/results/haystack-3.1.5.md). The framework run and the plain review both found 8 of 8 with no false alarms. The plain review found more minor problems and used 0.7 times the tokens. This was the Python hunt pack's first run on code of realistic size; it surfaced the unsafe YAML load and the SHA-1 reset token.
@@ -184,7 +188,8 @@ MINOR: everything is additive. Ledgers made with 3.0.0 still validate; the new P
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.1.5...HEAD
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.1.6...HEAD
+[3.1.6]: https://github.com/johnjanney/unified-code-review/compare/v3.1.5...v3.1.6
 [3.1.5]: https://github.com/johnjanney/unified-code-review/compare/v3.1.4...v3.1.5
 [3.1.4]: https://github.com/johnjanney/unified-code-review/compare/v3.1.3...v3.1.4
 [3.1.3]: https://github.com/johnjanney/unified-code-review/compare/v3.1.2...v3.1.3

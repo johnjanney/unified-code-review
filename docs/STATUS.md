@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-10 · Current version: v3.2.3 (annotated tag on `main`) · Branch: `tier2-perf-first-use` (uncommitted, for 3.2.4)
+Last updated: 2026-12-10 · Current version: v3.2.4 (annotated tag on `main`) · Branch: `main`
 
 ## Summary
 
@@ -21,7 +21,7 @@ Last updated: 2026-12-10 · Current version: v3.2.3 (annotated tag on `main`) ·
 - v3.2.1 (PATCH): light reviews look for correctness defects too ([D-055](DECISIONS.md#d-055)). Repeat runs and a real repository put a light review's cost at about a plain review's, plus about 11k tokens of framework text.
 - v3.2.2 (PATCH): an optional second pass for light reviews (`/ucr-review light second-pass`); LIGHT.md keeps the security and correctness steps after a plain-wording trial found less ([D-056](DECISIONS.md#d-056), [D-057](DECISIONS.md#d-057)).
 - v3.2.3 (PATCH): a two-pass light review of real code found 28 issues, including 17 of a plain review's 19, at 2.6 times its tokens.
-- Unreleased (PATCH, for 3.2.4): the first real use of the Tier 2 tools and the performance profile, on this repository ([tier2-perf-3.2.3](../benchmarks/results/tier2-perf-3.2.3.md)). The offline tools pointed at 12 of 68 planted fixture flaws. Fixes: osv-scanner `--no-resolve` ([D-058](DECISIONS.md#d-058)) and other SCANNERS.md corrections, a PERFORMANCE.md timing note, a validator loop (PERF-01), and a cost claim in INSTRUCTIONS.md (PERF-08). [Q-17](OPENQUESTIONS.md#q-17) is open.
+- v3.2.4 (PATCH): the first real use of the Tier 2 tools and the performance profile, on this repository ([tier2-perf-3.2.3](../benchmarks/results/tier2-perf-3.2.3.md)). The offline tools pointed at 12 of 68 planted fixture flaws. Fixes: osv-scanner `--no-resolve` ([D-058](DECISIONS.md#d-058)) and other SCANNERS.md corrections, a PERFORMANCE.md timing note, a validator loop (PERF-01), and a cost claim in INSTRUCTIONS.md (PERF-08). [Q-17](OPENQUESTIONS.md#q-17) is open.
 - Next: owner approval of the 3.2.4 release and Q-17, then the macOS check.
 
 ## Current release contents
@@ -35,7 +35,7 @@ Last updated: 2026-12-10 · Current version: v3.2.3 (annotated tag on `main`) ·
 - **Framework documents:** `FRAMEWORK.md`, `LIGHT.md`, `REVIEW-REQUEST.md`, `CONTROLS.md` (generated), `SCANNERS.md`, `PERFORMANCE.md`.
 - **Agent kits:** 2 (Claude Code, Codex) in `framework/integrations/`.
 - **Tests:** 174 (`python3 -m unittest discover -s tests`).
-- **Schemas:** catalog 3.0, ledger 3.0, profiles 2.0 (optional `gate`, `findings_only`, and `index` fields added), framework 3.2.3. JSON Schema documents are in `framework/schemas/`.
+- **Schemas:** catalog 3.0, ledger 3.0, profiles 2.0 (optional `gate`, `findings_only`, and `index` fields added), framework 3.2.4. JSON Schema documents are in `framework/schemas/`.
 
 ## In progress
 
@@ -43,7 +43,7 @@ Last updated: 2026-12-10 · Current version: v3.2.3 (annotated tag on `main`) ·
 
 ## Next up (ordered)
 
-1. **Release 3.2.4 (owner):** approve committing branch `tier2-perf-first-use`, fast-forward `main`, and tag v3.2.4. Answer [Q-17](OPENQUESTIONS.md#q-17). Local `main` is a stale ref at v3.0.0; `origin/main` is at v3.2.3.
+1. **Owner:** answer [Q-17](OPENQUESTIONS.md#q-17), and push `main` and tag v3.2.4 to `origin` (not pushed yet).
 2. **macOS check:** run the tools, hunts, and install on a Mac ([A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
 3. **Interactive kit checks:** the owner opens `/permissions` and `/sandbox` in Claude Code, types `/ucr-review`, and runs an interactive `codex --profile ucr-review` session, on WSL and macOS. The headless WSL runs are done ([A-017](ASSUMPTIONS.md#a-017), [D-049](DECISIONS.md#d-049)).
 4. **Python pack calibration:** the LLM and Rust/Tauri packs were run on owner-designated repositories and fixed. The Python pack waits for the owner to name a Python repository ([A-016](ASSUMPTIONS.md#a-016)).

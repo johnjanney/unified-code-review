@@ -1,6 +1,6 @@
 # Light review
 
-Framework 3.2.3. The default review ([FRAMEWORK.md](FRAMEWORK.md), "Light"). It finds
+Framework 3.2.4. The default review ([FRAMEWORK.md](FRAMEWORK.md), "Light"). It finds
 defects and records them with the controls they fail. It does not check controls one by
 one and makes no completion claim. This page is all a light review needs to read. For
 an auditable control-by-control record, run the vibe or baseline profile from

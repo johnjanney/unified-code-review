@@ -31,6 +31,7 @@ A major bump to the ledger schema forces a corresponding major bump to the frame
 | 3.2.1 | 3.0 | 3.0 |
 | 3.2.2 | 3.0 | 3.0 |
 | 3.2.3 | 3.0 | 3.0 |
+| 3.2.4 | 3.0 | 3.0 |
 
 ## 3. Meaning of MAJOR, MINOR, and PATCH
 

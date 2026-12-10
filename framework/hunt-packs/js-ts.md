@@ -1,6 +1,6 @@
 # Hunt pack: JavaScript / TypeScript
 
-Framework 3.2.3. Covers Node servers (Express, Fastify), React, Remix / React Router,
+Framework 3.2.4. Covers Node servers (Express, Fastify), React, Remix / React Router,
 Next.js, Vite front ends, and the JavaScript inside WordPress plugins, Shopify apps, and
 desktop apps. Used with the `vibe` profile (`python3 tools/catalog.py --profile vibe --stack js-ts`),
 or on its own during any full review.

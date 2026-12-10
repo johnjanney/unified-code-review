@@ -6,7 +6,9 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
-PATCH: corrections found by the first real use of the Tier 2 tools and the performance profile. No controls, profiles, or schemas changed.
+## [3.2.4] - 2026-12-10
+
+PATCH: corrections found by the first real use of the Tier 2 tools and the performance profile. No controls, profiles, or schemas changed; the version stamps moved to 3.2.4.
 
 ### Added
 - Benchmark results [tier2-perf-3.2.3](../benchmarks/results/tier2-perf-3.2.3.md): Tier 2 tools and the performance profile run on this repository at v3.2.3. The offline tools pointed at 12 of 68 planted fixture flaws. INTEL-01 passed on triaged advisory output; the performance ledger fails PERF-01 and PERF-08 on the assessed commit (both fixed below).
@@ -247,7 +249,8 @@ MINOR: everything is additive. Ledgers made with 3.0.0 still validate; the new P
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.2.3...HEAD
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.2.4...HEAD
+[3.2.4]: https://github.com/johnjanney/unified-code-review/compare/v3.2.3...v3.2.4
 [3.2.3]: https://github.com/johnjanney/unified-code-review/compare/v3.2.2...v3.2.3
 [3.2.2]: https://github.com/johnjanney/unified-code-review/compare/v3.2.1...v3.2.2
 [3.2.1]: https://github.com/johnjanney/unified-code-review/compare/v3.2.0...v3.2.1

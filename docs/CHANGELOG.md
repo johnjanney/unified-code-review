@@ -6,6 +6,13 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+### Fixed
+- Agent kits, after headless runs on WSL (D-049; A-017 partly confirmed):
+  - The Claude Code kit's documentation no longer says that the sandbox limits Bash writes to `review-output/`. It blocks writes outside the repository; inside the repository, the per-command approval prompt keeps writes in `review-output/`. The settings are unchanged, and only their `$comment` text was corrected.
+  - The Codex profile now makes `/tmp` and `$TMPDIR` read-only (`exclude_slash_tmp`, `exclude_tmpdir_env_var`).
+  - The review skill runs repository commands with `TMPDIR` under `review-output/tmp`, and checks `git status` for stray files before finishing.
+  - README, INSTRUCTIONS, and ARCHITECTURE wording is updated to match.
+
 ## [3.1.1] - 2026-12-09
 
 PATCH: new benchmark test cases and a scorer change. No controls, profile membership, or schemas changed; only the version stamps moved to 3.1.1.

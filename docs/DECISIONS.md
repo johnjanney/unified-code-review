@@ -541,3 +541,27 @@ This file is an append-only log of significant decisions made by the coding agen
   - A prepared copy is unlabeled vulnerable code on disk, so delete it once the results are recorded.
   - The two new fixtures are test cases, a PATCH change under [VERSIONING.md](VERSIONING.md).
 - Related: [D-042](#d-042), [D-047](#d-047), [A-019](ASSUMPTIONS.md#a-019).
+
+<a id="d-049"></a>
+## D-049 — Kit write limits as tested on WSL
+- Date: 2026-12-09 · Status: Accepted
+- Decided by: Owner (the options for both kits chosen when asked), implemented by Claude Code (Opus 5.5)
+- Context: [D-038](#d-038) described the Claude Code kit's sandbox as limiting writes to `review-output/`, and its consequences said that Claude Code relies on the sandbox for Bash writes. [A-017](ASSUMPTIONS.md#a-017) was untested. Headless runs in a throwaway repository on WSL (Claude Code 2.1.341, Codex 0.170.0) found the following:
+  - **Network:** blocked in both agents.
+  - **Claude Code:** the sandbox blocks Bash writes outside the repository. Inside the repository, the working directory stays writable: `allowWrite` adds `review-output/` but does not narrow anything, and a `denyWrite` rule on the repository also blocks `review-output/`. Claude Code's own temporary folder stays writable.
+  - **Codex:** `workspace-write` also makes `/tmp` and `$TMPDIR` writable.
+- Decision:
+  - This supersedes D-038's description of the Claude Code sandbox; the rest of D-038 stands.
+  - **Claude Code kit:** the settings are unchanged. Auto-allow (`autoAllowBashIfSandboxed`) stays off, so every Bash command asks for approval, and that approval is what keeps writes inside the repository in `review-output/`. The documentation now says exactly this.
+  - **Codex kit:** the profile adds `exclude_slash_tmp = true` and `exclude_tmpdir_env_var = true`, so `/tmp` and `$TMPDIR` are read-only.
+  - **Both kits:** the skill runs repository commands with `TMPDIR="$PWD/review-output/tmp"`, and checks `git status` before finishing.
+- Alternatives considered:
+  - Turning on auto-allow in Claude Code. Rejected: commands would then write anywhere in the repository without asking.
+  - Keeping `/tmp` writable in Codex. Rejected: it is an undocumented write path outside the repository.
+  - A `denyWrite` rule on the repository. Rejected: it also blocks `review-output/`.
+- Consequences:
+  - The kits limit network access and writes outside the repository. Writes inside the repository rely on instructions, and in Claude Code also on the user's approvals.
+  - In Codex, a tool that ignores `TMPDIR` may leave temporary files in the repository root.
+  - `codex exec` runs with approval `never` whatever the profile says.
+  - The interactive `/permissions` and `/sandbox` screens, an interactive Codex session, and macOS are still unchecked.
+- Related: [D-038](#d-038), [D-044](#d-044), [A-017](ASSUMPTIONS.md#a-017).

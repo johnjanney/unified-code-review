@@ -168,7 +168,7 @@ This file records every place where the coding agent proceeded on an assumption 
 - Assumption: Claude Code accepts the merged `settings.local.json` (permissions, `defaultMode`, sandbox keys) and the skill and agent frontmatter; Codex accepts the profile file and skill. Some Codex details (sandbox keys, profile files, skill locations) came from summaries of the documentation pages rather than verbatim text.
 - Basis: Each key was checked against the current documentation pages on 2026-12-09.
 - Impact if wrong: A setting is ignored (a weaker restriction than intended) or an agent rejects the file.
-- Resolve via: Install each kit on WSL and macOS, then check Claude Code's `/permissions` and `/sandbox` and a Codex session with the profile · Resolution: _Pending_
+- Resolve via: Install each kit on WSL and macOS, then check Claude Code's `/permissions` and `/sandbox` and a Codex session with the profile · Resolution: 2026-12-09, partly confirmed. On WSL, headless runs of both agents loaded the kits and blocked the network. Two write limits were weaker than documented, and both are corrected in [D-049](DECISIONS.md#d-049). The interactive screens and macOS are still unchecked.
 
 <a id="a-018"></a>
 ## A-018 — Selecting both performance options means "both together"

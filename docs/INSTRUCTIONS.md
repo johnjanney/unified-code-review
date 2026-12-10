@@ -76,13 +76,13 @@ The pointer and copy commands never overwrite the rest of an existing `AGENTS.md
 
 ## 4. Optional enforcement kit
 
-The kits make the agent's own permission system enforce the review rules: no pre-approved network access, no package installs, writes only to `review-output/` ([D-038](DECISIONS.md#d-038), [D-044](DECISIONS.md#d-044)). Details are in `framework/integrations/claude-code/README.md` and `framework/integrations/codex/README.md`.
+The kits make the agent's own permission system enforce most of the review rules: no pre-approved network access, no package installs, and no writes outside the repository. Keeping writes inside `review-output/` is still up to the agent's instructions and, in Claude Code, your approval of each command ([D-038](DECISIONS.md#d-038), [D-044](DECISIONS.md#d-044), [D-049](DECISIONS.md#d-049)). Details are in `framework/integrations/claude-code/README.md` and `framework/integrations/codex/README.md`.
 
 - **Claude Code:**
   ```bash
   python3 ~/tools/unified-code-review/framework/tools/install.py kit claude .
   ```
-  Installs a `/ucr-review` skill (`~/.claude/skills/ucr-review/SKILL.md`) and a read-only `ucr-finding-verifier` agent (`~/.claude/agents/ucr-finding-verifier.md`), and merges review-only settings into the repository's `.claude/settings.local.json` (kept out of git by Claude Code; your own settings are kept). The settings deny web tools, network commands, package installs, `sudo`, and git commands that reach a remote, and turn on the sandbox (writes only to `review-output/`; no network host is pre-approved, so any connection attempt asks you first: deny it). Add `--advisories` to also pre-approve the vulnerability databases used by the optional Tier 2 lookups in `framework/SCANNERS.md`. On WSL the sandbox needs `bubblewrap` and `socat` installed. Start a review with `/ucr-review vibe wordpress js-ts` (profile, then stacks), and check `/permissions` and `/sandbox` first.
+  Installs a `/ucr-review` skill (`~/.claude/skills/ucr-review/SKILL.md`) and a read-only `ucr-finding-verifier` agent (`~/.claude/agents/ucr-finding-verifier.md`), and merges review-only settings into the repository's `.claude/settings.local.json` (kept out of git by Claude Code; your own settings are kept). The settings deny web tools, network commands, package installs, `sudo`, and git commands that reach a remote, and turn on the sandbox (no writes outside the repository; no network host is pre-approved, so any connection attempt asks you first: deny it). Every Bash command asks for approval; read it before approving, since inside the repository only that approval keeps writes in `review-output/`. Add `--advisories` to also pre-approve the vulnerability databases used by the optional Tier 2 lookups in `framework/SCANNERS.md`. On WSL the sandbox needs `bubblewrap` and `socat` installed. Start a review with `/ucr-review vibe wordpress js-ts` (profile, then stacks), and check `/permissions` and `/sandbox` first.
   The settings apply to every Claude Code session in that repository, including normal development (they block `git push`, package installs, and web tools). To install only the skill and agent, run `install.py kit claude --no-settings`; then add the settings with `install.py kit claude .` just before a review, and remove the kit's rules from `.claude/settings.local.json` afterwards.
   *Limits:* deny rules match command text, so `sh -c 'curl ...'` slips past them; the sandbox is the real barrier. It asks rather than refuses: a repository's settings file cannot turn on Claude Code's hard network block (`sandbox.network.strictAllowlist`), which works only in your user-level `~/.claude/settings.json`.
 - **Codex:**
@@ -90,9 +90,9 @@ The kits make the agent's own permission system enforce the review rules: no pre
   python3 ~/tools/unified-code-review/framework/tools/install.py kit codex
   ```
   Installs a `ucr-review` skill (`~/.agents/skills/ucr-review/SKILL.md`) and a `ucr-review` profile (`~/.codex/ucr-review.config.toml`: workspace-write sandbox, network off, approval on request). Start with `codex --profile ucr-review` from the repository root, then ask for the `ucr-review` skill with the profile and stacks.
-  *Limits:* workspace-write lets Codex write anywhere in the repository; "only under `review-output/`" is an instruction in the skill, not a sandbox rule. Do not mark an untrusted repository as trusted in Codex.
+  *Limits:* workspace-write lets Codex write anywhere in the repository; "only under `review-output/`" is an instruction in the skill, not a sandbox rule. The profile makes `/tmp` read-only, so check `git status` afterwards for stray temporary files. Do not mark an untrusted repository as trusted in Codex.
 
-The kits were checked against both tools' documentation but not yet run in either agent ([A-017](ASSUMPTIONS.md#a-017)).
+The kits were run headless on WSL (Claude Code 2.1.341, Codex 0.170.0) on 2026-12-09. The interactive `/permissions` and `/sandbox` screens, and macOS, are not yet checked ([A-017](ASSUMPTIONS.md#a-017)).
 
 ---
 

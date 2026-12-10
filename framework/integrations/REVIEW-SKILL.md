@@ -13,9 +13,12 @@ With no arguments, ask which profile to run (list them with `catalog.py --list`)
 - Do not install anything, do not use the network (except Tier 2 advisory lookups the user
   turned on), and do not run install or lifecycle
   scripts. Read a script before running any repository command, and run it in a cleaned
-  environment: `env -i HOME="$HOME" PATH="$PATH" LANG=C.UTF-8 <command>`.
+  environment with temporary files kept under `review-output/tmp`: `mkdir -p review-output/tmp`,
+  then `env -i HOME="$HOME" PATH="$PATH" LANG=C.UTF-8 TMPDIR="$PWD/review-output/tmp" <command>`.
 - Write only under `review-output/`. Do not change the repository's code unless the user
-  has asked for fixes.
+  has asked for fixes. The agent's sandbox does not enforce this inside the repository, so
+  check `git status` before finishing and remove anything you created outside
+  `review-output/`.
 
 ## Steps
 

@@ -1,5 +1,5 @@
 {
-  "$comment": "Review-only settings from the unified code review framework (framework/integrations/claude-code). install.py merges these into .claude/settings.local.json. Bash prefix rules are easy to evade; the sandbox enforces network and write limits.",
+  "$comment": "Review-only settings from the unified code review framework (framework/integrations/claude-code). install.py merges these into .claude/settings.local.json. Bash prefix rules are easy to evade; the sandbox blocks network access and Bash writes outside the repository, and each Bash command still asks for approval.",
   "permissions": {
     "defaultMode": "default",
     "allow": [

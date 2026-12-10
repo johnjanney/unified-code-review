@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-09 · Current version: v3.1.1 (annotated tag on `main`) · Branch: `main`
+Last updated: 2026-12-09 · Current version: v3.1.1 (annotated tag on `main`), plus unreleased PATCH work · Branch: `fix/kit-write-limits`
 
 ## Summary
 
@@ -12,7 +12,8 @@ Last updated: 2026-12-09 · Current version: v3.1.1 (annotated tag on `main`) ·
   - Benchmark of four deliberately vulnerable sample apps with answer keys and `benchmarks/score.py` ([R-18](PROJECT-UPDATE-BRIEF.md#r-18--benchmark-corpus-v310), [D-042](DECISIONS.md#d-042), [D-047](DECISIONS.md#d-047)).
   - Four hunt-pack fixes the benchmark exposed (LLM-03, LLM-04, LLM-06, JS-05).
 - v3.1.1 (PATCH): two larger benchmark fixtures, `wp-store-credit` and `ts-team-api`, and review copies without the banner ([D-048](DECISIONS.md#d-048)). Results are in `benchmarks/results/v3.1.0-hard.md`.
-- Next: macOS check, then running the kits in both agents.
+- Unreleased (PATCH): the agent kits were run headless on WSL. Their write limits are corrected: the Codex profile makes `/tmp` read-only, and the Claude Code documentation now describes what its sandbox actually enforces ([D-049](DECISIONS.md#d-049)).
+- Next: macOS check, then the interactive kit checks.
 
 ## Current release contents
 
@@ -34,7 +35,7 @@ Last updated: 2026-12-09 · Current version: v3.1.1 (annotated tag on `main`) ·
 ## Next up (ordered)
 
 1. **macOS check:** run the tools, hunts, and install on a Mac ([A-012](ASSUMPTIONS.md#a-012), [A-014](ASSUMPTIONS.md#a-014), [A-015](ASSUMPTIONS.md#a-015)).
-2. **Run the kits in Claude Code and Codex** on WSL and macOS, checking `/permissions` and `/sandbox` ([A-017](ASSUMPTIONS.md#a-017)).
+2. **Interactive kit checks:** the owner opens `/permissions` and `/sandbox` in Claude Code, types `/ucr-review`, and runs an interactive `codex --profile ucr-review` session, on WSL and macOS. The headless WSL runs are done ([A-017](ASSUMPTIONS.md#a-017), [D-049](DECISIONS.md#d-049)).
 3. **First real review per new stack:** calibrate the LLM, Rust/Tauri, and Python packs on real code when the owner designates a repository ([A-016](ASSUMPTIONS.md#a-016)).
 4. **Make the benchmark discriminate:** the larger fixtures were still found 9 of 9, blind. Options include several runs per release, tracking precision and key errors over time, or real-world-sized fixtures ([A-019](ASSUMPTIONS.md#a-019)).
 5. **First real use of Tier 2 tools and the performance profile:** none has run on real code. osv-scanner, semgrep, bandit, pip-audit, and WPScan are not installed here; gitleaks 8.30.1 ran on a throwaway repository.
@@ -70,7 +71,11 @@ Last updated: 2026-12-09 · Current version: v3.1.1 (annotated tag on `main`) ·
   - Other 2.x ledgers are refused, with a pointer to the converter.
   - Before the schema change, the generated baseline template was byte-identical to the hand-made one.
   - 3.0.0 ledgers validate unchanged under 3.1.0 (PERF-09–PERF-15 are required only from 3.1.0).
-- **Agent kits:** tested as files only (install, settings merge, frontmatter) in a throwaway home folder. `--no-settings` and `--advisories` were tested the same way. Not yet run in either agent ([A-017](ASSUMPTIONS.md#a-017)).
+- **Agent kits:** tested as files (install, settings merge, frontmatter) in a throwaway home folder, including `--no-settings` and `--advisories`. Both kits were also run headless on WSL (Claude Code 2.1.341, Codex 0.170.0) in a throwaway repository, on 2026-12-09:
+  - The settings load, the network is blocked, and writes outside the repository fail.
+  - Writes inside the repository are allowed in both agents.
+  - In Codex, `/tmp` is now read-only.
+  - The interactive screens are not yet checked ([D-049](DECISIONS.md#d-049)).
 - **Hunt packs:**
   - Every pattern compiles under `grep -E` and matches its invented examples (tested).
   - Eight multi-step hunts run end to end on invented repositories.
@@ -86,6 +91,8 @@ Last updated: 2026-12-09 · Current version: v3.1.1 (annotated tag on `main`) ·
   - Larger fixtures (`benchmarks/results/v3.1.0-hard.md`): the blind runs found 9 of 9 flaws in each. Precision was 1.0 under key 1.1.0 (0.818 and 1.0 under key 1.0.0), with no false alarms. Three decoys were wrong and are fixed in key 1.1.0; one was a real open redirect that was never planted.
 
 ## Recent changes
+
+- **Unreleased:** the kit write-limit corrections and the Codex `/tmp` exclusion ([D-049](DECISIONS.md#d-049)).
 
 - **[3.1.1] (2026-12-09):** larger benchmark fixtures, banner-free review copies, and their results ([D-048](DECISIONS.md#d-048)).
 

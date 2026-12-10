@@ -195,6 +195,8 @@ class TestKits(unittest.TestCase):
         profile = (self.home / '.codex' / 'ucr-review.config.toml').read_text(encoding='utf-8')
         self.assertIn('sandbox_mode = "workspace-write"', profile)
         self.assertIn('[sandbox_workspace_write]\nnetwork_access = false', profile)
+        self.assertIn('exclude_slash_tmp = true', profile)
+        self.assertIn('exclude_tmpdir_env_var = true', profile)
         self.assertNotIn('[profiles.', profile)
 
 if __name__ == '__main__':

@@ -7,3 +7,8 @@ approval_policy = "on-request"
 
 [sandbox_workspace_write]
 network_access = false
+# Without these, workspace-write also lets commands write to /tmp and $TMPDIR (seen on WSL,
+# Codex 0.170.0). Temporary files then fall back to the working directory; the skill points
+# TMPDIR at review-output/tmp.
+exclude_slash_tmp = true
+exclude_tmpdir_env_var = true

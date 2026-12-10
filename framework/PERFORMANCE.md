@@ -1,6 +1,6 @@
 # Performance measurement procedure
 
-Framework 3.1.1. How to measure for the PERF controls that need numbers (modes T and R), and
+Framework 3.1.2. How to measure for the PERF controls that need numbers (modes T and R), and
 for any performance claim (PERF-08). Required by the opt-in `performance` profile
 (`python3 tools/catalog.py --profile performance`); in other profiles the PERF controls are
 P2 and do not block completion. Decision D-043 in the framework repository's docs.

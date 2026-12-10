@@ -6,6 +6,10 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) · Versio
 
 ## [Unreleased]
 
+## [3.1.2] - 2026-12-09
+
+PATCH: kit settings and documentation corrected after headless runs. No controls, profiles, or schemas changed; only the version stamps moved to 3.1.2.
+
 ### Fixed
 - Agent kits, after headless runs on WSL (D-049; A-017 partly confirmed):
   - The Claude Code kit's documentation no longer says that the sandbox limits Bash writes to `review-output/`. It blocks writes outside the repository; inside the repository, the per-command approval prompt keeps writes in `review-output/`. The settings are unchanged, and only their `$comment` text was corrected.
@@ -143,7 +147,8 @@ MINOR: everything is additive. Ledgers made with 3.0.0 still validate; the new P
 - Initial commit 2cb524e accidentally included Windows `*:Zone.Identifier` files; removed in d468486.
 - Earlier 1.x history: Not established by available evidence.
 
-[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.1.1...HEAD
+[Unreleased]: https://github.com/johnjanney/unified-code-review/compare/v3.1.2...HEAD
+[3.1.2]: https://github.com/johnjanney/unified-code-review/compare/v3.1.1...v3.1.2
 [3.1.1]: https://github.com/johnjanney/unified-code-review/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/johnjanney/unified-code-review/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/johnjanney/unified-code-review/compare/v2.2.0...v3.0.0
